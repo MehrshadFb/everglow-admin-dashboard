@@ -14,7 +14,11 @@ const eslintConfig = defineConfig([
       "prefer-arrow-callback": "error",
       "no-restricted-syntax": [
         "error",
-        { selector: "FunctionExpression", message: "Use an arrow function instead of the function keyword." },
+        // A class constructor can't be an arrow function.
+        {
+          selector: ":not(MethodDefinition[kind='constructor']) > FunctionExpression",
+          message: "Use an arrow function instead of the function keyword.",
+        },
       ],
     },
   },
