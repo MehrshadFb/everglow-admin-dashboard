@@ -1,0 +1,48 @@
+# Conventions
+
+The rules for this repo, for people and for coding agents. This is the only place they are written: change a rule here, in a pull request.
+
+**This repo is public.** Everything pushed here, including branches, pull requests and screenshots, can be read by anyone.
+
+## Git
+
+- **Branches:** `<type>/<short-slug>`, such as `feat/sign-in` or `fix/report-sort`. Types are the Conventional Commits ones: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`.
+- **Commits:** a subject line only. Start with a lowercase letter, no trailing period, no `feat:` prefix. One logical step each, so a reviewer can follow the branch commit by commit.
+- **No tool stamps** on commits, pull requests or issues: no `Co-authored-by` for a coding agent and no "Generated with". Remove one if a tool adds it.
+
+## Pull requests
+
+- **Title:** Conventional Commits, at most 50 characters, imperative, such as `feat(work): add the issue board`. It becomes the commit on `main`.
+- **Scopes:** `auth`, `admin`, `work`, `mcp`, `ui`, `api-client`. Leave the scope out for repo-wide changes.
+- **Body:** Summary, Why, Notes (only when there is something to say) and Test plan. Tick a box only for a check that ran and passed on the final version. Add a screenshot when a screen changes, with made-up data.
+- **Size:** one clear story each. Split larger work into a stack with `gh stack`, where every layer passes CI by itself.
+- **Merging:** squash only, and only when the repo's owner says so. `main` takes changes through pull requests with CI green.
+
+## Code
+
+- **Folders:** `app/` holds routes and stays thin. `features/<area>/` holds what an area needs (`reports`, `accounts`, `work`, `mcp`). `components/ui/` holds shared controls. `lib/` holds code with no screen. Create a folder when its first file needs it.
+- **Names:** kebab-case files. A test sits next to its file, as `name.test.ts`.
+- **Style:** arrow functions, named exports except where Next.js needs a default one. Prettier and ESLint decide the rest.
+- **Shared controls:** look in `components/ui/` before making one. A new look for the same job is a variant there, not a copy in a screen.
+- **Colors and radii:** use the Geist names in `app/globals.css`, never a raw hex value.
+- **Words on screen:** plain and short. Headings in Title Case, buttons as Verb + Noun ("Suspend Event").
+- **Comments** say why, not what.
+
+## Data
+
+- **App data comes from the Everglow API**, under `/admin`. This repo never connects to the app's database.
+- **The API decides who may do what.** Hiding a button is for clarity, never for safety.
+- **The API is called from the server.** Its access token never reaches the browser.
+- **The API client** goes in `lib/api/generated/`, is generated from the API's OpenAPI spec with only the routes the dashboard uses, and is never edited by hand. The pull request that updates it names the spec's commit.
+
+## Secrets and privacy
+
+- No secret, real name, real photo, email address or production id in the repo, its tests or its screenshots.
+- A new environment variable goes in `lib/env.ts` and `.env.example` in the same change, without its value. Only variables that are safe to publish may start with `NEXT_PUBLIC_`.
+- Never log personal data, tokens or request bodies.
+- Never cache, prefetch or save the evidence on a report.
+- No analytics or tracking scripts.
+
+## Before you push
+
+Run `pnpm check`. It runs what CI runs, except the secret scan.
