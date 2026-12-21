@@ -1,0 +1,178 @@
+// @vitest-environment node
+import { generateSessionCookie } from "@auth0/nextjs-auth0/testing";
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getAuth0 } from "@/lib/auth/auth0";
+import { guard } from "@/lib/auth/guard";
+
+const SECRET = "0".repeat(64);
+const TOKEN = "token-that-must-stay-secret";
+const BASE = "https://admin.example.com";
+const HOUR = 60 * 60;
+const now = () => Math.floor(Date.now() / 1000);
+
+vi.mock("@/lib/env", () => ({
+  getEnv: () => ({
+    APP_BASE_URL: "https://admin.example.com",
+    AUTH0_AUDIENCE: "https://api.example.com",
+    AUTH0_CLIENT_ID: "client-id",
+    AUTH0_CLIENT_SECRET: "client-secret",
+    AUTH0_DOMAIN: "tenant.example.com",
+    AUTH0_SECRET: "0".repeat(64),
+    EVERGLOW_API_URL: "https://api.example.com",
+  }),
+}));
+
+const discovery = {
+  issuer: "https://tenant.example.com/",
+  authorization_endpoint: "https://tenant.example.com/authorize",
+  token_endpoint: "https://tenant.example.com/oauth/token",
+  end_session_endpoint: "https://tenant.example.com/oidc/logout",
+};
+
+const fetchMock = vi.fn<typeof fetch>();
+
+const signedIn = async ({ expiresIn = 24 * HOUR, age = 0 } = {}) => {
+  const session = {
+    user: { sub: "google-oauth2|sample" },
+    tokenSet: { accessToken: TOKEN, expiresAt: now() + expiresIn, idToken: "id-token" },
+    internal: { sid: "sid", createdAt: now() - age },
+  };
+  return `__session=${await generateSessionCookie(session, { secret: SECRET })}`;
+};
+
+const visit = (path: string, { cookie = "", method = "GET" } = {}) =>
+  guard(new NextRequest(new URL(path, BASE), { method, headers: { cookie } }));
+
+const location = (response: Response) => new URL(response.headers.get("location")!);
+const sessionCookie = (response: Response) =>
+  response.headers.getSetCookie().find((cookie) => cookie.startsWith("__session="));
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockImplementation(async () => Response.json(discovery));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  fetchMock.mockReset();
+});
+
+describe("a page or route", () => {
+  it.each(["/", "/no-access", "/a-page-nobody-listed", "/api/anything", "/_next/data/build/index.json"])(
+    "%s sends a visitor to sign in",
+    async (path) => {
+      const response = await visit(path);
+      expect(response.status).toBe(307);
+      expect(location(response).origin).toBe(BASE);
+      expect(location(response).pathname).toBe("/sign-in");
+    },
+  );
+
+  it("remembers the page asked for", async () => {
+    const target = location(await visit("/reports?status=open"));
+    expect(target.searchParams.get("returnTo")).toBe("/reports?status=open");
+  });
+
+  it("refuses anything but a page view with a plain 401", async () => {
+    expect((await visit("/reports", { method: "POST" })).status).toBe(401);
+  });
+
+  it.each(["__session=garbage", "__session=a.b.c.d.e"])("treats the cookie %s as signed out", async (cookie) => {
+    expect(location(await visit("/", { cookie })).pathname).toBe("/sign-in");
+  });
+
+  it("treats an access token that ran out as signed out", async () => {
+    const response = await visit("/", { cookie: await signedIn({ expiresIn: -1 }) });
+    expect(location(response).pathname).toBe("/sign-in");
+  });
+
+  it("opens with a session, and restarts the idle hour in a cookie scripts can't read", async () => {
+    const response = await visit("/", { cookie: await signedIn() });
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    const cookie = sessionCookie(response)!;
+    expect(cookie).toContain(`Max-Age=${HOUR};`);
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/Secure/i);
+    expect(cookie).toMatch(/SameSite=lax/i);
+  });
+
+  it("never lasts past 12 hours, however busy", async () => {
+    const response = await visit("/", { cookie: await signedIn({ age: 12 * HOUR - 60 }) });
+    const maxAge = Number(/Max-Age=(\d+)/.exec(sessionCookie(response)!)![1]);
+    expect(maxAge).toBeLessThanOrEqual(60);
+  });
+});
+
+describe("the sign-in page", () => {
+  it("opens without a session", async () => {
+    expect((await visit("/sign-in")).headers.get("x-middleware-next")).toBe("1");
+  });
+});
+
+describe("the library's other routes", () => {
+  it.each([
+    ["GET", "/auth/access-token"],
+    ["GET", "/auth/access-token/"],
+    ["GET", "/auth/profile"],
+    ["POST", "/auth/passwordless/start"],
+    ["POST", "/auth/passkey/get-token"],
+    ["GET", "/me/v1/factors"],
+    ["GET", "/my-org/details"],
+  ])("%s %s doesn't exist, even with a session", async (method, path) => {
+    const response = await visit(path, { method, cookie: await signedIn() });
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe("");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the token route off in the library too, if the guard ever let it through", async () => {
+    const request = new NextRequest(`${BASE}/auth/access-token`, { headers: { cookie: await signedIn() } });
+    const response = await getAuth0().middleware(request);
+    expect(await response.text()).not.toContain(TOKEN);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+});
+
+describe("signing in and out", () => {
+  it("goes to Google through Auth0, asking for the API, whatever the link says", async () => {
+    const response = await visit("/auth/login?connection=other&audience=other&prompt=none&scope=openid+offline_access");
+    const target = location(response);
+    expect(target.origin + target.pathname).toBe(discovery.authorization_endpoint);
+    expect(Object.fromEntries(target.searchParams)).toMatchObject({
+      audience: "https://api.example.com",
+      connection: "google-oauth2",
+      prompt: "select_account",
+      redirect_uri: `${BASE}/auth/callback`,
+      scope: "openid profile email",
+    });
+  });
+
+  it("shows our own page when Auth0 can't be reached", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // The library remembers a good answer, so this needs a client that hasn't had one.
+    vi.resetModules();
+    const { guard: freshGuard } = await import("@/lib/auth/guard");
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    const response = await freshGuard(new NextRequest(`${BASE}/auth/login?returnTo=/reports`));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`${BASE}/sign-in?notice=failed&returnTo=%2Freports`);
+  });
+
+  it.each(["/auth/callback", "/auth/callback?state=unknown&code=x", "/auth/callback?error=access_denied"])(
+    "sends a callback it didn't ask for, %s, back to sign in",
+    async (path) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect((await visit(path)).headers.get("location")).toBe(`${BASE}/sign-in?notice=failed`);
+    },
+  );
+
+  it("signs out here and at Auth0, and comes back to the sign-in page only", async () => {
+    const response = await visit("/auth/logout?returnTo=https://example.com", { cookie: await signedIn() });
+    const target = location(response);
+    expect(target.origin + target.pathname).toBe(discovery.end_session_endpoint);
+    expect(target.searchParams.get("post_logout_redirect_uri")).toBe(`${BASE}/sign-in`);
+    expect(sessionCookie(response)).toMatch(/^__session=;.*(Max-Age=0|Expires=Thu, 01 Jan 1970)/i);
+  });
+});
