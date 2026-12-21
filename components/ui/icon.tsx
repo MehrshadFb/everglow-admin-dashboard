@@ -1,0 +1,27 @@
+/** Drawn on a 16 by 16 grid with a 1.5 line. Add one when a screen needs it. */
+const paths = {
+  overview: "M2.5 2.5H7V7H2.5zM9 2.5h4.5V7H9zM2.5 9H7v4.5H2.5zM9 9h4.5v4.5H9z",
+  chevron: "m4.5 6.5 3.5 3.5 3.5-3.5",
+  menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11",
+  close: "m4 4 8 8M12 4l-8 8",
+};
+
+export type IconName = keyof typeof paths;
+
+/** Decoration only: the text next to it, or the button's label, says what it means. */
+export const Icon = ({ name }: { name: IconName }) => (
+  <svg
+    aria-hidden="true"
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="flex-none"
+  >
+    <path d={paths[name]} />
+  </svg>
+);
