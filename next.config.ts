@@ -10,6 +10,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Both make `next dev` write its own rules into AGENTS.md, which holds only ours.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   poweredByHeader: false,
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   turbopack: { root: import.meta.dirname },
