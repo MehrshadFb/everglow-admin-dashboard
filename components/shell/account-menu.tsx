@@ -38,6 +38,12 @@ export const AccountMenu = ({ name, username, role }: Account) => {
     };
   }, [open]);
 
+  const toggleOpen = () => {
+    // Safari doesn't focus a clicked button, and Escape is only heard from inside.
+    button.current?.focus();
+    setOpen(!open);
+  };
+
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !open) return;
     event.stopPropagation();
@@ -52,7 +58,7 @@ export const AccountMenu = ({ name, username, role }: Account) => {
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen(!open)}
+        onClick={toggleOpen}
         className="flex w-full cursor-pointer items-center gap-2.5 rounded-control px-3 py-2 text-left hover:bg-gray-100"
       >
         <span

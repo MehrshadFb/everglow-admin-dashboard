@@ -12,6 +12,12 @@ export const Sidebar = ({ account }: { account: Account }) => {
   const toggle = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
+  const toggleOpen = () => {
+    // Safari doesn't focus a clicked button, and Escape is only heard from inside.
+    toggle.current?.focus();
+    setOpen(!open);
+  };
+
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !open) return;
     setOpen(false);
@@ -30,7 +36,7 @@ export const Sidebar = ({ account }: { account: Account }) => {
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen(!open)}
+          onClick={toggleOpen}
           className="-mr-2 flex h-9 cursor-pointer items-center gap-2 rounded-control px-2 font-medium hover:bg-gray-100 lg:hidden"
         >
           <Icon name={open ? "close" : "menu"} />

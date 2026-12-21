@@ -64,6 +64,18 @@ describe("AccountMenu", () => {
   });
 });
 
+describe("Escape after a click", () => {
+  // Safari doesn't focus a button when it is clicked, and neither does fireEvent.
+  it.each(["Menu", /Dana Okafor/])("closes %s", (name) => {
+    render(<Sidebar account={account} />);
+    const button = screen.getByRole("button", { name });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
 describe("isCurrent", () => {
   it.each([
     ["/", "/", true],
