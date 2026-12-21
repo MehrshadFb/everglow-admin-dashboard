@@ -1,0 +1,12 @@
+# One package; this file only holds pnpm settings.
+# Packages allowed to run install scripts. Add one only after checking what its script does.
+allowBuilds:
+  sharp: true
+  unrs-resolver: true
+
+# These plugins work with ESLint 10 but haven't said so yet. Remove a line once its plugin does.
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-import>eslint: "10"
+    eslint-plugin-jsx-a11y>eslint: "10"
+    eslint-plugin-react>eslint: "10"

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Geist's light theme. Use these names (bg-gray-100, text-red-900), never a raw hex in a component. */
+@theme {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-background: #ffffff;
+  --color-background-subtle: #fafafa;
+  --color-gray-100: #f2f2f2;
+  --color-gray-200: #ebebeb;
+  --color-gray-500: #c9c9c9;
+  --color-gray-900: #4d4d4d;
+  --color-gray-1000: #171717;
+  --color-blue-700: #006bff;
+  --color-red-900: #d8001b;
+
+  --radius-control: 6px;
+  --radius-card: 12px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-gray-1000);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-blue-700);
+  outline-offset: 2px;
+}
