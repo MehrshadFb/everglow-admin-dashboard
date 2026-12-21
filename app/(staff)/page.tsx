@@ -1,24 +1,22 @@
-import { ButtonLink } from "@/components/ui/button";
-import { MessageCard } from "@/components/ui/message-card";
-import { LOGOUT_PATH } from "@/lib/auth/paths";
+import type { Metadata } from "next";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { requireStaff } from "@/lib/auth/staff";
 
-const HomePage = async () => {
-  const { name, username, role } = await requireStaff();
-  const who = name ?? (username ? `@${username}` : "staff");
+export const metadata: Metadata = { title: "Overview" };
+
+const OverviewPage = async () => {
+  await requireStaff();
 
   return (
-    <MessageCard
-      title="You’re Signed In"
-      description={`${who}, ${role === "ADMIN" ? "admin" : "moderator"}. There is nothing to manage yet.`}
-    >
-      <div>
-        <ButtonLink size="large" href={LOGOUT_PATH}>
-          Sign Out
-        </ButtonLink>
-      </div>
-    </MessageCard>
+    <>
+      <PageHeader title="Overview" description="What needs a decision today, and how the app is doing." />
+      <Card
+        title="Nothing Here Yet"
+        description="You’re signed in, but no part of the dashboard has been built so far. Each one shows up in the menu when it’s ready."
+      />
+    </>
   );
 };
 
-export default HomePage;
+export default OverviewPage;
