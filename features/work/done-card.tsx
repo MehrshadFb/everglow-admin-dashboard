@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { DoneStatus } from "@/components/ui/done-status";
 
@@ -22,19 +22,20 @@ type DoneCardProps = {
 };
 
 export const DoneCard = ({ id, title, description, children }: DoneCardProps) => {
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ what: string; isTyping: boolean } | null>(null);
   const card = useRef<HTMLDivElement>(null);
 
-  const say: Say = (what, { isTyping = false } = {}) => {
-    setDone(what);
-    if (isTyping) return;
-    // The button that did it may be gone, and the focus would start again at the top of the page.
-    card.current?.focus({ preventScroll: true });
-  };
+  // The button that did it may be gone, and the focus would start again at the top of the page. An effect, because
+  // nothing behind a dialog can take the focus before that dialog has closed.
+  useEffect(() => {
+    if (done && !done.isTyping) card.current?.focus({ preventScroll: true });
+  }, [done]);
+
+  const say: Say = (what, { isTyping = false } = {}) => setDone({ what, isTyping });
 
   return (
     <div id={id} ref={card} tabIndex={-1} className="scroll-mt-6 rounded-card outline-none">
-      <Card title={title} description={description} action={<DoneStatus>{done}</DoneStatus>}>
+      <Card title={title} description={description} action={<DoneStatus>{done?.what}</DoneStatus>}>
         <SayDone value={say}>{children}</SayDone>
       </Card>
     </div>
