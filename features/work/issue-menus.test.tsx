@@ -1,6 +1,6 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { IssueFilters, IssueMenus } from "@/features/work/issue-filters";
+import { IssueMenus } from "@/features/work/issue-menus";
 import { type IssueView, readIssueView } from "@/features/work/issue-view";
 
 vi.mock("@/features/work/choices", () => ({ listChoices: vi.fn(async () => choices) }));
@@ -46,26 +46,5 @@ describe("IssueMenus", () => {
     expect(screen.getByRole("link", { name: "Urgent", hidden: true }).getAttribute("href")).toBe(
       `/issues?assignee=${SAM}&priority=urgent`,
     );
-  });
-});
-
-describe("IssueFilters", () => {
-  const showBar = (view: Partial<IssueView>) =>
-    act(async () => render(<IssueFilters view={viewOf(view)} actor={actor} />));
-
-  it("searches within the other filters and from the first page", async () => {
-    const { container } = await showBar({ page: { number: 2, cursors: ["abc"] }, assignee: SAM });
-    expect(screen.getByRole("searchbox")).toBeDefined();
-    const kept = [...container.querySelectorAll<HTMLInputElement>("input[type=hidden]")].map(({ name }) => name);
-    expect(kept).toEqual(["assignee"]);
-  });
-
-  it.each([
-    [{ status: "DONE" as const }, null],
-    [{ status: "DONE" as const, search: "photo" }, "/issues?status=done"],
-  ])("offers to clear the filters of %j: %s", async (view, href) => {
-    await showBar(view);
-    const link = screen.queryByRole("link", { name: "Clear Filters" });
-    expect(link?.getAttribute("href") ?? null).toBe(href);
   });
 });

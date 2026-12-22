@@ -53,4 +53,10 @@ describe("the address of a view", () => {
   it("cuts a search the tracker would refuse", () => {
     expect(read(`/issues?q=${"a".repeat(500)}`).search).toHaveLength(200);
   });
+
+  it("has another address for the board, which shows every status and has no pages", () => {
+    const view = readIssueView({ q: "photo", status: "done", page: "2", after: CURSOR }, "board");
+    expect(view).toEqual({ ...read("/issues?q=photo"), layout: "board" });
+    expect(issuesHref(view)).toBe("/issues/board?q=photo");
+  });
 });
