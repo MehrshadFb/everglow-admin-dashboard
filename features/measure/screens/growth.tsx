@@ -1,13 +1,20 @@
 import { BarList } from "@/components/charts/bar-list";
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ChartSkeleton } from "@/components/charts/chart-states";
-import { BarsSkeleton, StatTileSkeleton } from "@/components/charts/figure-skeletons";
+import { ChartEmpty } from "@/components/charts/chart-states";
+import { BarsSkeleton, StatTileSkeleton, StepsSkeleton } from "@/components/charts/figure-skeletons";
 import { formatValue } from "@/components/charts/format";
 import type { Series } from "@/components/charts/points";
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
 import { StepBars, worstStep } from "@/components/charts/step-bars";
 import { getGrowth, type Growth } from "@/features/measure/api";
-import { ColumnCard, FailedCard, FailedTile, LoadingCard, Part } from "@/features/measure/components/charts";
+import {
+  ColumnCard,
+  FailedCard,
+  FailedTile,
+  LoadingCard,
+  LoadingChart,
+  Part,
+} from "@/features/measure/components/charts";
 import { ExportButton, ExportSkeleton } from "@/features/measure/components/export-button";
 import { Freshness } from "@/features/measure/components/freshness";
 import { ScreenHeader } from "@/features/measure/components/screen-header";
@@ -212,6 +219,8 @@ type ScreenProps = {
   /** Null while the page itself is loading, which shows the same screen without its numbers. */ period: Period | null;
 };
 
+const loadingTiles = tiles.map((label) => <StatTileSkeleton key={label} label={label} length={80} />);
+
 export const GrowthScreen = ({ period }: ScreenProps) => (
   <>
     <ScreenHeader
@@ -220,36 +229,27 @@ export const GrowthScreen = ({ period }: ScreenProps) => (
       period={period}
       freshness={({ from, to }) => <Freshness live={getGrowth(from, to)} />}
     >
-      <Part period={period} skeleton={<ExportSkeleton />}>
+      <Part period={period} isInRow skeleton={<ExportSkeleton />}>
         {(current) => <GrowthExport period={current} />}
       </Part>
     </ScreenHeader>
-    <StatRow>
-      <Part
-        period={period}
-        skeleton={tiles.map((label) => (
-          <StatTileSkeleton key={label} label={label} />
-        ))}
-      >
+    <StatRow placeholder={loadingTiles}>
+      <Part period={period} isInRow skeleton={loadingTiles}>
         {(current) => <Tiles period={current} />}
       </Part>
     </StatRow>
     <Part
       period={period}
       isFixed
-      skeleton={
-        <LoadingCard title={cards.weeks.title} hintLines={1}>
-          <ChartSkeleton label={cards.weeks.title} height={220} hasLegend />
-        </LoadingCard>
-      }
+      skeleton={<LoadingChart title={cards.weeks.title} answer={140} hints={[165]} height={220} hasLegend />}
     >
       {() => <WeeksCard />}
     </Part>
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.steps.title} hintLines={2}>
-          <BarsSkeleton label={cards.steps.title} rows={3} />
+        <LoadingCard title={cards.steps.title} answer={140} hints={[65, 130]}>
+          <StepsSkeleton label={cards.steps.title} rows={3} />
         </LoadingCard>
       }
     >
@@ -258,7 +258,7 @@ export const GrowthScreen = ({ period }: ScreenProps) => (
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.first.title} hintLines={1}>
+        <LoadingCard title={cards.first.title} answer={40} hints={[85]}>
           <BarsSkeleton label={cards.first.title} rows={3} />
         </LoadingCard>
       }

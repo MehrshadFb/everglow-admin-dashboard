@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BarList } from "@/components/charts/bar-list";
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ChartSkeleton } from "@/components/charts/chart-states";
+import { ChartEmpty } from "@/components/charts/chart-states";
 import { BarsSkeleton, StatTileSkeleton } from "@/components/charts/figure-skeletons";
 import { formatValue } from "@/components/charts/format";
 import type { Series } from "@/components/charts/points";
@@ -15,6 +15,7 @@ import {
   FailedTile,
   LineCard,
   LoadingCard,
+  LoadingChart,
   NothingCounted,
   Part,
 } from "@/features/measure/components/charts";
@@ -320,6 +321,8 @@ type ScreenProps = {
   /** Null while the page itself is loading, which shows the same screen without its numbers. */ period: Period | null;
 };
 
+const loadingTiles = tiles.map((label) => <StatTileSkeleton key={label} label={label} length={135} />);
+
 export const PlansScreen = ({ period }: ScreenProps) => (
   <>
     <ScreenHeader
@@ -328,28 +331,19 @@ export const PlansScreen = ({ period }: ScreenProps) => (
       period={period}
       freshness={({ from, to }) => <Freshness counted={getPlans(from, to)} />}
     >
-      <Part period={period} skeleton={<ExportSkeleton />}>
+      <Part period={period} isInRow skeleton={<ExportSkeleton />}>
         {(current) => <PlansExport period={current} />}
       </Part>
     </ScreenHeader>
-    <StatRow>
-      <Part
-        period={period}
-        skeleton={tiles.map((label) => (
-          <StatTileSkeleton key={label} label={label} lines={3} />
-        ))}
-      >
+    <StatRow placeholder={loadingTiles}>
+      <Part period={period} isInRow skeleton={loadingTiles}>
         {(current) => <Tiles period={current} />}
       </Part>
     </StatRow>
     <Part
       period={period}
       isFixed
-      skeleton={
-        <LoadingCard title={cards.limits.title} hintLines={2}>
-          <ChartSkeleton label={cards.limits.title} height={220} hasLegend />
-        </LoadingCard>
-      }
+      skeleton={<LoadingChart title={cards.limits.title} answer={90} hints={[330]} height={220} hasLegend />}
     >
       {() => <LimitsCard />}
     </Part>
@@ -357,7 +351,7 @@ export const PlansScreen = ({ period }: ScreenProps) => (
       <Part
         period={period}
         skeleton={
-          <LoadingCard title={cards.fullness.title} lines={2} hintLines={2}>
+          <LoadingCard title={cards.fullness.title} answer={115} hints={[145]}>
             <BarsSkeleton label={cards.fullness.title} rows={5} />
           </LoadingCard>
         }
@@ -367,7 +361,7 @@ export const PlansScreen = ({ period }: ScreenProps) => (
       <Part
         period={period}
         skeleton={
-          <LoadingCard title={cards.size.title} lines={2}>
+          <LoadingCard title={cards.size.title} answer={115}>
             <TableSkeleton
               label={cards.size.title}
               columns={sizeColumns}
@@ -382,32 +376,17 @@ export const PlansScreen = ({ period }: ScreenProps) => (
       </Part>
     </div>
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-4">
-      <Part
-        period={period}
-        skeleton={
-          <LoadingCard title={cards.stored.title} lines={2} hintLines={2}>
-            <ChartSkeleton label={cards.stored.title} />
-          </LoadingCard>
-        }
-      >
+      <Part period={period} skeleton={<LoadingChart title={cards.stored.title} answer={80} hints={[105]} />}>
         {(current) => <StoredCard period={current} />}
       </Part>
-      <Part
-        period={period}
-        isFixed
-        skeleton={
-          <LoadingCard title={cards.freed.title} lines={2} hintLines={2}>
-            <ChartSkeleton label={cards.freed.title} />
-          </LoadingCard>
-        }
-      >
+      <Part period={period} isFixed skeleton={<LoadingChart title={cards.freed.title} answer={85} hints={[110]} />}>
         {() => <FreedCard />}
       </Part>
     </div>
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.lengths.title}>
+        <LoadingCard title={cards.lengths.title} answer={125}>
           <BarsSkeleton label={cards.lengths.title} rows={4} />
         </LoadingCard>
       }

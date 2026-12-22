@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, type ReactNode, useContext } from "react";
-import { nameIssue } from "@/features/work/describe-issue";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import type { EditableIssue, Field } from "@/features/work/editable-issue";
+import type { FormChoices, IssueForm } from "@/features/work/issue-form";
 import { RefusalDialog } from "@/features/work/refusal-dialog";
 import { useIssueChanges } from "@/features/work/use-issue-changes";
 
@@ -20,36 +20,80 @@ const fieldLabels: Record<Field, string> = {
   blockedBy: "Blockers",
 };
 
-const Editor = createContext<ReturnType<typeof useIssueChanges> | null>(null);
+type Changes = Omit<ReturnType<typeof useIssueChanges>, "refused" | "forgetRefused">;
+
+const Page = createContext<(Changes & { choices: FormChoices; memberId: string }) | null>(null);
+const Issue = createContext<EditableIssue | null>(null);
+
+/** How to change any issue on this page, what there is to choose from, and who is looking. */
+export const useIssuePage = () => {
+  const page = useContext(Page);
+  if (!page) throw new Error("useIssuePage needs an IssuesEditor around it");
+  return page;
+};
 
 /** The issue of the IssueEditor around it, and how to change it. */
 export const useIssueEditor = () => {
-  const editor = useContext(Editor);
-  if (!editor) throw new Error("useIssueEditor needs an IssueEditor around it");
-  return editor;
+  const { read, change, refuse } = useIssuePage();
+  const page = useContext(Issue);
+  if (!page) throw new Error("useIssueEditor needs an IssueEditor around it");
+
+  return {
+    ...read(page),
+    /** Resolves once it is clear whether it was saved. */
+    change: <F extends Field>(field: F, value: IssueForm[F]) => change(page, field, value),
+    refuse: (field: Field) => refuse(page, field),
+  };
+};
+
+type IssuesEditorProps = {
+  choices: FormChoices;
+  /** The person who is looking. */
+  memberId: string;
+  /**
+   * This page was only drawn again because something on it was changed. What is there then stays, also an issue that now
+   * belongs further up, to another group or not under the filters: a row that jumps away can't be put right after a
+   * wrong pick. Left out where the new page should show.
+   */
+  isAfterAction?: boolean;
+  children: ReactNode;
+};
+
+/** What was drawn last for any other reason than a change. */
+const useKept = (children: ReactNode, isAfterAction: boolean) => {
+  const [kept, setKept] = useState(children);
+  if (!isAfterAction && kept !== children) setKept(children);
+  return isAfterAction ? kept : children;
 };
 
 /**
- * Everything in here that changes this issue does it through one queue, so that two quick changes never refuse each
- * other. Says why a change didn't happen.
+ * Around everything on a page that changes issues, with an IssueEditor for each. All of it goes through one queue, so
+ * that two quick changes never refuse each other. Says why a change didn't happen.
  */
-export const IssueEditor = ({ issue, children }: { issue: EditableIssue; children: ReactNode }) => {
-  const editor = useIssueChanges(issue);
-  const { refused, forgetRefused } = editor;
+export const IssuesEditor = ({ choices, memberId, isAfterAction = false, children }: IssuesEditorProps) => {
+  const { refused, forgetRefused, ...changes } = useIssueChanges();
+  const shown = useKept(children, isAfterAction);
 
   return (
-    <Editor value={editor}>
-      {children}
+    <Page value={{ ...changes, choices, memberId }}>
+      {shown}
       {refused && (
         <RefusalDialog
           // One closes and the next one opens, with the focus where it belongs.
-          key={refused.fields.join()}
+          key={refused.issues.join() + refused.fields.join()}
           title={`${refused.fields.map((field) => fieldLabels[field]).join(" and ")} Not Changed`}
-          about={nameIssue({ key: issue.key, title: editor.issue.form.title })}
+          about={refused.issues.join(", ")}
           refusal={refused.refusal}
           onClose={forgetRefused}
         />
       )}
-    </Editor>
+    </Page>
   );
+};
+
+/** Everything in here is about this issue: a page, a row or a card. */
+export const IssueEditor = ({ issue, children }: { issue: EditableIssue; children: ReactNode }) => {
+  const { see } = useIssuePage();
+  useEffect(() => see(issue), [see, issue]);
+  return <Issue value={issue}>{children}</Issue>;
 };

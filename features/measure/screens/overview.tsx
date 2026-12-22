@@ -1,6 +1,6 @@
 import { BarList } from "@/components/charts/bar-list";
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ChartSkeleton } from "@/components/charts/chart-states";
+import { ChartEmpty } from "@/components/charts/chart-states";
 import { BarsSkeleton, SplitBarSkeleton, StatTileSkeleton } from "@/components/charts/figure-skeletons";
 import { formatValue } from "@/components/charts/format";
 import type { Series } from "@/components/charts/points";
@@ -20,6 +20,7 @@ import {
   FailedCard,
   FailedTile,
   LoadingCard,
+  LoadingChart,
   NothingCounted,
   Part,
 } from "@/features/measure/components/charts";
@@ -250,6 +251,11 @@ type ScreenProps = {
   /** Null while the page itself is loading, which shows the same screen without its numbers. */ period: Period | null;
 };
 
+const loadingEvents = <StatTileSkeleton label="Live Events" length={135} />;
+const loadingAccounts = ["New Accounts", "Photos Stored"].map((label) => (
+  <StatTileSkeleton key={label} label={label} />
+));
+
 export const OverviewScreen = ({ period }: ScreenProps) => (
   <>
     <ScreenHeader
@@ -262,38 +268,26 @@ export const OverviewScreen = ({ period }: ScreenProps) => (
         View Big Picture
       </PageLink>
     </ScreenHeader>
-    <StatRow>
-      <Part period={period} skeleton={<StatTileSkeleton label="Live Events" lines={3} />}>
+    <StatRow
+      placeholder={
+        <>
+          {loadingEvents}
+          {loadingAccounts}
+        </>
+      }
+    >
+      <Part period={period} isInRow skeleton={loadingEvents}>
         {(current) => <LiveEvents period={current} />}
       </Part>
-      <Part
-        period={period}
-        skeleton={["New Accounts", "Photos Stored"].map((label) => (
-          <StatTileSkeleton key={label} label={label} lines={3} />
-        ))}
-      >
+      <Part period={period} isInRow skeleton={loadingAccounts}>
         {(current) => <AccountsAndPhotos period={current} />}
       </Part>
     </StatRow>
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-4">
-      <Part
-        period={period}
-        skeleton={
-          <LoadingCard title={cards.accounts.title} lines={2}>
-            <ChartSkeleton label={cards.accounts.title} height={180} />
-          </LoadingCard>
-        }
-      >
+      <Part period={period} skeleton={<LoadingChart title={cards.accounts.title} answer={100} height={180} />}>
         {(current) => <DailyCard period={current} card="accounts" name="New accounts" field="newAccounts" />}
       </Part>
-      <Part
-        period={period}
-        skeleton={
-          <LoadingCard title={cards.photos.title} lines={2}>
-            <ChartSkeleton label={cards.photos.title} height={180} />
-          </LoadingCard>
-        }
-      >
+      <Part period={period} skeleton={<LoadingChart title={cards.photos.title} answer={100} height={180} />}>
         {(current) => <DailyCard period={current} card="photos" name="Photos" field="photosAdded" />}
       </Part>
     </div>
@@ -301,7 +295,7 @@ export const OverviewScreen = ({ period }: ScreenProps) => (
       <Part
         period={period}
         skeleton={
-          <LoadingCard title={cards.status.title} lines={2}>
+          <LoadingCard title={cards.status.title} answer={90}>
             <SplitBarSkeleton label={cards.status.title} parts={3} />
           </LoadingCard>
         }
@@ -311,7 +305,7 @@ export const OverviewScreen = ({ period }: ScreenProps) => (
       <Part
         period={period}
         skeleton={
-          <LoadingCard title={cards.reasons.title}>
+          <LoadingCard title={cards.reasons.title} answer={70}>
             <BarsSkeleton label={cards.reasons.title} rows={7} />
           </LoadingCard>
         }
@@ -321,7 +315,7 @@ export const OverviewScreen = ({ period }: ScreenProps) => (
       <Part
         period={period}
         skeleton={
-          <LoadingCard title={cards.response.title} lines={2}>
+          <LoadingCard title={cards.response.title} answer={80}>
             <ResponseSkeleton />
           </LoadingCard>
         }

@@ -13,7 +13,9 @@ export type EditableIssue = {
 
 const named = ({ id, name }: { id: string; name: string }) => ({ id, name });
 
-export const toEditable = (issue: IssueDetails): EditableIssue => ({
+type Source = Parameters<typeof toForm>[0] & Pick<IssueDetails, "key" | "version">;
+
+export const toEditable = (issue: Source): EditableIssue => ({
   key: issue.key,
   version: issue.version,
   form: toForm(issue),
@@ -27,6 +29,15 @@ export const toEditable = (issue: IssueDetails): EditableIssue => ({
     blockedBy: issue.blockedBy.map((blocker) => ({ ...blocker })),
   },
 });
+
+export type RowIssue = Omit<Source, "description" | "parent" | "blockedBy">;
+
+/**
+ * An issue as a row or a card shows it. Lists don't load the text or the other issues it names, so those three are
+ * empty here: never offer to change them from a row.
+ */
+export const toEditableRow = (issue: RowIssue): EditableIssue =>
+  toEditable({ ...issue, description: "", parent: null, blockedBy: [] });
 
 const withCurrent = <T extends { id: string }>(rows: T[], current: (T | null)[]) => [
   ...rows,

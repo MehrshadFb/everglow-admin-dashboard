@@ -3,7 +3,7 @@ import { ChartFrame } from "@/components/charts/chart-frame";
 import type { ValueFormat } from "@/components/charts/format";
 import { Legend } from "@/components/charts/legend";
 import { largestOf, type Point, type Series, sumOf, valueOf } from "@/components/charts/points";
-import { heightOf, type Scale, scaleFor } from "@/components/charts/scale";
+import { chartHeight, heightOf, type Scale, scaleFor } from "@/components/charts/scale";
 import { StateKey } from "@/components/charts/state-key";
 
 type ColumnChartProps = {
@@ -13,6 +13,7 @@ type ColumnChartProps = {
   /** From the bottom up. More than one stacks, so they must be parts of one whole. */
   series: Series[];
   format?: ValueFormat;
+  /** Of the plot, in pixels, as long as the legend and the note about gaps fit in one line. */
   height?: number;
 };
 
@@ -27,7 +28,7 @@ export const ColumnChart = ({ label, points, series, format = "count", height = 
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" style={{ minHeight: chartHeight(height, series.length > 1) }}>
       {series.length > 1 && <Legend series={series} />}
       <ChartFrame
         label={label}
@@ -35,7 +36,6 @@ export const ColumnChart = ({ label, points, series, format = "count", height = 
         series={series}
         scale={scale}
         format={format}
-        height={height}
         cursor="band"
         hasTotal={above.length > 1 && below.length === 0}
       >

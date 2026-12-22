@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 import { Loading, Skeleton } from "@/components/ui/skeleton";
 
 export type Column = {
@@ -11,7 +11,8 @@ export type Column = {
 
 const alignment = ({ align }: Pick<Column, "align">) => (align === "right" ? "text-right" : "text-left");
 
-const cell = "border-b border-gray-400 p-3 align-middle font-normal group-last/row:border-b-0";
+const cell =
+  "border-b border-gray-400 p-3 align-middle font-normal group-last/row:border-b-0 group-last/row:first:rounded-bl-table group-last/row:last:rounded-br-table";
 
 /**
  * On a wide screen the page scrolls and the header stays at its top. A table the screen is too narrow for has to scroll
@@ -60,7 +61,17 @@ export const Table = ({ label, columns, minWidth, children }: TableProps) => (
   </div>
 );
 
-export const TableRow = ({ children }: { children: ReactNode }) => <tr className="group/row">{children}</tr>;
+type TableRowProps = {
+  /** For a row that opens something. It needs a link that does the same, for the keyboard and a screen reader. */
+  onClick?: MouseEventHandler;
+  children: ReactNode;
+};
+
+export const TableRow = ({ onClick, children }: TableRowProps) => (
+  <tr onClick={onClick} className={`group/row ${onClick ? "cursor-pointer [&:hover>*]:bg-background-subtle" : ""}`}>
+    {children}
+  </tr>
+);
 
 /** What the row is about. A screen reader says it with every cell of the row. */
 export const RowHeader = ({ children }: { children: ReactNode }) => (

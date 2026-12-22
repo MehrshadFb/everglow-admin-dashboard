@@ -1,4 +1,6 @@
 import { type ReactNode, Suspense } from "react";
+import { TextSkeleton } from "@/components/charts/chart-states";
+import { Steady } from "@/components/charts/steady";
 import { LoadedAtSkeleton } from "@/components/ui/loaded-at";
 import { PageHeader } from "@/components/ui/page-header";
 import { PeriodSelect } from "@/features/measure/components/period-select";
@@ -28,13 +30,25 @@ export const ScreenHeader = ({ title, description, period, freshness, children }
         </>
       }
     />
-    {/* In a row of its own: how long it is depends on the numbers, and it must not push the title around. */}
-    {period ? (
-      <Suspense key={period.days} fallback={<LoadedAtSkeleton />}>
-        {freshness(period)}
-      </Suspense>
-    ) : (
-      <LoadedAtSkeleton />
-    )}
+    {/* In a row of its own: how long it is depends on the numbers, and it must not push the page around. */}
+    <Steady placeholder={<FreshnessRoom />}>
+      {period ? (
+        <Suspense key={period.days} fallback={<LoadedAtSkeleton />}>
+          {freshness(period)}
+        </Suspense>
+      ) : (
+        <LoadedAtSkeleton />
+      )}
+    </Steady>
   </>
+);
+
+/** The longest LoadedAt: "Not enough data yet: 3 of 30 days counted · Loaded just now", with its button. */
+const FreshnessRoom = () => (
+  <div className="flex min-h-8 flex-wrap items-center gap-3">
+    <p className="text-[13px]">
+      <TextSkeleton length={62} />
+    </p>
+    <span className="h-8 w-28" />
+  </div>
 );
