@@ -53,6 +53,33 @@ export const zReportResolutionAction = z.enum([
 export const zMemberPhotos = z.enum(['KEEP', 'DELETE']);
 
 /**
+ * The caller's role on this event. Present on every event response the caller can read.
+ */
+export const zAccessLevel = z.enum([
+    'ORGANIZER',
+    'PARTICIPANT',
+    'VIEWER'
+]);
+
+/**
+ * UNDER_REVIEW once enough members have reported the event itself: members keep access, but no one can join and no photos can be added until the platform finishes its review. SUSPENDED once the platform suspended it for breaking the terms: its photos, cover and description are hidden, and nothing about it can change (403 EVENT_SUSPENDED) until the platform restores it.
+ */
+export const zEventStatus = z.enum([
+    'ACTIVE',
+    'UNDER_REVIEW',
+    'SUSPENDED'
+]);
+
+/**
+ * UPCOMING until galleryOpensAt: people can join, nobody can add photos, and the date and gallery length can still change. OPEN while photos can be added and downloaded. CLOSED once galleryClosesAt has passed: the photos are removed and the event itself stays. Separate from status, which is the moderation state.
+ */
+export const zGalleryState = z.enum([
+    'UPCOMING',
+    'OPEN',
+    'CLOSED'
+]);
+
+/**
  * An ADMIN can do everything a MODERATOR can.
  */
 export const zPlatformRole = z.enum(['MODERATOR', 'ADMIN']);
@@ -85,6 +112,51 @@ export const zAccountStatus = z.enum([
     'SUSPENDED',
     'DELETING'
 ]);
+
+export const zReportCountsDto = z.object({
+    total: z.number(),
+    open: z.number(),
+    upheld: z.number(),
+    dismissed: z.number()
+});
+
+export const zAccountEventBanDto = z.object({
+    eventId: z.uuid(),
+    title: z.string().max(100),
+    bannedAt: z.iso.datetime()
+});
+
+export const zAccountEventDto = z.object({
+    eventId: z.uuid(),
+    title: z.string().max(100),
+    status: zEventStatus,
+    galleryState: zGalleryState,
+    accessLevel: zAccessLevel,
+    joinedAt: z.iso.datetime()
+});
+
+export const zAccountEventListResponseDto = z.object({
+    items: z.array(zAccountEventDto),
+    nextCursor: z.string().nullable()
+});
+
+export const zAccountDetailResponseDto = z.object({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable(),
+    createdAt: z.iso.datetime(),
+    suspendedAt: z.iso.datetime().nullable(),
+    deletionStartedAt: z.iso.datetime().nullable(),
+    eventCount: z.number(),
+    termsAcceptedAt: z.iso.datetime().nullable(),
+    reportsReceived: zReportCountsDto,
+    reportsFiled: zReportCountsDto,
+    blocksMade: z.number(),
+    blocksReceived: z.number().nullable(),
+    eventBanCount: z.number(),
+    eventBans: z.array(zAccountEventBanDto),
+    events: zAccountEventListResponseDto
+});
 
 /**
  * Why the report closed. Null while OPEN, and on reports closed before it was recorded.
