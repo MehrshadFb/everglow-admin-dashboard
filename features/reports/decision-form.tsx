@@ -6,7 +6,7 @@ import { ChoiceCards } from "@/components/ui/choice-cards";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { decideReport, suspendReportedEvent } from "@/features/reports/actions";
-import { UNCERTAIN } from "@/features/reports/refusals";
+import { UNCERTAIN } from "@/features/changes/refusals";
 import type { Verdict } from "@/features/reports/verdicts";
 
 type DecisionFormProps = {

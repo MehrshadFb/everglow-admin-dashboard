@@ -1843,6 +1843,41 @@ export type PlatformModerationControllerSuspendUserResponses = {
 
 export type PlatformModerationControllerSuspendUserResponse = PlatformModerationControllerSuspendUserResponses[keyof PlatformModerationControllerSuspendUserResponses];
 
+export type PlatformModerationControllerUnsuspendUserData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/users/{userId}/unsuspend';
+};
+
+export type PlatformModerationControllerUnsuspendUserErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator. TOKEN_NOT_FOR_ROUTE: the token is the phone app's, where only the dashboard's are accepted.
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerUnsuspendUserError = PlatformModerationControllerUnsuspendUserErrors[keyof PlatformModerationControllerUnsuspendUserErrors];
+
+export type PlatformModerationControllerUnsuspendUserResponses = {
+    /**
+     * Suspension lifted (empty data envelope at runtime)
+     */
+    204: void;
+};
+
+export type PlatformModerationControllerUnsuspendUserResponse = PlatformModerationControllerUnsuspendUserResponses[keyof PlatformModerationControllerUnsuspendUserResponses];
+
 export type AdminAuditLogControllerListData = {
     body?: never;
     path?: never;

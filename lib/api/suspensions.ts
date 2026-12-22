@@ -3,6 +3,7 @@ import { apiSend } from "@/lib/api/client";
 import type {
   PlatformModerationControllerSuspendEventData as SuspendEvent,
   PlatformModerationControllerSuspendUserData as SuspendUser,
+  PlatformModerationControllerUnsuspendUserData as UnsuspendUser,
 } from "@/lib/api/generated";
 import { apiPath } from "@/lib/api/path";
 
@@ -18,4 +19,11 @@ export const suspendAccount = (userId: string): Promise<void> =>
   apiSend({
     method: "POST",
     path: apiPath<SuspendUser>({ url: "/api/v2/admin/users/{userId}/suspend", path: { userId } }),
+  });
+
+/** Lets an account in again. The events suspended with it stay so. Doing it twice changes nothing. */
+export const liftSuspension = (userId: string): Promise<void> =>
+  apiSend({
+    method: "POST",
+    path: apiPath<UnsuspendUser>({ url: "/api/v2/admin/users/{userId}/unsuspend", path: { userId } }),
   });

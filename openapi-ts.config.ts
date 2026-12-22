@@ -26,6 +26,7 @@ const routes = [
   "PUT /api/v2/admin/reports/{reportId}/authority-report",
   "POST /api/v2/admin/events/{eventId}/suspend",
   "POST /api/v2/admin/users/{userId}/suspend",
+  "POST /api/v2/admin/users/{userId}/unsuspend",
 ];
 
 export default defineConfig({
