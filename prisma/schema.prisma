@@ -147,6 +147,9 @@ model Issue {
   createdFor Member?      @relation("createdFor", fields: [createdForId], references: [id], onDelete: Restrict)
   labels     IssueLabel[]
   activity   Activity[]
+
+  /// The list and the board read one status at a time, newest first.
+  @@index([status, updatedAt(sort: Desc), id(sort: Desc)])
 }
 
 enum ActivityKind {
