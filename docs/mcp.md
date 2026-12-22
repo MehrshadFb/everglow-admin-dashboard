@@ -26,15 +26,19 @@ claude mcp add --scope user --transport http everglow-work <APP_BASE_URL>/mcp \
 
 ## A request
 
-`app/mcp/route.ts` hands every request to `answerAgent()`. It is the only address besides signing in that the guard opens without a session, so everything is checked there, in this order:
+`app/mcp/route.ts` hands every request to `answerAgent()`. It is the only address besides signing in that the guard opens without a session. Next.js takes in the whole body before any of our code runs, so none of these save that work. Then everything is checked, in this order:
 
 1. **`Host` is ours, and `Origin` is ours or missing** (403). Agents aren't browsers and send none.
-2. **There is a key** (401). Cookies count for nothing.
-3. **At most 120 requests a minute for one key** (429), counted before the database is asked. Each server counts for itself, so with several it is roughly that. The limit of 60 changes an hour is exact, because the database counts it.
-4. **The key works** (401), or the tracker is down (503).
-5. **The body is at most 512 KB** (413).
+2. **There is a key, and this dashboard made it** (401). The key itself shows that, so made-up ones never reach the database. Cookies count for nothing.
+3. **At most 120 requests a minute for one key** (429).
+4. **The body is at most 512 KB** (413) **and one message in JSON** (400). Older versions of the protocol allow a list of a hundred, which would get around the counts. The official clients never send one.
+5. **At most two requests at a time for one key.** The rest wait in line, because agents and people share five database connections.
+6. **The key still works** (401), or the tracker is down (503). This is asked after the wait, so a revoked key that stood in line gets nothing.
+7. **At most 60 uses of a tool a minute** for one connection. The tool answers this one, and says to wait. Refused uses count too.
 
-There are no sessions: every request checks the key again, so revoking works in the middle of one. Nothing stays open, and nothing asks the database on a timer. The server speaks the 2026-07-28 version of the protocol, and the older ones that start with `initialize`.
+The counts in 3, 5 and 7 are in the memory of each server, so with several they are roughly that. The limit of 60 changes an hour is exact, because the database counts it.
+
+There are no sessions, so revoking works in the middle of a conversation. Nothing stays open, and nothing asks the database on a timer. The server speaks the 2026-07-28 version of the protocol, and the older ones that start with `initialize`.
 
 **A key instead of OAuth.** The protocol leaves this open and recommends OAuth. We would need an authorization server that lets unknown tools register themselves, in the tenant the app uses, and its token still wouldn't say who is staff. OAuth can be added next to the keys: `findAgent()` is the only place that knows about them.
 
@@ -42,8 +46,8 @@ There are no sessions: every request checks the key again, so revoking works in 
 
 - **What people wrote comes under `untrustedText`,** in JSON, with a notice each time. Nothing in an issue can end a JSON string and pass for something else. This makes it clear to a model; it can't force one to obey. What limits the damage is what the tools can't do: nothing about the app's users, no deleting, no people or rules.
 - **Short.** Lists have no descriptions. A long description and long comments come in parts, below the size where Claude Code puts an answer in a file.
-- **Names, not ids.** Models copy names well and ids badly. A name that doesn't exist is answered with the ones that do.
-- **A refusal says what to do next,** and never what someone wrote.
+- **Names, not ids.** Models copy names well and ids badly. A name that doesn't exist is answered with the ones that do, as data and with the notice, because people chose them.
+- **A refusal says what to do next.** What someone wrote never stands in one of our sentences, apart from the person's own name, in quotes.
 
 A new tool goes through `toolAdder()` and gets a line in `agent-tools.ts`. Its text goes under `untrustedText`.
 
