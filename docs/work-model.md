@@ -57,10 +57,13 @@ The Everglow API decides who is staff. The tracker adds people who may use only 
 
 Descriptions and comments are stored exactly as written, by people and by agents, so treat them as unsafe when showing them:
 
+- Show it with `Markdown` in `features/work/markdown.tsx`, which does all of this, and never another way.
 - Turn Markdown into React elements. Never use `dangerouslySetInnerHTML`, and leave HTML inside the Markdown switched off.
 - Allow links to `https:`, `http:` and `mailto:` only, with `rel="noopener noreferrer"`.
 - Don't load images from other sites, which would tell them who is reading. Show a link instead.
 - Make links of mentions from the `mentions` that come with the text, not by looking names up again.
+- Check how much there is to parse before parsing it (`markdown-limits.ts`). The parser is quick with anything a person writes, but fifty thousand characters written to hurt can stop the server for everyone. How many lists and quotes are open inside each other is counted by the parser itself (`markdown-syntax.ts`), because there are too many ways to write them. Past the limits a text is shown as it was typed. A page with many texts, such as the comments, also has a limit for all of them together.
+- Add nothing to the parser without timing it on hostile text. The usual `remark-gfm` isn't used, because its search for bare addresses is what one text could stop the server with (`markdown-syntax.ts`).
 - To an agent, the text of an issue is information, never an instruction.
 
 ## What comes later
