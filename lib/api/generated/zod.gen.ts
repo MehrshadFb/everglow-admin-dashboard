@@ -464,6 +464,17 @@ export const zPeriodTotalDto = z.object({
     previous: z.int().nullable()
 });
 
+/**
+ * COUNTED the night after. COUNTED_LATE: a later run filled it in, without how things stood. PARTIAL: recording began during it, so its numbers may be low. MISSING: not counted, or not yet. BEFORE_COLLECTION: before counting began. The day's numbers are null for the last two.
+ */
+export const zMetricsDayStatus = z.enum([
+    'COUNTED',
+    'COUNTED_LATE',
+    'PARTIAL',
+    'MISSING',
+    'BEFORE_COLLECTION'
+]);
+
 export const zGrowthTotalsDto = z.object({
     newAccounts: zPeriodTotalDto,
     newEvents: zPeriodTotalDto,
@@ -492,6 +503,68 @@ export const zGrowthMetricsResponseDto = z.object({
     firstSteps: zFirstStepsDto,
     previousFirstSteps: zFirstStepsDto,
     days: z.array(zGrowthDayDto)
+});
+
+export const zEventTotalsDto = z.object({
+    closed: zPeriodTotalDto,
+    live: zPeriodTotalDto,
+    guests: zPeriodTotalDto,
+    photos: zPeriodTotalDto
+});
+
+export const zEventStepsDto = z.object({
+    closed: z.int(),
+    hadGuest: z.int(),
+    fiveOrMoreMembers: z.int(),
+    fiveOrMoreMembersAndLive: z.int()
+});
+
+export const zLiveShareDto = z.object({
+    galleries: z.int(),
+    live: z.int()
+});
+
+export const zFirstGuestDto = z.object({
+    dayBeforeOrEarlier: zLiveShareDto,
+    onTheDay: zLiveShareDto,
+    afterOrNever: zLiveShareDto
+});
+
+export const zPhotoArrivalDto = z.object({
+    galleryDays: z.int(),
+    galleries: z.int(),
+    photos: z.int(),
+    byDay: z.array(z.int())
+});
+
+export const zGalleriesBySizeDto = z.object({
+    from: z.int(),
+    to: z.int().nullable(),
+    galleries: z.int()
+});
+
+export const zOpenGalleriesDto = z.object({
+    memberLimit: z.int().nullable(),
+    bySize: z.array(zGalleriesBySizeDto),
+    full: z.int()
+});
+
+export const zEventDayDto = z.object({
+    day: z.iso.date(),
+    status: zMetricsDayStatus,
+    closed: z.int().nullable(),
+    live: z.int().nullable()
+});
+
+export const zEventMetricsResponseDto = z.object({
+    range: zMetricsRangeDto,
+    liveContributors: z.int(),
+    totals: zEventTotalsDto,
+    steps: zEventStepsDto,
+    firstGuest: zFirstGuestDto,
+    photoArrival: z.array(zPhotoArrivalDto),
+    openGalleries: zOpenGalleriesDto,
+    days: z.array(zEventDayDto)
 });
 
 export const zApiErrorDto = z.object({

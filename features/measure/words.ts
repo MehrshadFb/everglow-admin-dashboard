@@ -78,6 +78,10 @@ export const pointsBetween = (now: number | null, before: number | null, more: "
   return { text, tone: points > 0 === (more === "good") ? "good" : "bad" };
 };
 
+/** With fewer than this, one party would decide what the numbers say. */
+export const LEAST_PEOPLE = 50;
+export const LEAST_GALLERIES = 20;
+
 /** "1 gallery", "204 galleries". */
 export const countOf = (count: number, one: string, many: string) =>
   `${formatValue(count)} ${count === 1 ? one : many}`;

@@ -13,11 +13,11 @@ import { Freshness } from "@/features/measure/components/freshness";
 import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { WEEK_DAYS, weekPoints, WEEKS } from "@/features/measure/days";
 import { lastDays, type Period } from "@/features/measure/period";
-import { changeOf, countOf, inPeriod, pointsBetween, share } from "@/features/measure/words";
+import { changeOf, countOf, inPeriod, LEAST_PEOPLE, pointsBetween, share } from "@/features/measure/words";
 
 type SectionProps = { period: Period };
 
-const tiles = ["New Accounts", "Invited by Someone", "New Accounts per Event"];
+const tiles = ["New Accounts", "Invited by Someone", "Invited Accounts per Event"];
 
 const cards = {
   weeks: {
@@ -56,7 +56,7 @@ const Tiles = async ({ period }: SectionProps) => {
         Their first event was someone else’s. {comparedWithBefore(firstSteps, previousFirstSteps, range.days)}
       </StatTile>
       <StatTile
-        label="New Accounts per Event"
+        label="Invited Accounts per Event"
         value={perEvent === null ? null : formatValue(perEvent, "decimal")}
         missing={range.daysCounted === range.days ? "No new events" : "Not enough days yet"}
       >
@@ -67,9 +67,6 @@ const Tiles = async ({ period }: SectionProps) => {
     </>
   );
 };
-
-/** With fewer people than this, one party would decide what the numbers say. */
-const LEAST_PEOPLE = 50;
 
 const comparedWithBefore = (now: Growth["firstSteps"], before: Growth["firstSteps"], days: number) => {
   if (Math.min(now.accounts, before.accounts) < LEAST_PEOPLE) return null;
