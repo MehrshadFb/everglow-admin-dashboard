@@ -180,6 +180,16 @@ export const zResolvePlatformReportDto = z.object({
     photos: zMemberPhotos.optional()
 });
 
+export const zSetReportHoldDto = z.object({
+    until: z.iso.datetime(),
+    reason: zReportHoldReason
+});
+
+export const zRecordAuthorityReportDto = z.object({
+    reference: z.string().max(100),
+    submittedAt: z.iso.datetime().optional()
+});
+
 export const zApiErrorDto = z.object({
     message: z.string(),
     code: z.enum([

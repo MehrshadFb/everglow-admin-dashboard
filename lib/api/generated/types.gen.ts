@@ -245,6 +245,25 @@ export type ResolvePlatformReportDto = {
     photos?: MemberPhotos;
 };
 
+export type SetReportHoldDto = {
+    /**
+     * The retention purge keeps the report and its evidence until then. In the future, at most 3 years away (400 otherwise). A report sent to the authorities stays held at least a year from the submission.
+     */
+    until: string;
+    reason: ReportHoldReason;
+};
+
+export type RecordAuthorityReportDto = {
+    /**
+     * The CyberTipline report number, or the police file number.
+     */
+    reference: string;
+    /**
+     * When it was submitted. Defaults to now; the report is held for a year from then.
+     */
+    submittedAt?: string;
+};
+
 export type ApiErrorDto = {
     message: string;
     /**
@@ -416,6 +435,120 @@ export type PlatformModerationControllerEvidenceResponses = {
 
 export type PlatformModerationControllerEvidenceResponse = PlatformModerationControllerEvidenceResponses[keyof PlatformModerationControllerEvidenceResponses];
 
+export type PlatformModerationControllerReleaseHoldData = {
+    body?: never;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/reports/{reportId}/hold';
+};
+
+export type PlatformModerationControllerReleaseHoldErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerReleaseHoldError = PlatformModerationControllerReleaseHoldErrors[keyof PlatformModerationControllerReleaseHoldErrors];
+
+export type PlatformModerationControllerReleaseHoldResponses = {
+    /**
+     * The report, no longer held
+     */
+    200: {
+        data: PlatformReportResponseDto;
+        meta: ResponseMetaDto;
+    };
+};
+
+export type PlatformModerationControllerReleaseHoldResponse = PlatformModerationControllerReleaseHoldResponses[keyof PlatformModerationControllerReleaseHoldResponses];
+
+export type PlatformModerationControllerSetHoldData = {
+    body: SetReportHoldDto;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/reports/{reportId}/hold';
+};
+
+export type PlatformModerationControllerSetHoldErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerSetHoldError = PlatformModerationControllerSetHoldErrors[keyof PlatformModerationControllerSetHoldErrors];
+
+export type PlatformModerationControllerSetHoldResponses = {
+    /**
+     * The held report
+     */
+    200: {
+        data: PlatformReportResponseDto;
+        meta: ResponseMetaDto;
+    };
+};
+
+export type PlatformModerationControllerSetHoldResponse = PlatformModerationControllerSetHoldResponses[keyof PlatformModerationControllerSetHoldResponses];
+
+export type PlatformModerationControllerRecordAuthorityReportData = {
+    body: RecordAuthorityReportDto;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/reports/{reportId}/authority-report';
+};
+
+export type PlatformModerationControllerRecordAuthorityReportErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerRecordAuthorityReportError = PlatformModerationControllerRecordAuthorityReportErrors[keyof PlatformModerationControllerRecordAuthorityReportErrors];
+
+export type PlatformModerationControllerRecordAuthorityReportResponses = {
+    /**
+     * The report
+     */
+    200: {
+        data: PlatformReportResponseDto;
+        meta: ResponseMetaDto;
+    };
+};
+
+export type PlatformModerationControllerRecordAuthorityReportResponse = PlatformModerationControllerRecordAuthorityReportResponses[keyof PlatformModerationControllerRecordAuthorityReportResponses];
+
 export type PlatformModerationControllerSuspendEventData = {
     body?: never;
     path: {
@@ -450,3 +583,38 @@ export type PlatformModerationControllerSuspendEventResponses = {
 };
 
 export type PlatformModerationControllerSuspendEventResponse = PlatformModerationControllerSuspendEventResponses[keyof PlatformModerationControllerSuspendEventResponses];
+
+export type PlatformModerationControllerSuspendUserData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/users/{userId}/suspend';
+};
+
+export type PlatformModerationControllerSuspendUserErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerSuspendUserError = PlatformModerationControllerSuspendUserErrors[keyof PlatformModerationControllerSuspendUserErrors];
+
+export type PlatformModerationControllerSuspendUserResponses = {
+    /**
+     * Account suspended (empty data envelope at runtime)
+     */
+    204: void;
+};
+
+export type PlatformModerationControllerSuspendUserResponse = PlatformModerationControllerSuspendUserResponses[keyof PlatformModerationControllerSuspendUserResponses];

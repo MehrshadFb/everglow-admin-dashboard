@@ -4,7 +4,10 @@ import { apiGet, apiSend } from "@/lib/api/client";
 import type {
   PlatformModerationControllerGetReportData as GetReport,
   PlatformModerationControllerListReportsData as ListReports,
+  PlatformModerationControllerRecordAuthorityReportData as RecordAuthorityReport,
+  PlatformModerationControllerReleaseHoldData as ReleaseHold,
   PlatformModerationControllerResolveReportData as ResolveReport,
+  PlatformModerationControllerSetHoldData as SetHold,
 } from "@/lib/api/generated";
 import {
   zPlatformReportListItemDto,
@@ -51,5 +54,31 @@ export const resolveReport = (reportId: string, body: ResolveReport["body"]): Pr
   apiSend({
     method: "PATCH",
     path: apiPath<ResolveReport>({ url: "/api/v2/admin/reports/{reportId}", path: { reportId } }),
+    body,
+  });
+
+/** Keeps a report and its evidence until then, in place of any hold it has. That can also make a hold shorter. */
+export const setHold = (reportId: string, body: SetHold["body"]): Promise<void> =>
+  apiSend({
+    method: "PUT",
+    path: apiPath<SetHold>({ url: "/api/v2/admin/reports/{reportId}/hold", path: { reportId } }),
+    body,
+  });
+
+/** Ends a hold. A report that went to the authorities stays held until a year after that. */
+export const releaseHold = (reportId: string): Promise<void> =>
+  apiSend({
+    method: "DELETE",
+    path: apiPath<ReleaseHold>({ url: "/api/v2/admin/reports/{reportId}/hold", path: { reportId } }),
+  });
+
+/** Writes down that a report went to the authorities, in place of any number it has, and holds it for a year. */
+export const recordAuthorityReport = (reportId: string, body: RecordAuthorityReport["body"]): Promise<void> =>
+  apiSend({
+    method: "PUT",
+    path: apiPath<RecordAuthorityReport>({
+      url: "/api/v2/admin/reports/{reportId}/authority-report",
+      path: { reportId },
+    }),
     body,
   });
