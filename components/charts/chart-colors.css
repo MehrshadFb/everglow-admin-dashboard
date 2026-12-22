@@ -15,5 +15,8 @@
   --chart-middle: light-dark(#006bff, #4a9bff);
   --chart-late: light-dark(#002359, #b8dcff);
 
+  /* Behind the steps of a loop. Text on it stays in the text colors. */
+  --chart-box: light-dark(#f0f7ff, #06193a);
+
   --chart-zero-line: light-dark(#a8a8a8, #6b6b6b);
 }
