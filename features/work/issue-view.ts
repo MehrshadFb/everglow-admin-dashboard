@@ -34,15 +34,26 @@ const viewSchema = z.object({
   status: wordOf(IssueStatus),
 });
 
+/** The same issues in two ways, each with its own address. */
+export type Layout = "list" | "board";
+
+const paths: Record<Layout, string> = { list: "/issues", board: "/issues/board" };
+
+export const layoutPath = ({ layout }: Pick<IssueView, "layout">) => paths[layout];
+
 /** What the address asks for. */
-export type IssueView = z.output<typeof viewSchema> & { page: ListPage };
+export type IssueView = z.output<typeof viewSchema> & { page: ListPage; layout: Layout };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-export const readIssueView = ({ q, assignee, project, label, priority, status, ...rest }: SearchParams): IssueView => ({
-  ...viewSchema.parse({ search: q, assignee, project, label, priority, status }),
-  page: readTrackerPage(rest),
-});
+export const readIssueView = (params: SearchParams, layout: Layout = "list"): IssueView => {
+  const { q, assignee, project, label, priority, status, ...rest } = params;
+  const view = viewSchema.parse({ search: q, assignee, project, label, priority, status });
+  // The board shows every status at once and the first few of each, so it has neither a status nor pages.
+  return layout === "board"
+    ? { ...view, layout, status: null, page: firstPage }
+    : { ...view, layout, page: readTrackerPage(rest) };
+};
 
 /** The filters as they are written in the address. Not the page: another filter starts at the first one again. */
 export const viewParams = (view: IssueView): Record<string, string> => {
@@ -62,7 +73,7 @@ export const issuesHref = (view: Partial<IssueView> = {}) => {
   const whole = { ...readIssueView({}), ...view };
   const params = new URLSearchParams(viewParams(whole));
   writePage(params, whole.page);
-  return params.size ? `/issues?${params}` : "/issues";
+  return params.size ? `${layoutPath(whole)}?${params}` : layoutPath(whole);
 };
 
 /** What to ask the tracker for. The status is left out, because the list asks for each one by itself. */
