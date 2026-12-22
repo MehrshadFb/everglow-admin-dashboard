@@ -459,9 +459,29 @@ export const zMetricsRangeDto = z.object({
     daysCounted: z.int()
 });
 
+export const zStandingDto = z.object({
+    day: z.iso.date(),
+    accounts: z.int(),
+    suspendedAccounts: z.int(),
+    upcomingEvents: z.int(),
+    openEvents: z.int(),
+    closedEvents: z.int(),
+    suspendedEvents: z.int(),
+    photos: z.int(),
+    photoBytes: z.string(),
+    openReports: z.int()
+});
+
 export const zPeriodTotalDto = z.object({
     value: z.int().nullable(),
     previous: z.int().nullable()
+});
+
+export const zOverviewTotalsDto = z.object({
+    newAccounts: zPeriodTotalDto,
+    newEvents: zPeriodTotalDto,
+    joins: zPeriodTotalDto,
+    photosAdded: zPeriodTotalDto
 });
 
 /**
@@ -474,6 +494,23 @@ export const zMetricsDayStatus = z.enum([
     'MISSING',
     'BEFORE_COLLECTION'
 ]);
+
+export const zOverviewDayDto = z.object({
+    day: z.iso.date(),
+    status: zMetricsDayStatus,
+    newAccounts: z.int().nullable(),
+    newEvents: z.int().nullable(),
+    joins: z.int().nullable(),
+    photosAdded: z.int().nullable()
+});
+
+export const zOverviewMetricsResponseDto = z.object({
+    range: zMetricsRangeDto,
+    standing: zStandingDto.nullable(),
+    standingBefore: zStandingDto.nullable(),
+    totals: zOverviewTotalsDto,
+    days: z.array(zOverviewDayDto)
+});
 
 export const zGrowthTotalsDto = z.object({
     newAccounts: zPeriodTotalDto,
