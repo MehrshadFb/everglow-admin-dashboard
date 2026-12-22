@@ -2,10 +2,9 @@ import Link from "next/link";
 import { PageLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Cell, type Column, RowHeader, Table, TableRow } from "@/components/ui/table";
-import { issueHref, newIssueHref } from "@/features/work/describe-issue";
+import { isClosed, issueHref, newIssueHref } from "@/features/work/describe-issue";
 import { IssueKey, MemberName, StatusBadge } from "@/features/work/issue-marks";
 import type { IssueDetails } from "@/features/work/issue-shape";
-import { isClosed } from "@/features/work/relations";
 
 const columns: Column[] = [
   { label: "Issue", width: "w-[56%]" },

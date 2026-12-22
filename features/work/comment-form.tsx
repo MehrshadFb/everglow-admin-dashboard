@@ -43,6 +43,7 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
     if (!body.trim()) return form.current?.querySelector("textarea")?.focus();
     if (isBusy) return;
     setSent(body);
+    sayDone(null);
     const answer = await send(() => sendComment(issueKey, body));
     if (!answer) return;
     setSent("");

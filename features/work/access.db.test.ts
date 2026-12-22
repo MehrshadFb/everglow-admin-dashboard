@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enterWork, requireWrite } from "@/features/work/access";
+import { enterWork, requireWrite, stopAgentsOf } from "@/features/work/access";
 import { withWorkDatabase } from "@/features/work/database";
 
 const SUBJECT = "google-oauth2|sample";
@@ -80,9 +80,45 @@ describe("everyone else", () => {
   });
 });
 
+describe("when the API last let someone in", () => {
+  const confirmedAt = async () => (await members())[0]?.confirmedAt ?? null;
+  const setConfirmedAt = (at: Date) => withWorkDatabase((db) => db.member.updateMany({ data: { confirmedAt: at } }));
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+
+  it("is kept for staff and for Work Only people", async () => {
+    await enterWork({ subject: SUBJECT, staff: dana });
+    expect(Date.now() - (await confirmedAt())!.getTime()).toBeLessThan(10_000);
+    await withWorkDatabase((db) => db.member.deleteMany());
+    await addWorkOnly();
+    await enterWork({ subject: SUBJECT, staff: null });
+    expect(await confirmedAt()).not.toBeNull();
+  });
+
+  it("is written once an hour, not at every page", async () => {
+    await enterWork({ subject: SUBJECT, staff: dana });
+    const recent = minutesAgo(59);
+    await setConfirmedAt(recent);
+    await enterWork({ subject: SUBJECT, staff: dana });
+    expect(await confirmedAt()).toEqual(recent);
+    await setConfirmedAt(minutesAgo(61));
+    await enterWork({ subject: SUBJECT, staff: dana });
+    expect((await confirmedAt())!.getTime()).toBeGreaterThan(recent.getTime());
+  });
+
+  it("isn't touched by a refusal, and is emptied for someone who is suspended", async () => {
+    await enterWork({ subject: SUBJECT, staff: dana });
+    await stopAgentsOf("google-oauth2|other");
+    expect(await confirmedAt()).not.toBeNull();
+    await stopAgentsOf(SUBJECT);
+    expect(await confirmedAt()).toBeNull();
+    await enterWork({ subject: SUBJECT, staff: dana });
+    expect(await confirmedAt()).not.toBeNull();
+  });
+});
+
 describe("requireWrite", () => {
   it("stops an agent that may only read", () => {
-    const agent = { kind: "AGENT", id: "agent", actingForId: "person" } as const;
+    const agent = { kind: "AGENT", id: "agent", actingForId: "person", connectionId: "connection" } as const;
     expect(() => requireWrite({ ...agent, canWrite: false })).toThrow(expect.objectContaining({ code: "READ_ONLY" }));
     expect(() => requireWrite({ ...agent, canWrite: true })).not.toThrow();
     expect(() => requireWrite({ kind: "PERSON", id: "person" })).not.toThrow();

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { inviteTrend } from "@/features/measure/screens/growth";
+import { invitedWords, inviteTrend, progressWords } from "@/features/measure/screens/growth";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn(), usePathname: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiGet: vi.fn() }));
@@ -25,5 +25,14 @@ describe("inviteTrend", () => {
       index % 28 === 0 ? day : { ...day, invited: 0, created: 0, neither: 0 },
     );
     expect(inviteTrend(few)).toBe("");
+  });
+});
+
+describe("the sentences about new accounts", () => {
+  it("speak of one account and of several", () => {
+    expect(invitedWords({ invited: 1, accounts: 3 })).toBe("1 of the 3 who joined in the last 12 weeks was invited.");
+    expect(invitedWords({ invited: 2, accounts: 3 })).toBe("2 of the 3 who joined in the last 12 weeks were invited.");
+    expect(progressWords(1, 7)).toBe("How far the 1 account made in the last 7 days has come.");
+    expect(progressWords(40, 7)).toBe("How far the 40 accounts made in the last 7 days have come.");
   });
 });

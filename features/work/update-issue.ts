@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { type Actor, requireWrite } from "@/features/work/access";
 import { type FieldChange, recordActivity } from "@/features/work/activity";
+import { recordAgentChange, requireMayChange } from "@/features/work/agent-changes";
 import { requireChoices } from "@/features/work/choices";
 import { issueFields } from "@/features/work/create-issue";
 import { inWorkTransaction, type WorkTransaction } from "@/features/work/database";
@@ -98,6 +99,7 @@ export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueI
   const { version, ...wanted } = parseInput(updateIssueSchema, input);
 
   return inWorkTransaction(async (tx) => {
+    await requireMayChange(tx, actor);
     if (changesRelations(wanted)) await lockRelations(tx);
     const id = await lockIssue(tx, number);
     const before = await requireIssue(tx, id);
@@ -130,6 +132,7 @@ export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueI
     if (changesRelations(changed)) await requireSoundRelations(tx, id, after);
     const entries = describeChanges(before, after, changed).map((data) => ({ kind: "CHANGED", data }) as const);
     await recordActivity(tx, { actor, at, issueId: id, entries });
+    await recordAgentChange(tx, { actor, at, issueId: id, kind: "CHANGED" });
     await recordOnParent(tx, { actor, at, before, after });
     return after;
   });

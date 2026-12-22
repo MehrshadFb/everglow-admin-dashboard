@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { enterWork } from "@/features/work/access";
+import { enterWork, stopAgentsOf } from "@/features/work/access";
 import { getWorkAccess, requireWork } from "@/features/work/work-access";
 import { WorkError, type WorkErrorCode } from "@/features/work/work-error";
 import { getAdminMe } from "@/lib/api/admin-me";
@@ -10,7 +10,7 @@ const getSession = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/api/admin-me", () => ({ getAdminMe: vi.fn() }));
 vi.mock("@/lib/auth/auth0", () => ({ getAuth0: () => ({ getSession }) }));
-vi.mock("@/features/work/access", () => ({ enterWork: vi.fn() }));
+vi.mock("@/features/work/access", () => ({ enterWork: vi.fn(), stopAgentsOf: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect to ${path}`);
@@ -90,6 +90,30 @@ describe("requireWork", () => {
     getSession.mockResolvedValue(null);
     await expect(requireWork()).rejects.toThrow("redirect to /sign-in?notice=ended");
     expect(enterWork).not.toHaveBeenCalled();
+  });
+});
+
+describe("the agents of someone who comes to the dashboard", () => {
+  it("stop when the API says the person is suspended", async () => {
+    apiRefuses(403, "ACCOUNT_SUSPENDED");
+    await expect(getWorkAccess()).resolves.toEqual({ status: "no-access", reason: "suspended" });
+    expect(stopAgentsOf).toHaveBeenCalledExactlyOnceWith(SUBJECT);
+  });
+
+  it.each([
+    [401, "UNAUTHORIZED"],
+    [null, "TIMEOUT"],
+    [503, "SERVICE_UNAVAILABLE"],
+  ])("keep working after %s %s, which says nothing about the person", async (status, code) => {
+    apiRefuses(status, code);
+    await getWorkAccess().catch(() => {});
+    expect(stopAgentsOf).not.toHaveBeenCalled();
+  });
+
+  it("don't matter to the refusal when the tracker is down", async () => {
+    apiRefuses(403, "ACCOUNT_SUSPENDED");
+    vi.mocked(stopAgentsOf).mockRejectedValue(new WorkError("UNAVAILABLE"));
+    await expect(requireWork()).rejects.toThrow("redirect to /no-access");
   });
 });
 
