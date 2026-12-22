@@ -36,6 +36,13 @@ describe("describeEscalations", () => {
     ]);
   });
 
+  it("says once that the person organizes the event", () => {
+    const escalationReasons = ["TARGET_IS_ORGANIZER" as const, "TARGET_IS_SOLE_ORGANIZER" as const];
+    expect(describeEscalations(sampleReport({ escalationReasons }))).toEqual([
+      "The person reported is the event’s only organizer and can’t judge it.",
+    ]);
+  });
+
   it.each([[["UNKNOWN" as const]], [[]]])("always says something, even for %j", (escalationReasons) => {
     expect(describeEscalations(sampleReport({ escalationReasons }))).toHaveLength(1);
   });
