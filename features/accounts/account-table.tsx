@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -6,16 +7,18 @@ import { DateTime } from "@/components/ui/time";
 import { AccountStatus } from "@/features/accounts/account-status";
 import { columns, MIN_WIDTH } from "@/features/accounts/account-table-skeleton";
 import { type AccountView, isFiltered, viewHref } from "@/features/accounts/account-view";
+import { nameOf, usernameOf } from "@/features/accounts/describe-account";
 import type { AccountListItem, AccountPage } from "@/lib/api/accounts";
 
 const AccountRow = ({ account }: { account: AccountListItem }) => (
   <TableRow>
     <RowHeader>
       <span className="flex flex-col items-start gap-0.5 wrap-anywhere">
-        <span className="font-medium">{account.name ?? "No Name Yet"}</span>
-        <span className="text-[13px] leading-4.5 text-gray-900">
-          {account.username ? `@${account.username}` : "Hasn’t finished signing up"}
-        </span>
+        {/* Never fetched ahead: opening an account is logged under the moderator's name. */}
+        <Link href={`/accounts/${account.id}`} prefetch={false} className="font-medium hover:underline">
+          {nameOf(account)}
+        </Link>
+        <span className="text-[13px] leading-4.5 text-gray-900">{usernameOf(account)}</span>
       </span>
     </RowHeader>
     <Cell>
