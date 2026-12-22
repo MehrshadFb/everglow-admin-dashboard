@@ -22,8 +22,12 @@ type Look = {
   isWide?: boolean;
 };
 
+/** Gray and not see-through, so that "Working…" can still be read. */
+const off =
+  "disabled:cursor-not-allowed disabled:border-gray-400 disabled:bg-gray-100 disabled:text-gray-900 aria-disabled:cursor-not-allowed aria-disabled:border-gray-400 aria-disabled:bg-gray-100 aria-disabled:text-gray-900";
+
 const look = ({ variant = "secondary", size = "medium", isWide = false }: Look) =>
-  `${isWide ? "w-full" : ""} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${sizes[size]} ${variants[variant]}`;
+  `${isWide ? "w-full" : ""} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border text-sm font-medium whitespace-nowrap ${sizes[size]} ${variants[variant]} ${off}`;
 
 type ButtonProps = Omit<ComponentProps<"button">, "className"> &
   Look & {
