@@ -6,8 +6,9 @@ import { describeRefusal } from "@/features/changes/refusals";
 import { ApiError } from "@/lib/api/api-error";
 
 /**
- * What every server action does. Anyone can call one with anything: a browser sends the values. So this checks their shape, and the API decides
- * whether this person may do it. The guard has already refused a request from another site or without a session.
+ * What every server action does. Anyone can call one with anything: a browser sends the values. So this checks their
+ * shape, and the API decides whether this person may do it. The guard has already refused a request from another site
+ * or without a session.
  */
 export const runChange = async <T>(
   schema: z.ZodType<T>,
