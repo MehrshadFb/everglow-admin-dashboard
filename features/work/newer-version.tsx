@@ -38,7 +38,7 @@ export const EditRefusal = ({ refusal, newer }: EditRefusalProps) => {
             readOnly
             rows={8}
             value={issue.form.description}
-            className="block w-full resize-y rounded-table border border-gray-200 bg-background-subtle p-4"
+            className="block w-full resize-y rounded-table border border-gray-400 bg-background-subtle p-4"
           />
         </div>
       )}

@@ -6,7 +6,7 @@ type LinkChoicesProps = { /** Names the group for a screen reader. */ label: str
 
 /** Views of one page. Links and not a tablist, because each has its own address and the back button works. */
 export const TabLinks = ({ label, items }: LinkChoicesProps) => (
-  <nav aria-label={label} className="border-b border-gray-200">
+  <nav aria-label={label} className="border-b border-gray-400">
     <ul className="-mb-px flex flex-wrap gap-x-6">
       {items.map(({ label: name, href, current }) => (
         <li key={name}>
@@ -37,7 +37,7 @@ export const FilterLinks = ({ label, items }: LinkChoicesProps) => (
             href={href}
             prefetch={false}
             aria-current={current ? "true" : undefined}
-            className="flex h-8 items-center rounded-control border border-gray-200 bg-background px-3 font-medium hover:bg-gray-100 aria-[current=true]:border-gray-500 aria-[current=true]:bg-gray-200"
+            className="flex h-8 items-center rounded-control border border-gray-400 bg-background px-3 font-medium hover:bg-gray-100 aria-[current=true]:border-gray-1000 aria-[current=true]:bg-gray-200"
           >
             {name}
           </Link>
