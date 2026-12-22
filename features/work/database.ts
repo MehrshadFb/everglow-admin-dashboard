@@ -1,6 +1,6 @@
 import "server-only";
-import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "@/features/work/generated/client";
+import { createPostgresAdapter } from "@/features/work/postgres-adapter";
 import { WorkError } from "@/features/work/work-error";
 import { getEnv } from "@/lib/env";
 
@@ -8,7 +8,7 @@ export type WorkTransaction = Prisma.TransactionClient;
 
 const createClient = (connectionString: string) =>
   new PrismaClient({
-    adapter: new PrismaPg({
+    adapter: createPostgresAdapter({
       connectionString,
       // Per server process. A small team needs few, and a small Postgres allows few.
       max: 5,

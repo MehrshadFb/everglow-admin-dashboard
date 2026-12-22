@@ -9,3 +9,9 @@ vi.mock("@/lib/env", () => ({
 beforeEach(async () => {
   await withWorkDatabase((db) => db.$executeRaw`TRUNCATE "Member", "Project", "Issue" CASCADE`);
 });
+
+// What a package will stop allowing works today and breaks with its next version. Node only prints a warning about it, once,
+// so it fails whichever test is running then.
+process.on("warning", (warning) => {
+  if (warning.name === "DeprecationWarning") throw warning;
+});

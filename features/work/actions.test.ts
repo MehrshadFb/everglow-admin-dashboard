@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addIssue, moveIssue, saveIssue } from "@/features/work/actions";
+import { addIssue, moveIssue, saveIssue, searchIssues } from "@/features/work/actions";
 import { createIssue } from "@/features/work/create-issue";
 import { emptyForm, toInput } from "@/features/work/issue-form";
 import type { IssueDetails } from "@/features/work/issue-shape";
 import { getIssue } from "@/features/work/get-issue";
+import { type IssueSummary, listIssues } from "@/features/work/list-issues";
 import { updateIssue } from "@/features/work/update-issue";
 import { getWorkAccess } from "@/features/work/work-access";
 import { WorkError, type WorkErrorCode } from "@/features/work/work-error";
@@ -14,6 +15,7 @@ vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/features/work/work-access", () => ({ getWorkAccess: vi.fn() }));
 vi.mock("@/features/work/create-issue", () => ({ createIssue: vi.fn() }));
 vi.mock("@/features/work/update-issue", () => ({ updateIssue: vi.fn() }));
+vi.mock("@/features/work/list-issues", () => ({ listIssues: vi.fn() }));
 vi.mock("@/features/work/get-issue", () => ({ getIssue: vi.fn() }));
 
 const actor = { kind: "PERSON", id: "member" } as const;
@@ -141,5 +143,25 @@ describe("moveIssue", () => {
     vi.mocked(getIssue).mockResolvedValue(at("IN_REVIEW"));
     expect((await moveIssue("EV-9", { from: "TODO", to: "DONE" })).refusal?.next).toBe("reload");
     expect(updateIssue).not.toHaveBeenCalled();
+  });
+});
+
+describe("searchIssues", () => {
+  it("sends the browser no more than a menu shows, and draws no page again", async () => {
+    const found = { key: "EV-3", title: "Add a route", status: "TODO", priority: "HIGH" } as IssueSummary;
+    vi.mocked(listIssues).mockResolvedValue({ issues: [found], nextCursor: null });
+    expect(await searchIssues("route")).toEqual([{ key: "EV-3", title: "Add a route", status: "TODO" }]);
+    expect(listIssues).toHaveBeenCalledExactlyOnceWith(actor, { search: "route", limit: 8 });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("answers null to someone without access, to a wrong value and in an outage", async () => {
+    expect(await searchIssues({ not: "text" } as unknown as string)).toBeNull();
+    vi.mocked(getWorkAccess).mockResolvedValueOnce({ status: "signed-out" });
+    expect(await searchIssues("route")).toBeNull();
+    expect(listIssues).not.toHaveBeenCalled();
+    vi.mocked(listIssues).mockRejectedValue(new WorkError("UNAVAILABLE"));
+    expect(await searchIssues("route")).toBeNull();
+    expect(console.error).toHaveBeenCalledOnce();
   });
 });

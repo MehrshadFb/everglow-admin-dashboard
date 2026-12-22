@@ -5,6 +5,7 @@ import { Button, PageLink } from "@/components/ui/button";
 import { ChoiceCards } from "@/components/ui/choice-cards";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
+import { useToast } from "@/components/ui/toast";
 import { UNCERTAIN } from "@/features/changes/refusals";
 import { suspendEvent } from "@/features/events/actions";
 import { decideReport } from "@/features/reports/actions";
@@ -37,6 +38,7 @@ const send = (verdict: Verdict["value"], fields: FormData, { reportId, eventId }
 
 export const DecisionForm = (props: DecisionFormProps) => {
   const { about, verdicts, closing } = props;
+  const toast = useToast();
   const [chosen, setChosen] = useState(verdicts[0]?.value);
   // The verdict itself, not only that the dialog is open: the page updates under it, and a report someone else closed
   // has no verdicts left while the dialog still has to say so.
@@ -74,7 +76,7 @@ export const DecisionForm = (props: DecisionFormProps) => {
         </div>
       ) : (
         <div ref={result} tabIndex={-1} className="flex flex-col gap-3 outline-none">
-          <Note tone="green" title="Report Closed" role="status">
+          <Note tone="green" title="Report Closed">
             {closing}
           </Note>
           <PageLink size="large" isWide href="/reports">
@@ -89,8 +91,12 @@ export const DecisionForm = (props: DecisionFormProps) => {
           action={asking.label}
           variant={asking.value === "DISMISS" ? "primary" : "error"}
           finalWord={asking.finalWord ?? (otherPhotos === "DELETE" ? (asking.otherPhotos?.finalWord ?? null) : null)}
-          // The browser can lose the answer on the way, after the change was made.
-          onConfirm={(fields) => send(asking.value, fields, props).catch(() => UNCERTAIN)}
+          onConfirm={async (fields) => {
+            // The browser can lose the answer on the way, after the change was made.
+            const refusal = await send(asking.value, fields, props).catch(() => UNCERTAIN);
+            if (!refusal) toast({ message: asking.done });
+            return refusal;
+          }}
           onClose={() => setAsking(null)}
         >
           {asking.warning && (
