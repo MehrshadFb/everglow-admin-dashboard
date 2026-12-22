@@ -48,8 +48,10 @@ export const toForm = (issue: IssueDetails): IssueForm => ({
 
 const readKeys = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
 
+type IssueInput = Required<CreateIssueInput>;
+
 /** What the tracker takes. Whether the values are allowed is for the tracker to say. */
-export const toInput = (form: IssueForm): CreateIssueInput & { description: string } => {
+export const toInput = (form: IssueForm): IssueInput => {
   const { parent, blockedBy, projectId, assigneeId, ...same } = form;
   return {
     ...same,
@@ -58,6 +60,15 @@ export const toInput = (form: IssueForm): CreateIssueInput & { description: stri
     parentKey: parent.trim() || null,
     blockedByKeys: readKeys(blockedBy),
   };
+};
+
+const inputNames = { parent: "parentKey", blockedBy: "blockedByKeys" } as const;
+
+/** Only these fields, so that saving one card never touches what another card shows. */
+export const pickInput = (form: IssueForm, fields: (keyof IssueForm)[]): Partial<IssueInput> => {
+  const input = toInput(form);
+  const names = fields.map((field) => (field === "parent" || field === "blockedBy" ? inputNames[field] : field));
+  return Object.fromEntries(names.map((name) => [name, input[name]]));
 };
 
 /** What the lists of a form offer. */
