@@ -2,14 +2,10 @@ import "server-only";
 import type { Actor } from "@/features/work/access";
 import { type ActivityEntry, recordActivity } from "@/features/work/activity";
 import type { WorkTransaction } from "@/features/work/database";
-import { IssueStatus } from "@/features/work/generated/enums";
+import { isClosed } from "@/features/work/describe-issue";
 import { requireIssueNumber } from "@/features/work/issue-key";
 import type { IssueDetails } from "@/features/work/issue-shape";
 import { WorkError } from "@/features/work/work-error";
-
-const CLOSED: IssueStatus[] = ["DONE", "CANCELED", "DUPLICATE"];
-
-export const isClosed = (status: IssueStatus) => CLOSED.includes(status);
 
 /** Any number, as long as nothing else in this database locks the same one. */
 const RELATIONS_LOCK = 412;

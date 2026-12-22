@@ -8,6 +8,8 @@ import { createIssue } from "@/features/work/create-issue";
 import { type EditableIssue, toEditable } from "@/features/work/editable-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
 import { getIssue } from "@/features/work/get-issue";
+import type { IssueLink } from "@/features/work/issue-shape";
+import { listIssues } from "@/features/work/list-issues";
 import { describeRefusal, NOT_NOW, type Refusal } from "@/features/work/refusals";
 import { updateIssue, type UpdateIssueInput } from "@/features/work/update-issue";
 import { getWorkAccess } from "@/features/work/work-access";
@@ -73,6 +75,20 @@ export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<A
     async (actor) => toEditable(await updateIssue(actor, requireText(key), input)),
     async (actor) => toEditable(await getIssue(actor, key)),
   );
+
+/** The issues that match, for choosing one. Null when nobody could look. */
+export const searchIssues = async (search: string): Promise<IssueLink[] | null> => {
+  const actor = await whoAsks();
+  if ("message" in actor) return null;
+  try {
+    const { issues } = await listIssues(actor, { search: requireText(search), limit: 8 });
+    return issues.map(({ key, title, status }) => ({ key, title, status }));
+  } catch (error) {
+    if (!(error instanceof WorkError)) throw error;
+    if (error.code === "UNAVAILABLE") console.error(error.message);
+    return null;
+  }
+};
 
 /** Changes the status from a place that shows no version, such as the board: only if it is still the one shown there. */
 export const moveIssue = async (key: string, { from, to }: { from: IssueStatus; to: IssueStatus }) =>

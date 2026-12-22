@@ -11,16 +11,14 @@ type DetailFieldsProps = {
   onChange: (change: Partial<IssueForm>) => void;
   choices: FormChoices;
   refusal: Refusal | null;
-  /** A new issue chooses its type above the title. */
-  withType?: boolean;
 };
 
 const optionsOf = (rows: Named[]) => rows.map(({ id, name }) => ({ value: id, label: name }));
 const entriesOf = <T extends string>(labels: Record<T, string>) =>
   (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }));
 
-/** Everything about an issue but its text, one field under the other. */
-export const DetailFields = ({ form, onChange, choices, refusal, withType = false }: DetailFieldsProps) => (
+/** Everything about a new issue but its type and its text, one field under the other. */
+export const DetailFields = ({ form, onChange, choices, refusal }: DetailFieldsProps) => (
   <>
     <SelectField
       label="Status"
@@ -34,15 +32,6 @@ export const DetailFields = ({ form, onChange, choices, refusal, withType = fals
       onChange={({ target }) => onChange({ priority: target.value as IssuePriority })}
       options={entriesOf(priorityLabels)}
     />
-    {withType && (
-      <SelectField
-        label="Type"
-        value={form.typeId}
-        onChange={({ target }) => onChange({ typeId: target.value })}
-        options={optionsOf(choices.types)}
-        error={helpFor(refusal, "typeId")}
-      />
-    )}
     <SelectField
       label="Area"
       required

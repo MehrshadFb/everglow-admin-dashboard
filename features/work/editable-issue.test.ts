@@ -15,7 +15,15 @@ const issue: EditableIssue = {
   key: "EV-1",
   version: 3,
   form: { ...emptyForm, title: "New title", status: "DONE", typeId: "t1", assigneeId: "m9", labelIds: ["l1"] },
-  names: { type: feature, area: { id: "a1", name: "API" }, project: null, assignee: lena, labels: [] },
+  names: {
+    type: feature,
+    area: { id: "a1", name: "API" },
+    project: null,
+    assignee: lena,
+    labels: [],
+    parent: null,
+    blockedBy: [],
+  },
 };
 
 describe("rebase", () => {

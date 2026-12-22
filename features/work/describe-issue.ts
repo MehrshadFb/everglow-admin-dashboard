@@ -13,6 +13,10 @@ export const STATUSES_BY_URGENCY = [
   "DUPLICATE",
 ] as const satisfies IssueStatus[];
 
+const CLOSED: IssueStatus[] = ["DONE", "CANCELED", "DUPLICATE"];
+
+export const isClosed = (status: IssueStatus) => CLOSED.includes(status);
+
 export const statusLabels: Record<IssueStatus, string> = {
   BACKLOG: "Backlog",
   TODO: "Todo",

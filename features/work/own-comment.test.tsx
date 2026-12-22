@@ -74,6 +74,19 @@ describe("CommentForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("no longer says that the last comment was added when the next one isn't", async () => {
+    show();
+    fill("New Comment", "First");
+    await press("Add Comment");
+    vi.mocked(sendComment).mockRejectedValue(new Error("offline"));
+    fill("New Comment", "Second");
+    field("New Comment").focus();
+    await press("Add Comment");
+    expect(screen.getByRole("alert").textContent).toContain("Not Added");
+    expect(screen.queryByText("Comment added")).toBeNull();
+    expect(document.activeElement).toBe(field("New Comment"));
+  });
+
   it("keeps what is typed while a comment is being sent, and the focus with it", async () => {
     show({ isFirstPage: false });
     fill("New Comment", "Hello");

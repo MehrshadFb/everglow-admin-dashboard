@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ChangeDone } from "@/features/changes/change-done";
+import { ChangeGroup } from "@/features/changes/change-group";
 import { Consequences } from "@/features/changes/consequences";
 import { useChange } from "@/features/changes/use-change";
 import { endReview, restoreEvent, suspendEvent } from "@/features/events/actions";
@@ -31,14 +31,13 @@ export const EventActions = ({
   ...changes
 }: EventActionsProps) => {
   // The words as they were when it was asked: the new page has others while the dialog is still there.
-  const { asking, done, result, ask, close, finish } = useChange<{
+  const { asking, place, ask, close, finish } = useChange<{
     what: "suspend" | "restore" | "review";
     change: EventChange;
   }>();
 
   return (
-    <>
-      <ChangeDone done={done} result={result} />
+    <ChangeGroup label="Event Status" place={place} className="flex flex-wrap items-center gap-2">
       {children}
       {isUnderReview && !isSuspended && (
         <Button onClick={() => ask({ what: "review", change: changes.reviewEnd })}>End Review</Button>
@@ -57,7 +56,7 @@ export const EventActions = ({
           finalWord={asking.change.finalWord}
           action="Suspend Event"
           variant="error"
-          onConfirm={() => finish(suspendEvent({ eventId }), "The event is suspended.")}
+          onConfirm={() => finish(suspendEvent({ eventId }), `“${title}” is suspended.`)}
           onClose={close}
         >
           <Consequences texts={asking.change.consequences} />
@@ -70,7 +69,7 @@ export const EventActions = ({
           finalWord={asking.change.finalWord}
           action="Restore Event"
           variant={asking.change.finalWord ? "error" : "primary"}
-          onConfirm={() => finish(restoreEvent({ eventId }), "The event is restored.")}
+          onConfirm={() => finish(restoreEvent({ eventId }), `“${title}” is restored.`)}
           onClose={close}
         >
           <Consequences
@@ -86,12 +85,12 @@ export const EventActions = ({
           finalWord={asking.change.finalWord}
           action="End Review"
           variant={asking.change.finalWord ? "error" : "primary"}
-          onConfirm={() => finish(endReview({ eventId }), "The review is over.")}
+          onConfirm={() => finish(endReview({ eventId }), `The review of “${title}” is over.`)}
           onClose={close}
         >
           <Consequences texts={asking.change.consequences} />
         </ConfirmDialog>
       )}
-    </>
+    </ChangeGroup>
   );
 };
