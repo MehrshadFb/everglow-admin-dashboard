@@ -202,6 +202,71 @@ export const zRecordAuthorityReportDto = z.object({
     submittedAt: z.iso.datetime().optional()
 });
 
+export const zAdminAuditAction = z.enum([
+    'REPORT_VIEWED',
+    'REPORT_EVIDENCE_VIEWED',
+    'REPORT_DISMISSED',
+    'REPORT_PHOTO_REMOVED',
+    'REPORT_MEMBER_REMOVED',
+    'REPORT_HOLD_SET',
+    'REPORT_HOLD_RELEASED',
+    'REPORT_AUTHORITY_REPORTED',
+    'EVENT_EDITED',
+    'EVENT_COVER_REMOVED',
+    'EVENT_SUSPENDED',
+    'EVENT_RESTORED',
+    'EVENT_REVIEW_LIFTED',
+    'EVENT_DELETED',
+    'ACCOUNT_SUSPENDED',
+    'ACCOUNT_UNSUSPENDED'
+]);
+
+export const zAdminAuditAccountDto = z.object({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().nullable()
+});
+
+export const zAdminAuditReportDto = z.object({
+    id: z.uuid(),
+    reason: zReportReason.nullable(),
+    targetType: zReportTargetType.nullable()
+});
+
+export const zAdminAuditEventDto = z.object({
+    id: z.uuid(),
+    title: z.string().nullable()
+});
+
+export const zAdminAuditDetailsDto = z.object({
+    closedReports: z.number().optional(),
+    deletedPhotos: z.number().optional(),
+    suspendedEvents: z.number().optional(),
+    reviewLifted: z.boolean().optional(),
+    holdUntil: z.iso.datetime().nullish(),
+    holdReason: zReportHoldReason.optional(),
+    authorityReportedAt: z.iso.datetime().optional(),
+    titleChanged: z.boolean().optional(),
+    descriptionChanged: z.boolean().optional()
+});
+
+export const zAdminAuditEntryResponseDto = z.object({
+    id: z.uuid(),
+    createdAt: z.iso.datetime(),
+    action: zAdminAuditAction,
+    actor: zAdminAuditAccountDto,
+    report: zAdminAuditReportDto.nullable(),
+    event: zAdminAuditEventDto.nullable(),
+    account: zAdminAuditAccountDto.nullable(),
+    ownCase: z.boolean(),
+    details: zAdminAuditDetailsDto.nullable()
+});
+
+export const zAdminAuditListResponseDto = z.object({
+    items: z.array(zAdminAuditEntryResponseDto),
+    nextCursor: z.string().nullable()
+});
+
 export const zApiErrorDto = z.object({
     message: z.string(),
     code: z.enum([
