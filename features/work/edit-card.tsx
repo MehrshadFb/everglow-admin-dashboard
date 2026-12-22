@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DoneStatus } from "@/components/ui/done-status";
+import { EditByClick } from "@/features/work/edit-by-click";
 import { EditForm } from "@/features/work/edit-form";
 import { EditRefusal } from "@/features/work/newer-version";
 import { useFocusOnRefusal } from "@/features/work/use-answer";
@@ -9,8 +10,6 @@ import type { useIssueEdit } from "@/features/work/use-issue-edit";
 
 type EditCardProps = {
   title: string;
-  /** What the Edit button edits, for a screen reader: there are two on the page. */
-  what: string;
   edit: ReturnType<typeof useIssueEdit>;
   /** What the card shows while nobody edits it. */
   view: ReactNode;
@@ -18,8 +17,8 @@ type EditCardProps = {
   children: ReactNode;
 };
 
-/** A card that turns into a form, and back once it is saved. */
-export const EditCard = ({ title, what, edit, view, children }: EditCardProps) => {
+/** A card whose text turns into a form with a click, and back once it is saved. */
+export const EditCard = ({ title, edit, view, children }: EditCardProps) => {
   const { isOpen, isBusy, refusal, newer, hasDraft } = edit;
   const [isSaved, setIsSaved] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -46,6 +45,11 @@ export const EditCard = ({ title, what, edit, view, children }: EditCardProps) =
     if (await edit.save()) setIsSaved(true);
   };
 
+  const open = () => {
+    setIsSaved(false);
+    edit.open();
+  };
+
   const label = hasDraft ? "Continue Editing" : "Edit";
 
   return (
@@ -55,14 +59,7 @@ export const EditCard = ({ title, what, edit, view, children }: EditCardProps) =
         <div className="flex items-center gap-3">
           <DoneStatus>{isSaved && (isOpen ? "Saved, without what you typed since" : "Saved")}</DoneStatus>
           {!isOpen && (
-            <Button
-              ref={button}
-              aria-label={`${label} ${what}`}
-              onClick={() => {
-                setIsSaved(false);
-                edit.open();
-              }}
-            >
+            <Button ref={button} variant="tertiary" aria-label={`${label} ${title}`} onClick={open}>
               {label}
             </Button>
           )}
@@ -83,7 +80,7 @@ export const EditCard = ({ title, what, edit, view, children }: EditCardProps) =
           <EditRefusal refusal={refusal} newer={newer} />
         </EditForm>
       ) : (
-        view
+        <EditByClick onEdit={open}>{view}</EditByClick>
       )}
     </Card>
   );
