@@ -20,7 +20,8 @@ describe("suspensionOf", () => {
 
 describe("what loses photos for good", () => {
   it.each([restorationOf, reviewEndOf])("asks for the title when only the review kept them", (changeOf) => {
-    const closed = { galleryState: "CLOSED" as const, underReviewAt: review };
+    // The hourly job has closed the gallery and left its photos, as it does during a review.
+    const closed = { galleryState: "CLOSED" as const, underReviewAt: review, galleryClosedAt: review };
     const change = changeOf(sampleOpenEvent(closed));
     expect(says(change)).toContain("deleted within an hour");
     expect(change.finalWord).toBe("Lake weekend");
@@ -28,11 +29,20 @@ describe("what loses photos for good", () => {
     for (const changes of [
       { ...closed, underReviewAt: null },
       { ...closed, galleryState: "OPEN" as const },
-      { ...closed, galleryClosedAt: review },
+      { ...closed, usage: { members: 14, storageBytes: "0" } },
     ]) {
       expect(changeOf(sampleOpenEvent(changes)).finalWord).toBeNull();
       expect(says(changeOf(sampleOpenEvent(changes)))).not.toContain("deleted within an hour");
     }
+  });
+});
+
+describe("what a closed gallery still allows", () => {
+  it("promises neither photos nor joining", () => {
+    const closed = sampleOpenEvent({ galleryState: "CLOSED", underReviewAt: review });
+    expect(says(restorationOf(closed))).toContain("Its gallery has closed, so its photos aren’t.");
+    expect(says(reviewEndOf(closed))).toContain("people still can’t join it or add photos");
+    expect(says(reviewEndOf(sampleOpenEvent({ underReviewAt: review })))).toContain("People can join it again");
   });
 });
 

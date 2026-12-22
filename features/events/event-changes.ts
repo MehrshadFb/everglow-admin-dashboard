@@ -11,13 +11,14 @@ const peopleIn = ({ usage: { members } }: EventDetail) =>
 
 /**
  * A review keeps the photos of a gallery that closed. Ending it lets Everglow's hourly job delete them. A suspension
- * alone keeps nothing.
+ * alone keeps nothing. `galleryClosedAt` says nothing about this: the job sets it during a review too, and leaves the
+ * photos.
  */
-const losesPhotos = ({ underReviewAt, galleryState, galleryClosedAt }: EventDetail) =>
-  underReviewAt !== null && galleryState === "CLOSED" && galleryClosedAt === null;
+const losesPhotos = ({ underReviewAt, galleryState, usage }: EventDetail) =>
+  underReviewAt !== null && galleryState === "CLOSED" && usage.storageBytes !== "0";
 
 const PHOTO_LOSS =
-  "Its gallery has closed, and only the review still keeps its photos. They are deleted within an hour, except those an open report needs.";
+  "Only the review still keeps its photos. Without it they are deleted within an hour, except those an open report needs.";
 
 export const suspensionOf = (event: EventDetail): EventChange => ({
   consequences: [
@@ -38,7 +39,10 @@ export const restorationOf = (event: EventDetail): EventChange => ({
     ? undefined
     : "Nobody can run this event: it has no organizer whose account works. Lift an organizer’s suspension first if you can.",
   consequences: [
-    `Its photos, cover and description are back for ${peopleIn(event)}.${event.underReviewAt ? " Its review ends too." : ""}`,
+    event.galleryState === "CLOSED"
+      ? `Its cover and description are back for ${peopleIn(event)}. Its gallery has closed, so its photos aren’t.`
+      : `Its photos, cover and description are back for ${peopleIn(event)}.`,
+    ...(event.underReviewAt ? ["Its review ends too."] : []),
     "Open reports about the event itself close as dismissed, except those about an intimate image.",
     ...(losesPhotos(event) ? [PHOTO_LOSS] : []),
     "Nobody is notified. You can suspend the event again.",
@@ -49,7 +53,7 @@ export const restorationOf = (event: EventDetail): EventChange => ({
 export const reviewEndOf = (event: EventDetail): EventChange => ({
   consequences: [
     event.galleryState === "CLOSED"
-      ? `The review’s stop on joining and adding photos ends for ${peopleIn(event)}.`
+      ? "Its gallery has closed, so people still can’t join it or add photos."
       : `People can join it again, and ${peopleIn(event)} can add photos while its gallery is open.`,
     "Its reports stay as they are. Decide each one separately.",
     ...(losesPhotos(event) ? [PHOTO_LOSS] : []),
