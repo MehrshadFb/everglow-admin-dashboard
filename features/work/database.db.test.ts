@@ -20,6 +20,46 @@ describe("the migrations", () => {
   });
 });
 
+describe("a time", () => {
+  // Read as a number, because Prisma takes the same hours off again when it reads what it stored wrongly.
+  const storedAt = async (id: string) => {
+    const [row] = await withWorkDatabase(
+      (db) => db.$queryRaw<{ ms: number }[]>`
+        SELECT (extract(epoch FROM "createdAt") * 1000)::float8 AS ms FROM "Member" WHERE "id" = ${id}::uuid`,
+    );
+    return row?.ms;
+  };
+
+  it("is stored as it is, although this user's time zone is Toronto", async () => {
+    const [role] = await withWorkDatabase(
+      (db) => db.$queryRaw<{ setting: string[] }[]>`
+        SELECT setconfig AS setting FROM pg_db_role_setting WHERE setrole = current_user::regrole`,
+    );
+    expect(role?.setting).toContain("TimeZone=America/Toronto");
+
+    const createdAt = new Date("2026-12-21T10:00:00.123Z");
+    const { id } = await insert({ ...person, createdAt });
+    expect(await storedAt(id)).toBe(createdAt.getTime());
+  });
+
+  it("that Postgres sets itself is read as it is", async () => {
+    const { id, createdAt } = await insert(person);
+    expect(await storedAt(id)).toBe(createdAt.getTime());
+  });
+
+  it("stays right on every connection of the pool", async () => {
+    const zones = await Promise.all(
+      [1, 2, 3, 4, 5, 6].map(() =>
+        inWorkTransaction(
+          (tx) => tx.$queryRaw<{ zone: string }[]>`
+          SELECT current_setting('TimeZone') AS zone, pg_sleep(0.05)::text`,
+        ),
+      ),
+    );
+    expect(new Set(zones.map(([row]) => row?.zone))).toEqual(new Set(["UTC"]));
+  });
+});
+
 describe("a transaction", () => {
   it("saves nothing when a later step fails", async () => {
     const failing = inWorkTransaction(async (tx) => {

@@ -3,7 +3,7 @@ import { formatIssueKey, readIssueKey } from "@/features/work/issue-key";
 import { WorkError } from "@/features/work/work-error";
 
 /** Postgres can't store the character with code 0, and nobody types it. */
-const storable = (value: string) => !value.includes("\0");
+export const storable = (value: string) => !value.includes("\0");
 
 export const titleSchema = z.string().trim().min(1).max(200).refine(storable);
 

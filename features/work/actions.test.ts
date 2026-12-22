@@ -99,7 +99,9 @@ describe("saveIssue", () => {
 
   it("saves for the person who is signed in", async () => {
     vi.mocked(updateIssue).mockResolvedValue(issue);
-    await expect(saveIssue("EV-9", { version: 3, title: "Mine" })).resolves.toEqual({ saved: null });
+    await expect(saveIssue("EV-9", { version: 3, title: "Mine" })).resolves.toMatchObject({
+      saved: { version: 4, form: { title: "Newer title" } },
+    });
     expect(updateIssue).toHaveBeenCalledExactlyOnceWith(actor, "EV-9", { version: 3, title: "Mine" });
   });
 
