@@ -24,7 +24,7 @@ import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { WEEK_DAYS, weekPoints, WEEKS } from "@/features/measure/days";
 import { allRefusals } from "@/features/measure/limits";
 import { lastDays, type Period } from "@/features/measure/period";
-import { changeOf, inPeriod, pointsBetween, share } from "@/features/measure/words";
+import { changeOf, countOf, inPeriod, pointsBetween, share } from "@/features/measure/words";
 
 type SectionProps = { period: Period };
 
@@ -78,9 +78,12 @@ export const aliveInsight = ({ totals, steps, liveContributors }: EventNumbers):
   const others = closed.value - alive;
   // Several people added photos to a live event, so it had a guest.
   const withGuest = Math.min(Math.max(steps.hadGuest - alive, 0), others);
-  const rest = `Of the other ${formatValue(others)}, ${formatValue(withGuest)} had a guest and ${formatValue(others - withGuest)} never did.`;
+  const rest =
+    others === 1
+      ? `The other one ${withGuest === 1 ? "had" : "never had"} a guest.`
+      : `Of the other ${formatValue(others)}, ${formatValue(withGuest)} had a guest and ${formatValue(others - withGuest)} never did.`;
   return {
-    title: `${formatValue(alive)} of ${formatValue(closed.value)} events came alive`,
+    title: `${formatValue(alive)} of ${countOf(closed.value, "event", "events")} came alive`,
     text: `At least ${liveContributors} people added a photo. ${others > 0 ? rest : ""}`.trim(),
   };
 };

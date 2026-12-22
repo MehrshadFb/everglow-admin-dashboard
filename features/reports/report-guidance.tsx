@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Note } from "@/components/ui/note";
 import { DateTime, DeadlineTitle } from "@/components/ui/time";
-import { deadlineOf } from "@/features/reports/describe-report";
+import { describeOverdue } from "@/features/reports/describe-report";
 import type { Report } from "@/lib/api/reports";
 import { HOUR } from "@/lib/time";
 
 /** How long there is, and what the law or the team asks for. Only an open report has a deadline. */
 export const DeadlineNote = ({ report, now }: { report: Report; now: number }) => {
-  if (report.status !== "OPEN") return null;
+  const at = report.dueAt;
+  if (report.status !== "OPEN" || !at) return null;
 
-  const at = deadlineOf(report);
-  const title = <DeadlineTitle at={at} now={now} />;
+  const title = <DeadlineTitle at={at} now={now} overdue={describeOverdue(report)} />;
 
   if (report.removalDueAt) {
     return (
@@ -36,8 +36,9 @@ export const DeadlineNote = ({ report, now }: { report: Report; now: number }) =
       </Note>
     );
   }
+  const left = Date.parse(at) - now;
   return (
-    <Note tone={Date.parse(at) - now < 6 * HOUR ? "amber" : "gray"} title={title}>
+    <Note tone={left < 0 ? "red" : left < 6 * HOUR ? "amber" : "gray"} title={title}>
       The goal is to decide within 24 hours of a report reaching this queue.
     </Note>
   );
