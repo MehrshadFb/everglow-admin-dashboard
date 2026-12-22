@@ -41,8 +41,8 @@ const signedIn = async ({ expiresIn = 24 * HOUR, age = 0 } = {}) => {
   return `__session=${await generateSessionCookie(session, { secret: SECRET })}`;
 };
 
-const visit = (path: string, { cookie = "", method = "GET" } = {}) =>
-  guard(new NextRequest(new URL(path, BASE), { method, headers: { cookie } }));
+const visit = (path: string, { cookie = "", method = "GET", headers = {} } = {}) =>
+  guard(new NextRequest(new URL(path, BASE), { method, headers: { cookie, ...headers } }));
 
 const location = (response: Response) => new URL(response.headers.get("location")!);
 const sessionCookie = (response: Response) =>
@@ -102,6 +102,31 @@ describe("a page or route", () => {
     const response = await visit("/", { cookie: await signedIn({ age: 12 * HOUR - 60 }) });
     const maxAge = Number(/Max-Age=(\d+)/.exec(sessionCookie(response)!)![1]);
     expect(maxAge).toBeLessThanOrEqual(60);
+  });
+});
+
+describe("a request that changes something", () => {
+  it.each(["POST", "PUT", "PATCH", "DELETE"])("%s goes through from one of our own pages", async (method) => {
+    const response = await visit("/reports", { method, cookie: await signedIn(), headers: { origin: BASE } });
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it.each([
+    ["another site", { origin: "https://example.com" }],
+    ["a neighboring address", { origin: "https://other.example.com" }],
+    ["plain http", { origin: "http://admin.example.com" }],
+    ["a page that hides where it is", { origin: "null" }],
+    ["nowhere", {}],
+    ["another site that names us elsewhere", { origin: "https://example.com", referer: BASE, "x-forwarded-host": "x" }],
+  ])("is refused when it comes from %s", async (_name, headers) => {
+    const response = await visit("/reports", { method: "POST", cookie: await signedIn(), headers });
+    expect(response.status).toBe(403);
+    expect(sessionCookie(response)).toBeUndefined();
+  });
+
+  it("doesn't get in the way of a link from another site to a page", async () => {
+    const response = await visit("/", { cookie: await signedIn(), headers: { origin: "https://example.com" } });
+    expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 });
 
