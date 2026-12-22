@@ -16,15 +16,13 @@ import {
   zReportClosedReason,
   zReportEscalation,
 } from "@/lib/api/generated/zod.gen";
+import { orUnknown } from "@/lib/api/or-unknown";
 import { apiPath } from "@/lib/api/path";
 
 /**
- * For values that only explain a report, which Everglow keeps adding to. One this dashboard hasn't heard of reads as
- * UNKNOWN, because refusing it would shut the whole queue, legal deadlines included. A new reason or status is still
- * refused: what a moderator may do depends on those.
+ * A new reason or status is refused, unlike these: what a moderator may do depends on those. Refusing these would shut
+ * the whole queue, legal deadlines included.
  */
-const orUnknown = <T extends z.ZodType>(known: T) => known.or(z.string().transform(() => "UNKNOWN" as const));
-
 const explanations = {
   escalationReasons: z.array(orUnknown(zReportEscalation)),
   closedReason: orUnknown(zReportClosedReason).nullable(),
