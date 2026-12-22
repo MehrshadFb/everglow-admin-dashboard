@@ -65,6 +65,7 @@ const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
     "stop",
     ["parentKey", "blockedByKeys"],
   ),
+  SIMILAR_ISSUES: refuse("Open issues with a similar title exist, so nothing was saved."),
   TOO_MANY_CHANGES: AGENT_STOPPED,
   UNAVAILABLE: UNCERTAIN,
 };
