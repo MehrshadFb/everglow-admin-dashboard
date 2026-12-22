@@ -7,12 +7,12 @@ const withoutCode = (markdown: string) =>
   markdown.replace(/^ {0,3}(```|~~~)[^]*?(?:^ {0,3}\1|$(?![^]))/gm, "").replace(/`[^`\n]*`/g, "");
 
 /** The @ of an email address or a web address has something before it, so it doesn't count. */
-const HANDLE = /(?<![\w.@/-])@([a-z0-9_](?:[a-z0-9._-]*[a-z0-9_])?)/gi;
+export const HANDLE_IN_TEXT = /(?<![\w.@/-])@([a-z0-9_](?:[a-z0-9._-]*[a-z0-9_])?)/gi;
 
 /** The handles and issue numbers a text names. Some may not exist. */
 export const findMentions = (markdown: string) => {
   const text = withoutCode(markdown);
-  const handles = [...text.matchAll(HANDLE)].flatMap(([, handle]) => handle?.toLowerCase() ?? []);
+  const handles = [...text.matchAll(HANDLE_IN_TEXT)].flatMap(([, handle]) => handle?.toLowerCase() ?? []);
   return { handles: [...new Set(handles)], numbers: findIssueNumbers(text) };
 };
 
