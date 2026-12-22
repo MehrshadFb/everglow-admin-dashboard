@@ -2,8 +2,9 @@ import "server-only";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import { type AgentToolName, agentTools } from "@/features/mcp/agent-tools";
-import { refuse, refuseWith } from "@/features/mcp/answers";
+import { refuse, refuseWith, refuseWithData } from "@/features/mcp/answers";
 import { NotAChoice } from "@/features/mcp/choose";
+import { hasTooManyCalls } from "@/features/mcp/request-checks";
 import type { Actor } from "@/features/work/access";
 import type { findAgent } from "@/features/work/agent-connections";
 import { WorkError } from "@/features/work/work-error";
@@ -39,12 +40,20 @@ export const toolAdder =
         return answer;
       };
 
+      if (hasTooManyCalls(agent.actor.connectionId)) {
+        return finish(
+          "TOO_MANY_CALLS",
+          refuse("You used the tools too often in the last minute, so nothing was done. Wait a minute, then go on."),
+        );
+      }
       try {
         if (agent.stopped) throw new WorkError(agent.stopped);
         return finish("ok", await run(agent.actor, input.parse(values)));
       } catch (error) {
         if (error instanceof WorkError) return finish(error.code, refuseWith(error, agent.personName));
-        if (error instanceof NotAChoice) return finish("NOT_A_CHOICE", refuse(error.message));
+        if (error instanceof NotAChoice) {
+          return finish("NOT_A_CHOICE", refuseWithData({ refused: error.message, choices: error.choices }));
+        }
         // The message of an unknown error can hold what was being saved.
         const kind = error instanceof Error ? error.name : "unknown";
         return finish(
