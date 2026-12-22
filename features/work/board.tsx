@@ -6,7 +6,7 @@ import { DoneStatus } from "@/components/ui/done-status";
 import { moveIssue } from "@/features/work/actions";
 import { BoardCard, type BoardIssue } from "@/features/work/board-card";
 import { BoardColumn, BoardColumns } from "@/features/work/board-columns";
-import { statusLabels } from "@/features/work/describe-issue";
+import { nameIssue, statusLabels } from "@/features/work/describe-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
 import { RefusalDialog } from "@/features/work/refusal-dialog";
 import { useAnswer } from "@/features/work/use-answer";
@@ -25,6 +25,8 @@ export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: Reac
   const [dragged, setDragged] = useState<BoardIssue | null>(null);
   const [over, setOver] = useState<IssueStatus | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  /** The last one that was asked to move, for the dialog that says why it didn't. */
+  const [asked, setAsked] = useState("");
   const [done, setDone] = useState<string | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const moved = useRef<string | null>(null);
@@ -36,10 +38,11 @@ export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: Reac
     moved.current = null;
   }, [columns]);
 
-  const move = async ({ key, status: from }: BoardIssue, to: IssueStatus) => {
+  const move = async ({ key, title, status: from }: BoardIssue, to: IssueStatus) => {
     // One at a time. The card on its way says that it is moving.
     if (moving || from === to) return;
     setMoving(key);
+    setAsked(nameIssue({ key, title }));
     setDone(null);
     moved.current = key;
     const answer = await send(() => moveIssue(key, { from, to }));
@@ -110,7 +113,7 @@ export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: Reac
           </BoardColumn>
         ))}
       </BoardColumns>
-      {refusal && <RefusalDialog title="Issue Not Moved" refusal={refusal} onClose={forget} />}
+      {refusal && <RefusalDialog title="Issue Not Moved" about={asked} refusal={refusal} onClose={forget} />}
     </div>
   );
 };
