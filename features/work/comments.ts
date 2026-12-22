@@ -79,7 +79,7 @@ export const addComment = async (actor: Actor, key: string, input: z.input<typeo
 type StoredComment = { issueId: string; authorId: string; actingForId: string | null; version: number };
 
 /** People change what they wrote and what an agent wrote for them. An agent changes only what it wrote for this person. */
-const isTheirs = (actor: Actor, { authorId, actingForId }: StoredComment) =>
+export const isTheirs = (actor: Actor, { authorId, actingForId }: Pick<StoredComment, "authorId" | "actingForId">) =>
   actor.kind === "PERSON"
     ? authorId === actor.id || actingForId === actor.id
     : authorId === actor.id && actingForId === actor.actingForId;

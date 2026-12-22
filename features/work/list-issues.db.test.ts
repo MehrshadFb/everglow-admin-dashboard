@@ -123,6 +123,17 @@ describe("search", () => {
     expect(await titles(sam, { search: key.slice("EV-".length) })).toContain("The one");
   });
 
+  it("looks for the first ten different words, however many there are", async () => {
+    const sam = await addPerson();
+    const words = Array.from({ length: 11 }, (_, n) => `word${n}x`);
+    await addIssue(sam, { title: words.slice(0, 10).join(" ") });
+    await addIssue(sam, { title: words.slice(0, 9).join(" ") });
+    const found = [words.slice(0, 10).join(" ")];
+    expect(await titles(sam, { search: words.join(" ") })).toEqual(found);
+    // The same word again takes no place from another.
+    expect(await titles(sam, { search: `word0x WORD0X ${words.join(" ")}` })).toEqual(found);
+  });
+
   it("takes %, _ and \\ as they are", async () => {
     const sam = await addPerson();
     await addIssue(sam, { title: "Stuck at 100%" });

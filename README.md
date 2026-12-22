@@ -1,6 +1,6 @@
 # Everglow Admin
 
-The staff dashboard for Everglow, a shared photo album app: reports, accounts, events and how the product is doing. It will also hold the team's issue tracker.
+The staff dashboard for Everglow, a shared photo album app: reports, accounts, events and how the product is doing. It also holds the team's issue tracker.
 
 It is at the start: today you can sign in and see an empty Overview.
 
