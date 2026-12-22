@@ -72,6 +72,7 @@ export const EditCard = ({ title, what, edit, view, children }: EditCardProps) =
       {isOpen ? (
         <EditForm
           ref={form}
+          about={edit.about}
           className="flex flex-col gap-5"
           isBusy={isBusy}
           hasDraft={hasDraft}

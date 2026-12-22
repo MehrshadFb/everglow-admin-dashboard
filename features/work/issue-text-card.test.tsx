@@ -141,6 +141,7 @@ describe("IssueTextCard", () => {
     expect(field("Description").value).toBe("My text");
     // Browsers handle a form inside another form by themselves: they would reload the page and discard nothing.
     expect(screen.getByRole("dialog").closest("form")).toBeNull();
+    expect(screen.getByText("EV-9 Old title")).toBeDefined();
     await press("Discard Changes");
     await press(EDIT);
     expect(field("Description").value).toBe("Old text");

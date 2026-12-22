@@ -41,6 +41,7 @@ const CommentItem = ({ comment, isDrawn, actor, issueKey, people }: CommentItemP
       {isTheirs(actor, { authorId: author.id, actingForId: actingFor?.id ?? null }) ? (
         <OwnComment
           comment={{ id, version, body }}
+          whose={author.id === actor.id ? "Your comment" : `${author.name}’s comment for you`}
           issueKey={issueKey}
           people={people}
           memberId={actor.id}
