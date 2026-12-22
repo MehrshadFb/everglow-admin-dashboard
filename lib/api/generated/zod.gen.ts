@@ -202,6 +202,49 @@ export const zEventListResponseDto = z.object({
     nextCursor: z.string().nullable()
 });
 
+export const zEventOpenReportsDto = z.object({
+    organizers: z.number(),
+    platform: z.number()
+});
+
+export const zEventMemberDto = z.object({
+    userId: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable(),
+    accessLevel: zAccessLevel,
+    joinedAt: z.iso.datetime(),
+    suspendedAt: z.iso.datetime().nullable(),
+    deletionStartedAt: z.iso.datetime().nullable()
+});
+
+export const zEventMemberListResponseDto = z.object({
+    items: z.array(zEventMemberDto),
+    nextCursor: z.string().nullable()
+});
+
+export const zEventDetailResponseDto = z.object({
+    id: z.uuid(),
+    title: z.string().max(100),
+    createdAt: z.iso.datetime(),
+    status: zEventStatus,
+    underReviewAt: z.iso.datetime().nullable(),
+    suspendedAt: z.iso.datetime().nullable(),
+    galleryState: zGalleryState,
+    galleryOpensAt: z.iso.datetime(),
+    galleryClosesAt: z.iso.datetime().nullable(),
+    timezone: z.string().max(64),
+    plan: zEventPlan,
+    limits: zEventLimitsResponseDto,
+    usage: zEventUsageResponseDto,
+    date: z.iso.date(),
+    galleryWindowDays: z.number().nullable(),
+    galleryClosedAt: z.iso.datetime().nullable(),
+    deactivatedAt: z.iso.datetime().nullable(),
+    openReports: zEventOpenReportsDto,
+    organizers: z.array(zEventMemberDto),
+    members: zEventMemberListResponseDto
+});
+
 /**
  * Why the report closed. Null while OPEN, and on reports closed before it was recorded.
  */
