@@ -34,24 +34,24 @@ const listOptions = (version: "current" | "older") => ({
   },
 });
 
-const send = (key: string, body: unknown, version: "current" | "older" = "older") =>
-  answerAgent(
-    new Request("https://admin.example.com/mcp", {
-      method: "POST",
-      headers: {
-        host: "admin.example.com",
-        authorization: `Bearer ${key}`,
-        accept: "application/json, text/event-stream",
-        "content-type": "application/json",
-        ...(version === "current" && {
-          "mcp-protocol-version": "2026-07-28",
-          "mcp-method": "tools/call",
-          "mcp-name": "list_options",
-        }),
-      },
-      body: JSON.stringify(body),
-    }),
-  );
+const requestFor = (key: string, body: unknown, version: "current" | "older" = "older") =>
+  new Request("https://admin.example.com/mcp", {
+    method: "POST",
+    headers: {
+      host: "admin.example.com",
+      authorization: `Bearer ${key}`,
+      accept: "application/json, text/event-stream",
+      "content-type": "application/json",
+      ...(version === "current" && {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tools/call",
+        "mcp-name": "list_options",
+      }),
+    },
+    body: JSON.stringify(body),
+  });
+
+const send = (...sent: Parameters<typeof requestFor>) => answerAgent(requestFor(...sent));
 
 let connections = 0;
 
@@ -128,6 +128,22 @@ describe("many calls", () => {
     for (const { status } of await Promise.all(first)) expect(status).toBe(200);
     expect(listChoices).toHaveBeenCalledTimes(2 + MOST_WAITING);
     expect((await send(key, listOptions("older"))).status).toBe(200);
+  });
+
+  it("are read only when it is their turn, because a message can take up a lot of memory", async () => {
+    let finish = () => {};
+    const slow = new Promise<typeof nothing>((resolve) => (finish = () => resolve(nothing)));
+    vi.mocked(listChoices).mockReturnValue(slow);
+    const key = makeAgentKey();
+    const requests = Array.from({ length: 4 + MOST_WAITING }, () => requestFor(key, listOptions("older")));
+    const answers = requests.map(answerAgent);
+    await vi.waitFor(() => expect(listChoices).toHaveBeenCalledTimes(2));
+    await Promise.all(answers.slice(2 + MOST_WAITING));
+    expect(requests.map(({ bodyUsed }) => bodyUsed)).toEqual(requests.map((_, index) => index < 2));
+
+    finish();
+    await Promise.all(answers);
+    expect(requests.filter(({ bodyUsed }) => bodyUsed)).toHaveLength(2 + MOST_WAITING);
   });
 
   it("notice that the key was revoked while they waited", async () => {
