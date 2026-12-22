@@ -28,14 +28,17 @@ export const RevokeButton = ({ id, name }: RevokeButtonProps) => {
       {isAsking && (
         <ConfirmDialog
           title="Revoke Agent"
+          about={name}
+          // A new key brings the agent back, and in a hurry nobody should have to type.
+          finalWord={null}
           action="Revoke Agent"
           variant="error"
           onConfirm={revoke}
           onClose={() => setIsAsking(false)}
         >
           <p>
-            <strong className="font-semibold wrap-anywhere">{name}</strong> stops at once, and its key never works
-            again. What it changed stays. To use it again, connect it with a new key.
+            It stops at once, and its key never works again. What it changed stays. To use it again, connect it with a
+            new key.
           </p>
         </ConfirmDialog>
       )}

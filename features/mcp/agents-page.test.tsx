@@ -36,7 +36,9 @@ describe("Revoke", () => {
     const { leave } = show();
     await press("Revoke Claude on Laptop, for Sam Reyes");
     expect(stopAgent).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog").textContent).toContain("Claude on Laptop, for Sam Reyes stops at once");
+    const { textContent } = screen.getByRole("dialog");
+    expect(textContent).toContain("Claude on Laptop, for Sam Reyes");
+    expect(textContent).toContain("It stops at once");
 
     await press("Revoke Agent");
     expect(stopAgent).toHaveBeenCalledExactlyOnceWith("c1");
