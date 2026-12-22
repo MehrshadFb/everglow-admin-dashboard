@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Markdown } from "@/features/work/markdown";
+import { chooseDrawn } from "@/features/work/markdown-limits";
 import type { Mentions } from "@/features/work/markdown-plugins";
 
 const SAM = "00000000-0000-4000-8000-000000000002";
@@ -89,6 +90,43 @@ describe("hostile text", () => {
     container.querySelectorAll("a").forEach((link) => expect(link.rel).toBe("noopener noreferrer"));
   });
 
+  it.each([
+    ["See http://example.com/a.", "http://example.com/a"],
+    ["(see HTTPS://example.com/a_(b)?)", "HTTPS://example.com/a_(b)"],
+    ["**https://example.com/a**, and more", "https://example.com/a"],
+    ["https://example.com/main/__tests__/__init__.py", "https://example.com/main/__tests__/__init__.py"],
+    ["https://example.com/~sam/*a*b?x=1&y=(2)#c!", "https://example.com/~sam/*a*b?x=1&y=(2)#c"],
+    ["https://example.com/`code`", "https://example.com/"],
+    ["|a|b|\n|-|-|\n|https://example.com/a|b|", "https://example.com/a"],
+  ])("finds the bare address in %s", (text, address) => {
+    expect(linksOf(show(text))).toEqual([[address, address]]);
+  });
+
+  it.each([
+    "xhttp://example.com",
+    "http://",
+    "http://?",
+    "https:/example.com",
+    "`http://example.com`",
+    "me@example.com",
+  ])("finds no address in %s", (text) => expect(show(text).querySelector("a")).toBeNull());
+
+  it("keeps brackets that belong to an address", () => {
+    expect(linksOf(show("[https://example.com/?a[]=1]"))).toEqual([
+      ["https://example.com/?a[]=1", "https://example.com/?a%5B%5D=1"],
+    ]);
+  });
+
+  it("never puts a link inside a link", () => {
+    expect(linksOf(show("[https://example.com/a](https://example.com/b)"))).toEqual([
+      ["https://example.com/a", "https://example.com/b"],
+    ]);
+    expect(linksOf(show("![https://example.com/a](https://example.com/b)"))).toEqual([
+      ["Image: https://example.com/a", "https://example.com/b"],
+    ]);
+    expect(linksOf(show("[see https://example.com/a]"))).toEqual([["https://example.com/a", "https://example.com/a"]]);
+  });
+
   it("repeats no id, whatever a text has in it", () => {
     const text = "A note[^1].\n\n[^1]: The note.\n\n# Heading";
     const container = show(text);
@@ -110,6 +148,16 @@ describe("hostile text", () => {
     ["headings under lines", "a\n-\n".repeat(12_000)],
     ["quotes after each other", "> a\n\n".repeat(9_000)],
     ["mentions", "@sam.r ".repeat(7_000)],
+    ["an address with fifty thousand question marks", `http://a.b/${"?".repeat(49_980)}b`],
+    ["an address with fifty thousand dots", `http://a.b/${".".repeat(49_980)}b`],
+    ["an address with fifty thousand brackets", `http://a.b/${")".repeat(49_980)}b`],
+    ["an address of nothing but closing marks", `http://a.b/${"?".repeat(49_980)}`],
+    ["an address with brackets in brackets", `http://a.b/${"(".repeat(24_000)}${")".repeat(24_000)}`],
+    ["thousands of short addresses", "http://a.b?! ".repeat(3_800)],
+    ["the start of an address again and again", "http://".repeat(7_000)],
+    ["addresses without a protocol", "www.a._".repeat(2_857)],
+    ["a bracket before thousands of words", `[${"a ".repeat(24_990)}`],
+    ["a bracket before thousands of h", `[${"h ".repeat(24_990)}`],
   ])("shows %s without holding up the server", (_, text) => {
     const startedAt = performance.now();
     expect(show(text, mentions).textContent).not.toBe("");
@@ -127,6 +175,24 @@ describe("hostile text", () => {
   it("shows a text it won't draw as it was typed", () => {
     const steps = Array.from({ length: 100 }, (_, step) => `${"  ".repeat(step)}- a`).join("\n");
     for (const text of [steps, `${">".repeat(5_000)} hello`]) expect(show(text).textContent).toBe(text);
+  });
+});
+
+describe("a page of texts", () => {
+  const table = `|a|b|c|d|e|f\n|-|-|-|-|-|-\n${"|a|b|c|d|e|f\n".repeat(1_400)}`;
+
+  it("draws the first ones, and shows the rest as they were typed when it gets too much", () => {
+    const drawn = chooseDrawn([...Array.from({ length: 20 }, () => table), "**Short**", ">".repeat(50)]);
+    expect(drawn.slice(0, 4)).toEqual([true, true, true, true]);
+    expect(drawn.slice(4, 20)).not.toContain(true);
+    expect(drawn.slice(20)).toEqual([true, false]);
+    const { container } = render(<Markdown text="**Short**" mentions={{ members: [], issues: [] }} isDrawn={false} />);
+    expect(container.textContent).toBe("**Short**");
+  });
+
+  it("draws every one of twenty long comments someone could have written", () => {
+    const text = "## Step\n\nSee `code` and **bold** in [the docs](https://example.com).\n\n- [x] one\n- [ ] two\n\n";
+    expect(chooseDrawn(Array.from({ length: 20 }, () => text.repeat(20)))).not.toContain(false);
   });
 });
 
