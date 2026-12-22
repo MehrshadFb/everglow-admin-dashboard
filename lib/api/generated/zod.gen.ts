@@ -321,6 +321,7 @@ export const zPlatformReportListItemDto = z.object({
     escalationReasons: z.array(zReportEscalation),
     escalatedAt: z.iso.datetime().nullable(),
     removalDueAt: z.iso.datetime().nullable(),
+    dueAt: z.iso.datetime().nullable(),
     authorityReportedAt: z.iso.datetime().nullable(),
     holdUntil: z.iso.datetime().nullable(),
     holdReason: zReportHoldReason.nullable(),
@@ -340,6 +341,12 @@ export const zPlatformReportListResponseDto = z.object({
     aboutCaller: z.array(zReportAboutCallerDto),
     nextCursor: z.string().nullable()
 });
+
+export const zPlatformReportSort = z.enum([
+    'OLDEST',
+    'TIME_LEFT',
+    'RECENTLY_CLOSED'
+]);
 
 export const zPlatformReportResponseDto = z.object({
     id: z.uuid(),
@@ -361,6 +368,7 @@ export const zPlatformReportResponseDto = z.object({
     escalationReasons: z.array(zReportEscalation),
     escalatedAt: z.iso.datetime().nullable(),
     removalDueAt: z.iso.datetime().nullable(),
+    dueAt: z.iso.datetime().nullable(),
     authorityReportedAt: z.iso.datetime().nullable(),
     holdUntil: z.iso.datetime().nullable(),
     holdReason: zReportHoldReason.nullable(),

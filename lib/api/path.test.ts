@@ -22,7 +22,7 @@ describe("apiPath", () => {
 
   it("adds the filters that are set, encoded", () => {
     const url = "/api/v2/admin/reports";
-    expect(apiPath<ListReports>({ url, query: { status: "OPEN", cursor: "a&b=c", eventId: undefined } })).toBe(
+    expect(apiPath<ListReports>({ url, query: { status: ["OPEN"], cursor: "a&b=c", eventId: undefined } })).toBe(
       "/api/v2/admin/reports?status=OPEN&cursor=a%26b%3Dc",
     );
     expect(apiPath<ListReports>({ url, query: {} })).toBe(url);
