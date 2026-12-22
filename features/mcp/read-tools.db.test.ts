@@ -59,11 +59,25 @@ describe("search_issues", () => {
     expect(await keysFor({ project: ["none"], assignee: ["none"] })).toHaveLength(1);
   });
 
+  it("takes no more statuses and priorities than there are", async () => {
+    const { agent } = await setUp();
+    for (const filter of [{ status: Array(8).fill("TODO") }, { priority: Array(6).fill("LOW") }]) {
+      expect((await agent.call("search_issues", filter)).isError).toBe(true);
+    }
+    expect((await agent.call("search_issues", { status: Array(7).fill("TODO") })).isError).toBe(false);
+  });
+
   it("lists the choices when a name isn't one, and names a value it doesn't know", async () => {
     const { agent } = await setUp();
     const wrongName = await agent.call("search_issues", { area: ["Mobil"] });
     expect(wrongName.isError).toBe(true);
-    expect(wrongName.text).toContain('"Mobile"');
+    expect(wrongName.data).toMatchObject({
+      notice: expect.stringContaining("The same goes for names, for choices, and for branch"),
+      refused: "There is no such area. Use one of the choices.",
+      choices: expect.arrayContaining(["Mobile", "API"]),
+    });
+    const noProject = await agent.call("search_issues", { project: ["Photos"] });
+    expect(noProject.data).toMatchObject({ refused: expect.stringContaining("none to choose yet"), choices: [] });
     const wrongField = await agent.call("search_issues", { state: "open" });
     expect(wrongField.isError).toBe(true);
     expect(wrongField.text).toContain("state");

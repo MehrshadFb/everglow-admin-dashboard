@@ -11,6 +11,7 @@ import { addComment } from "@/features/work/comments";
 import { createIssue } from "@/features/work/create-issue";
 import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
 import { getIssue } from "@/features/work/get-issue";
+import { formatIssueKey, requireIssueNumber } from "@/features/work/issue-key";
 import type { IssueDetails } from "@/features/work/issue-shape";
 import { updateIssue } from "@/features/work/update-issue";
 import { WorkError } from "@/features/work/work-error";
@@ -104,6 +105,9 @@ const listSimilar = async (actor: Actor, keys: string[]) => {
   });
 };
 
+/** The key as the tracker writes it, whichever way it was typed. */
+const savedKey = (key: string) => formatIssueKey(requireIssueNumber(key));
+
 export const addWriteTools = (addTool: AddTool) => {
   addTool("create_issue", {
     description:
@@ -144,7 +148,8 @@ export const addWriteTools = (addTool: AddTool) => {
     }),
     run: (actor, { key, body }) =>
       orFirstResult(
-        async () => answer({ added: { commentId: (await addComment(actor, key, { body })).id, url: urlOf(key) } }),
+        async () =>
+          answer({ added: { commentId: (await addComment(actor, key, { body })).id, url: urlOf(savedKey(key)) } }),
         async ({ issueKey: found, commentId }) =>
           answer({ repeated: REPEATED, added: { commentId, url: urlOf(found) } }),
       ),

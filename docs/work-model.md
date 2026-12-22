@@ -59,7 +59,8 @@ The Everglow API decides who is staff. The tracker adds people who may use only 
 
 An AI agent, such as Claude Code, works through an `AgentConnection`: one agent, for one person, with one key. `findAgent()` turns the key into an `Actor`, as `enterWork()` does for a person, so an agent goes through the same functions and rules.
 
-- **The key** is 256 random bits after `everglow_agent_`. It is shown once, stored only as a hash, and lasts 30 or 90 days. The prefix is there for secret scanners: this repo's own (`.gitleaks.toml`) stops one that gets into a commit.
+- **The key** is `everglow_agent_`, 160 random bits, and 96 bits that only this dashboard can work out from those. It is shown once, stored only as a hash, and lasts 30 or 90 days. The prefix is there for secret scanners: this repo's own (`.gitleaks.toml`) stops one that gets into a commit.
+- **A made-up key never reaches the database,** because its end doesn't fit. Otherwise any stranger could keep a hosted database awake and use up its hours. The secret for this comes from `AUTH0_SECRET`, so **changing `AUTH0_SECRET` ends every agent's key,** and each agent has to be connected again.
 - **A person connects agents only for themselves,** and picks which one from a fixed list, so nobody can give an agent a teammate's name. All connections of one kind share one `Member`.
 - **Revoking works at once.** People can revoke their own; staff can revoke anyone's. The connection stays, with who revoked it.
 - **The person has to be let in every 72 hours.** Only the Everglow API knows who is staff, and it answers only to that person's own sign-in. So each time it lets someone into the tracker, that is kept in `confirmedAt`, to the hour, and an agent stops when the last time is more than `CONFIRMATION_HOURS` ago. Opening `/issues` starts it again. The other staff pages don't count, because they never ask the tracker.

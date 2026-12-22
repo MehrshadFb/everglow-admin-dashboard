@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CALLS_PER_MINUTE } from "@/features/mcp/request-checks";
 import { connectAgentFor } from "@/features/mcp/testing";
 import { CHANGES_PER_HOUR } from "@/features/work/agent-rules";
 import { listComments } from "@/features/work/comments";
@@ -121,6 +122,17 @@ describe("create_issue", () => {
     expect((await listIssues(sam)).issues).toHaveLength(1);
   });
 
+  it("counts a look at similar issues as a use of a tool", async () => {
+    const { sam, agent } = await setUp();
+    await addIssue(sam, { title: NEW.title });
+    for (let n = 0; n < CALLS_PER_MINUTE; n++) {
+      expect((await agent.call("create_issue", NEW)).data).toHaveProperty("similar");
+    }
+    const { isError, text } = await agent.call("create_issue", NEW);
+    expect(isError).toBe(true);
+    expect(text).toContain("Wait a minute");
+  });
+
   it("says which choices there are, and which values can't be used", async () => {
     const { agent } = await setUp();
     expect((await agent.call("create_issue", { ...NEW, area: "Backend" })).text).toContain('"API"');
@@ -180,6 +192,18 @@ describe("add_comment", () => {
     expect(second.data).toMatchObject({ added: first.data.added, repeated: expect.any(String) });
     const { comments } = await listComments(sam, key);
     expect(comments).toMatchObject([{ author: { handle: "claude" }, actingFor: { handle: "sam.r" } }]);
+  });
+});
+
+describe("the address of a comment", () => {
+  it.each(["LOWER", "SPACES"])("has the issue's own key, however it was typed: %s", async (way) => {
+    const { sam, agent } = await setUp();
+    const { key } = await addIssue(sam);
+    const typed = way === "LOWER" ? key.toLowerCase() : ` ${key} `;
+    const url = `https://admin.example.com/issues/${key}`;
+    for (const _call of ["first", "repeated"]) {
+      expect((await agent.call("add_comment", { key: typed, body: "Hello" })).data).toMatchObject({ added: { url } });
+    }
   });
 });
 
