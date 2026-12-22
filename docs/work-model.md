@@ -20,6 +20,7 @@ This page explains the whole design, including the parts that come later. `prism
 | `Mention`                    | A person or an issue named in a description or a comment. Worked out from the text at every save            |
 | `Activity`                   | Who did what to an issue, and when                                                                          |
 | `AgentConnection`            | An AI agent that may use the tracker for one person, with a key of its own                                  |
+| `AgentChange`                | One change an agent made: for the limit, for repeated calls, and for the Agents page                        |
 
 - **Statuses and priorities are fixed lists** in the schema: the rules depend on what each one means. Types, areas and labels are rows, because the team may rename or add them.
 - **Nothing that history points at is deleted.** A member is deactivated and a project, type, area or label is archived. It leaves the choices, and issues that have it keep it.
@@ -71,6 +72,16 @@ An AI agent, such as Claude Code, works through an `AgentConnection`: one agent,
 | Unknown, expired or revoked key             | Refused, whatever it asks                          |
 | The person was not let in for 72 hours      | The key is good, but nothing works until they are  |
 | The person may not use the tracker any more | The same, and only being let in again changes that |
+
+### What an agent may change
+
+`requireMayChange()` comes first in every transaction that changes something, so these rules hold for every caller and on however many servers:
+
+- **The connection is checked again** and held until the change is saved. Changes through one connection go one at a time, and a revoked one makes no new change, even if its key was checked a moment earlier.
+- **At most 60 changes an hour** (`CHANGES_PER_HOUR`) for each connection. An edit of three fields is one change. A refusal, and an edit that changes nothing, is none. The refusal says when to go on.
+- **The same call again makes nothing new.** An agent that got no answer calls again. A new issue or comment with the same content, through the same connection within an hour, is refused with `ALREADY_DONE`, which names what the first call made. Only a fingerprint of the content is kept. An edit needs no such rule: its version is old by then.
+
+A new function that changes something calls `requireMayChange()` first and `recordAgentChange()` where the change is made. Add it to `waysToChange()` in `agent-changes.db.test.ts`.
 
 ## Showing Markdown
 

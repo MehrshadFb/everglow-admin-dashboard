@@ -74,9 +74,31 @@ model AgentConnection {
   revokedAt   DateTime? @db.Timestamptz(3)
   revokedById String?   @db.Uuid
 
-  agent     Member  @relation("agent", fields: [agentId], references: [id], onDelete: Restrict)
-  person    Member  @relation("person", fields: [personId], references: [id], onDelete: Restrict)
-  revokedBy Member? @relation("revokedBy", fields: [revokedById], references: [id], onDelete: Restrict)
+  agent     Member        @relation("agent", fields: [agentId], references: [id], onDelete: Restrict)
+  person    Member        @relation("person", fields: [personId], references: [id], onDelete: Restrict)
+  revokedBy Member?       @relation("revokedBy", fields: [revokedById], references: [id], onDelete: Restrict)
+  changes   AgentChange[]
+}
+
+/// One change an agent made, saved with it: what the limit counts, how a repeated call is known, and what the Agents
+/// page lists. The activity holds the details.
+model AgentChange {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  connectionId String       @db.Uuid
+  issueId      String       @db.Uuid
+  /// For a comment.
+  commentId    String?      @db.Uuid
+  kind         ActivityKind
+  /// SHA-256 of what a new issue or comment says, to recognize the same call made again. Never the text.
+  fingerprint  String?
+  createdAt    DateTime     @db.Timestamptz(3)
+
+  connection AgentConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  issue      Issue           @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  comment    Comment?        @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId, createdAt])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
 }
 
 /// Issues that ship together.
@@ -189,6 +211,8 @@ model Issue {
   blockedBy IssueBlock[] @relation("waiting")
   blocks    IssueBlock[] @relation("blocker")
 
+  agentChanges AgentChange[]
+
   /// The list and the board read one status at a time, newest first.
   @@index([status, updatedAt(sort: Desc), id(sort: Desc)])
   @@index([parentId])
@@ -250,10 +274,11 @@ model Comment {
   editedAt    DateTime? @db.Timestamptz(3)
   deletedAt   DateTime? @db.Timestamptz(3)
 
-  issue     Issue     @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  author    Member    @relation("author", fields: [authorId], references: [id], onDelete: Restrict)
-  actingFor Member?   @relation("actingFor", fields: [actingForId], references: [id], onDelete: Restrict)
-  mentions  Mention[]
+  issue        Issue         @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  author       Member        @relation("author", fields: [authorId], references: [id], onDelete: Restrict)
+  actingFor    Member?       @relation("actingFor", fields: [actingForId], references: [id], onDelete: Restrict)
+  mentions     Mention[]
+  agentChanges AgentChange[]
 
   @@index([issueId, createdAt, id])
 }
