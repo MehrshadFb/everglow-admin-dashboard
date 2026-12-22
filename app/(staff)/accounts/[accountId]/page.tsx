@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DateTime } from "@/components/ui/time";
 import { AccountActions } from "@/features/accounts/account-actions";
 import { AccountBans } from "@/features/accounts/account-bans";
-import { describePerson, LIFTING, suspensionOf } from "@/features/accounts/account-changes";
+import { describePerson, LIFTING, shortName, suspensionOf } from "@/features/accounts/account-changes";
 import { AccountEvents } from "@/features/accounts/account-events";
 import { AccountFacts } from "@/features/accounts/account-facts";
 import { AccountFigures } from "@/features/accounts/account-figures";
@@ -48,6 +48,7 @@ const AccountPage = async ({ params }: PageProps<"/accounts/[accountId]">) => {
               userId={account.id}
               isSuspended={account.suspendedAt !== null}
               person={describePerson(account)}
+              name={shortName(account)}
               suspension={suspensionOf(account)}
               lifting={LIFTING}
             >

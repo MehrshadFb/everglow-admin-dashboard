@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { PageStatus } from "@/components/ui/pagination";
 import { TimeAgo } from "@/components/ui/time";
 import { BranchCard } from "@/features/work/branch-card";
-import { commentsHref, issueHref } from "@/features/work/describe-issue";
+import { commentsHref, describeActor, issueHref } from "@/features/work/describe-issue";
 import { listChoices } from "@/features/work/choices";
 import { CommentForm } from "@/features/work/comment-form";
 import { CommentsCard } from "@/features/work/comments-card";
@@ -19,13 +19,13 @@ import { LatestActivity } from "@/features/work/issue-activity";
 import { ActivitySkeleton, CommentsSkeleton } from "@/features/work/issue-skeletons";
 import { IssueColumns } from "@/features/work/issue-columns";
 import { IssueComments } from "@/features/work/issue-comments";
-import { IssueDetails } from "@/features/work/issue-details";
+import { IssueEditor } from "@/features/work/issue-editor";
 import { formatIssueKey, readIssueKey } from "@/features/work/issue-key";
 import { IssueDetailsCard } from "@/features/work/issue-details-card";
+import { MemberName } from "@/features/work/issue-marks";
 import { IssueTextCard } from "@/features/work/issue-text-card";
 import { Markdown } from "@/features/work/markdown";
 import { readTrackerPage } from "@/features/work/page";
-import { isClosed } from "@/features/work/relations";
 import { SubIssues } from "@/features/work/sub-issues";
 import { TrackerDown } from "@/features/work/tracker-down";
 import { requireWork } from "@/features/work/work-access";
@@ -48,7 +48,7 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
   const page = readTrackerPage(await searchParams);
 
   return (
-    <>
+    <IssueEditor key={issue.key} issue={editable}>
       <PageHeader
         back={{ href: "/issues", label: "Issues" }}
         title={issue.title}
@@ -63,10 +63,7 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
         actions={
           <>
             <CopyButton label="Copy Link" path={issueHref(issue.key)} />
-            <CloseButton
-              issue={{ key: issue.key, title: issue.title, version: issue.version }}
-              isClosed={isClosed(issue.status)}
-            />
+            <CloseButton />
           </>
         }
       />
@@ -99,9 +96,13 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
         }
         side={
           <>
-            <IssueDetailsCard issue={editable} choices={choices} memberId={work.actor.id}>
-              <IssueDetails issue={issue} />
-            </IssueDetailsCard>
+            <IssueDetailsCard
+              choices={choices}
+              memberId={work.actor.id}
+              createdBy={
+                <MemberName member={{ ...issue.createdBy, name: describeActor(issue.createdBy, issue.createdFor) }} />
+              }
+            />
             <BranchCard issue={issue} />
             <Card title="Activity">
               <LoadBoundary what="The activity">
@@ -113,7 +114,7 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
           </>
         }
       />
-    </>
+    </IssueEditor>
   );
 };
 

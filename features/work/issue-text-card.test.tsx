@@ -14,7 +14,15 @@ const issueOf = (version: number, form: Partial<EditableIssue["form"]>): Editabl
   key: "EV-9",
   version,
   form: { ...emptyForm, title: "Old title", description: "Old text", ...form },
-  names: { type: { id: "t", name: "Bug" }, area: { id: "a", name: "API" }, project: null, assignee: null, labels: [] },
+  names: {
+    type: { id: "t", name: "Bug" },
+    area: { id: "a", name: "API" },
+    project: null,
+    assignee: null,
+    labels: [],
+    parent: null,
+    blockedBy: [],
+  },
 });
 
 let person = 0;

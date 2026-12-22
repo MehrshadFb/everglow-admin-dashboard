@@ -20,8 +20,29 @@ describe("scheduleOf", () => {
     expect(scheduleOf(event)[1]?.description).toMatch(/^An organizer closed it early\. .* within an hour/);
   });
 
-  it("says that the photos are gone only once they are", () => {
-    const event = sampleOpenEvent({ galleryState: "CLOSED", galleryClosedAt: "2026-12-26T05:30:00.000Z" });
-    expect(scheduleOf(event).at(-1)?.description).toBe("Its photos were removed, except those an open report needs.");
+  const at = "2026-12-26T05:30:00.000Z";
+  const none = { members: 28, storageBytes: "0" };
+  it.each<[string, Partial<EventDetail>, RegExp]>([
+    ["closing soon", {}, /^Photos are removed within an hour/],
+    ["closing soon, under review", { underReviewAt: at }, /^The review keeps its photos for as long as it lasts/],
+    ["closed, before the hourly job", { galleryState: "CLOSED" }, /^Its photos are deleted within an hour, except/],
+    [
+      "closed, with photos left",
+      { galleryState: "CLOSED", galleryClosedAt: at },
+      /^Its photos are deleted within an hour/,
+    ],
+    [
+      "closed, under review",
+      { galleryState: "CLOSED", galleryClosedAt: at, underReviewAt: at },
+      /^The review keeps its photos\. They are deleted within an hour of it ending/,
+    ],
+    ["emptied", { galleryState: "CLOSED", galleryClosedAt: at, usage: none }, /^It has no photos any more/],
+    [
+      "emptied, then under review",
+      { galleryState: "CLOSED", galleryClosedAt: at, underReviewAt: at, usage: none },
+      /^It has no photos any more/,
+    ],
+  ])("says what becomes of the photos: %s", (_, changes, text) => {
+    expect(scheduleOf(sampleOpenEvent(changes)).at(-1)?.description).toMatch(text);
   });
 });

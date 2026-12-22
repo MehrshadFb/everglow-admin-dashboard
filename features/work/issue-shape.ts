@@ -105,4 +105,7 @@ export const requireIssue = async (tx: WorkTransaction, id: string) => {
   return issue;
 };
 
+/** An issue as another one names it. */
+export type IssueLink = { key: string; title: string; status: IssueStatus };
+
 export type IssueDetails = NonNullable<Awaited<ReturnType<typeof readIssue>>>;

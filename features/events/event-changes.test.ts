@@ -18,6 +18,14 @@ describe("suspensionOf", () => {
   });
 });
 
+describe("suspending an event under review", () => {
+  it("doesn't say that its photos are deleted when the gallery closes", () => {
+    const text = says(suspensionOf(sampleOpenEvent({ underReviewAt: review })));
+    expect(text).toContain("still closes on Dec 25, 2026, but the review keeps its photos");
+    expect(text).not.toContain("deleted then");
+  });
+});
+
 describe("what loses photos for good", () => {
   it.each([restorationOf, reviewEndOf])("asks for the title when only the review kept them", (changeOf) => {
     // The hourly job has closed the gallery and left its photos, as it does during a review.
