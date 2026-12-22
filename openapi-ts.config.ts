@@ -17,6 +17,7 @@ const routes = [
   "GET /api/v2/admin/metrics/growth",
   "GET /api/v2/admin/metrics/events",
   "GET /api/v2/admin/metrics/plans",
+  "GET /api/v2/admin/metrics/safety",
   "GET /api/v2/admin/reports",
   "GET /api/v2/admin/reports/{reportId}",
   "GET /api/v2/admin/reports/{reportId}/evidence",

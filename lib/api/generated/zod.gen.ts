@@ -696,6 +696,82 @@ export const zPlanMetricsResponseDto = z.object({
     days: z.array(zPlanDayDto)
 });
 
+export const zSafetyTotalsDto = z.object({
+    filed: zPeriodTotalDto,
+    closed: zPeriodTotalDto,
+    photosAdded: zPeriodTotalDto
+});
+
+export const zOpenReportsDto = z.object({
+    organizers: z.int(),
+    platform: z.int(),
+    oldestPlatformSince: z.iso.datetime().nullable()
+});
+
+export const zReportsByHoursDto = z.object({
+    fromHours: z.int(),
+    toHours: z.int().nullable(),
+    reports: z.int()
+});
+
+export const zDecidedReportsDto = z.object({
+    decided: z.int(),
+    withinGoal: z.int(),
+    medianMinutes: z.int().nullable()
+});
+
+export const zPlatformReportsDto = z.object({
+    decided: z.int(),
+    withinGoal: z.int(),
+    medianMinutes: z.int().nullable(),
+    goalHours: z.int(),
+    byHours: z.array(zReportsByHoursDto),
+    previous: zDecidedReportsDto.nullable()
+});
+
+export const zIntimateImageReportsDto = z.object({
+    limitHours: z.int(),
+    closed: z.int(),
+    inTime: z.int(),
+    open: z.int(),
+    overdue: z.int()
+});
+
+export const zReportsByReasonDto = z.object({
+    open: z.int(),
+    removed: z.int(),
+    dismissed: z.int(),
+    targetGone: z.int(),
+    reason: zReportReason,
+    filed: z.int()
+});
+
+export const zReportOutcomesDto = z.object({
+    open: z.int(),
+    removed: z.int(),
+    dismissed: z.int(),
+    targetGone: z.int()
+});
+
+export const zSafetyDayDto = z.object({
+    day: z.iso.date(),
+    status: zMetricsDayStatus,
+    filed: z.int().nullable(),
+    photosAdded: z.int().nullable(),
+    outcomes: zReportOutcomesDto
+});
+
+export const zSafetyMetricsResponseDto = z.object({
+    range: zMetricsRangeDto,
+    totals: zSafetyTotalsDto,
+    open: zOpenReportsDto,
+    platform: zPlatformReportsDto,
+    intimateImages: zIntimateImageReportsDto,
+    byReason: z.array(zReportsByReasonDto),
+    aboutCaller: z.int(),
+    days: z.array(zSafetyDayDto)
+});
+
 export const zApiErrorDto = z.object({
     message: z.string(),
     code: z.enum([
