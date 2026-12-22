@@ -43,6 +43,8 @@ describe("Revoke", () => {
     leave();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe("Agent revoked");
+    // The button is gone, so the focus goes to the card and not to the top of the page.
+    expect(document.activeElement?.id).toBe("agents");
   });
 
   it.each([

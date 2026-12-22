@@ -89,6 +89,7 @@ export const AgentsFrame = ({ view, children, changes }: AgentsFrameProps) => (
               points={[
                 "See accounts, events, reports or photos",
                 "Delete an issue or a comment",
+                "Merge a pull request",
                 "Change people, rules or other agents",
               ]}
             />
