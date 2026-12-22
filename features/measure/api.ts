@@ -1,8 +1,22 @@
 import "server-only";
 import { cache } from "react";
-import type { z } from "zod";
+import { z } from "zod";
 import { ApiError } from "@/lib/api/api-error";
 import { apiGet } from "@/lib/api/client";
+import type {
+  MetricsControllerEventsData as GetEventNumbers,
+  MetricsControllerGrowthData as GetGrowth,
+  MetricsControllerPlansData as GetPlans,
+} from "@/lib/api/generated";
+import {
+  zClosedGalleriesDto,
+  zEventMetricsResponseDto,
+  zGrowthMetricsResponseDto,
+  zPlanDayDto,
+  zPlanMetricsResponseDto,
+  zStorageBySizeDto,
+  zStoredDto,
+} from "@/lib/api/generated/zod.gen";
 import { apiPath } from "@/lib/api/path";
 
 /** The days that numbers are about. */
@@ -40,3 +54,43 @@ const read = async <T>(answer: Promise<T>): Promise<T | null> => {
 /** Reads one of the routes with numbers. Cards on one page share a request, as long as they ask for the same days. */
 export const rangeReader = <T>(url: string, schema: z.ZodType<T>) =>
   cache((from: string, to: string) => read(apiGet(apiPath({ url, query: { from, to } }), schema)));
+
+/** Read from the accounts that still exist, so it has no gaps and also covers the days before counting started. */
+export const getGrowth = rangeReader(
+  "/api/v2/admin/metrics/growth" satisfies GetGrowth["url"],
+  zGrowthMetricsResponseDto,
+);
+
+export type Growth = z.infer<typeof zGrowthMetricsResponseDto>;
+
+/**
+ * About galleries that closed in the range, from the summary kept when each closed. "Live" means photos from at least
+ * `liveContributors` different people. `openGalleries` are right now, whatever the range.
+ */
+export const getEventNumbers = rangeReader(
+  "/api/v2/admin/metrics/events" satisfies GetEventNumbers["url"],
+  zEventMetricsResponseDto,
+);
+
+export type EventNumbers = z.infer<typeof zEventMetricsResponseDto>;
+
+/** Whole bytes, sent as text. A number holds them exactly up to 9 petabytes. */
+const bytes = z.string().regex(/^\d+$/).transform(Number);
+
+const storedSchema = zStoredDto.extend({ photoBytes: bytes });
+
+const plansSchema = zPlanMetricsResponseDto.extend({
+  storage: storedSchema.nullable(),
+  storageBefore: storedSchema.nullable(),
+  closedGalleries: zClosedGalleriesDto.extend({
+    averageBytes: bytes.nullable(),
+    medianBytes: bytes.nullable(),
+    bySize: z.array(zStorageBySizeDto.extend({ averageBytes: bytes.nullable() })),
+  }),
+  days: z.array(zPlanDayDto.extend({ freedBytes: bytes.nullable(), photoBytes: bytes.nullable() })),
+});
+
+/** `refusals` counts requests that were refused, not people: trying five times counts as five. */
+export const getPlans = rangeReader("/api/v2/admin/metrics/plans" satisfies GetPlans["url"], plansSchema);
+
+export type Plans = z.infer<typeof plansSchema>;

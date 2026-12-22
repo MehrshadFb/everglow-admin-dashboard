@@ -129,6 +129,7 @@ describe("NewIssueForm", () => {
     fill("Title", "A title");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(push).toHaveBeenCalledOnce();
+    expect(screen.getByRole("dialog").textContent).toContain("Discard IssueA title");
     expect(screen.getByText("What you wrote here is deleted. This can’t be undone.")).toBeDefined();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Discard Issue" })));
     expect(push).toHaveBeenCalledTimes(2);
