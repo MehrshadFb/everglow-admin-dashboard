@@ -5,8 +5,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { PageStatus } from "@/components/ui/pagination";
 import { SearchField } from "@/components/ui/search-field";
 import { FilterLinks, TabLinks } from "@/components/ui/tab-links";
-import { readReportId, type ReportView, type Tab, viewHref } from "@/features/reports/report-view";
+import { type ReportView, type Tab, viewHref } from "@/features/reports/report-view";
 import { firstPage } from "@/lib/list-page";
+import { readId } from "@/lib/read-id";
 
 const about: Record<Tab, string> = {
   platform:
@@ -37,7 +38,7 @@ export const ReportsFrame = ({ view, search, loadedAt, children }: ReportsFrameP
   });
 
   // With a right one, the page goes on to that report.
-  const isWrongId = search ? !readReportId(search) : false;
+  const isWrongId = search ? !readId(search) : false;
 
   return (
     <>

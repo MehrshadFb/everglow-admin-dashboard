@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readReportId, readView, viewFilters, viewHref } from "@/features/reports/report-view";
+import { readView, viewFilters, viewHref } from "@/features/reports/report-view";
 
 const EVENT = "e0000000-0000-4000-8000-000000000001";
 const read = (address: string) =>
@@ -24,15 +24,5 @@ describe("the address of a view", () => {
       read("/reports"),
     );
     expect(readView({ tab: ["closed", "organizers"] })).toEqual(read("/reports"));
-  });
-});
-
-describe("readReportId", () => {
-  it("takes an ID as people paste it", () => {
-    expect(readReportId(` ${EVENT.toUpperCase()}\n`)).toBe(EVENT);
-  });
-
-  it.each(["", "e0000000", `${EVENT}/evidence`, `../${EVENT}`])("refuses %j", (value) => {
-    expect(readReportId(value)).toBeNull();
   });
 });

@@ -1,10 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { CopyId } from "@/components/ui/copy-id";
 import { DetailsList } from "@/components/ui/details-list";
-import { describeSubject } from "@/features/reports/describe-report";
+import { describeSubject, targetNouns } from "@/features/reports/describe-report";
+import { ReportedAccount, reportedAccountId } from "@/features/reports/reported-account";
+import { ReportedEvent } from "@/features/reports/reported-event";
 import type { Report } from "@/lib/api/reports";
 
-const kinds = { PHOTO: "Photo", MEMBER: "Member", EVENT: "Event" };
 const subjects = { PHOTO: "Added By", MEMBER: "Member", EVENT: "Cover Set By" };
 const queues = { PLATFORM: "Platform", ORGANIZERS: "Organizers" };
 
@@ -12,13 +13,23 @@ const queues = { PLATFORM: "Platform", ORGANIZERS: "Organizers" };
 const describeFile = ({ targetType, photoId, evidence }: Report) => {
   const format = evidence?.contentType?.replace(/^image\//, "").toUpperCase();
   const size = evidence?.sizeBytes ? `${(evidence.sizeBytes / 1024 / 1024).toFixed(1)} MB` : null;
-  const kind = targetType === "PHOTO" && !photoId ? "Photo (deleted)" : kinds[targetType];
+  const kind = targetType === "PHOTO" && !photoId ? "Photo (deleted)" : targetNouns[targetType];
   return [kind, format, size].filter(Boolean).join(", ");
 };
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export const ReportDetails = ({ report }: { report: Report }) => {
+const accountHref = (id: string | null) => (id ? `/accounts/${id}` : undefined);
+
+/**
+ * Whether the reporter's account may be one click away. A moderator can open a report about themselves when nobody else
+ * can take it, and a link would tell them who filed it. A report about an event is also about everyone who organizes
+ * it, which it doesn't say, so none of those link.
+ */
+const mayLeadToReporter = ({ targetType, reportedUserId, evidence }: Report, staffId: string) =>
+  targetType !== "EVENT" && reportedUserId !== staffId && evidence?.subjectUserId !== staffId;
+
+export const ReportDetails = ({ report, staffId }: { report: Report; staffId: string }) => {
   const subjectId = report.reportedUserId ?? report.evidence?.subjectUserId;
   // An event report names someone only when the event had a cover.
   const hasSubject = report.targetType !== "EVENT" || Boolean(report.evidence?.subjectUserId);
@@ -28,12 +39,34 @@ export const ReportDetails = ({ report }: { report: Report }) => {
       <DetailsList
         details={[
           { label: "Reported", value: describeFile(report) },
-          { label: "Event", value: report.eventId ? report.eventTitle : `${report.eventTitle} (deleted)` },
-          ...(hasSubject ? [{ label: subjects[report.targetType], value: capitalized(describeSubject(report)) }] : []),
-          ...(subjectId ? [{ label: "Their Account ID", value: <CopyId id={subjectId} of="Account" /> }] : []),
+          { label: "Event", value: <ReportedEvent report={report} /> },
+          ...(hasSubject
+            ? [
+                {
+                  label: subjects[report.targetType],
+                  value: <ReportedAccount report={report} name={capitalized(describeSubject(report))} />,
+                },
+              ]
+            : []),
+          ...(subjectId
+            ? [
+                {
+                  label: "Their Account ID",
+                  value: <CopyId id={subjectId} of="Account" href={accountHref(reportedAccountId(report))} />,
+                },
+              ]
+            : []),
           {
             label: "Reporter’s Account ID",
-            value: report.reporterId ? <CopyId id={report.reporterId} of="Reporter’s Account" /> : "A deleted account",
+            value: report.reporterId ? (
+              <CopyId
+                id={report.reporterId}
+                of="Reporter’s Account"
+                href={mayLeadToReporter(report, staffId) ? accountHref(report.reporterId) : undefined}
+              />
+            ) : (
+              "A deleted account"
+            ),
           },
           { label: "Queue", value: queues[report.queue] },
           { label: "Report ID", value: <CopyId id={report.id} of="Report" /> },

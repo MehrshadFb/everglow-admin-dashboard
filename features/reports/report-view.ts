@@ -54,9 +54,3 @@ export const viewFilters = ({ tab, outcome, closedIn, eventId, page }: ReportVie
   eventId: eventId ?? undefined,
   cursor: cursorOf(page) ?? undefined,
 });
-
-/** The report id someone searched for, or null when it isn't one. */
-export const readReportId = (value: string): string | null => {
-  const result = z.uuid().safeParse(value.trim().toLowerCase());
-  return result.success ? result.data : null;
-};
