@@ -7,6 +7,7 @@ out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+features/work/generated/
 
 # environment: only the example is committed
 .env*

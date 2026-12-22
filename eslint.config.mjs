@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
-  globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "lib/api/generated/**"]),
+  globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "lib/api/generated/**", "features/work/generated/**"]),
   {
     rules: {
       "func-style": ["error", "expression"],
