@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { verdictsFor } from "@/features/reports/verdicts";
+import { sampleReport } from "@/testing/sample-report";
+
+const now = Date.parse("2026-12-18T10:00:00.000Z");
+const verdicts = (...args: Parameters<typeof sampleReport>) => verdictsFor(sampleReport(...args), now);
+const labels = (...args: Parameters<typeof sampleReport>) => verdicts(...args).map(({ label }) => label);
+const text = (...args: Parameters<typeof sampleReport>) => JSON.stringify(verdicts(...args)[0]);
+
+describe("verdictsFor", () => {
+  it.each([
+    ["a photo", {}, ["Remove Photo", "Remove Member", "Dismiss Report"]],
+    ["a photo that is gone", { photoId: null }, ["Uphold Report", "Remove Member", "Dismiss Report"]],
+    ["a photo by a deleted account", { reportedUserId: null }, ["Remove Photo", "Dismiss Report"]],
+    ["a member", { targetType: "MEMBER", reason: "HARASSMENT" }, ["Remove Member", "Dismiss Report"]],
+    ["a deleted member", { targetType: "MEMBER", reason: "HARASSMENT", reportedUserId: null }, ["Dismiss Report"]],
+    ["an event", { targetType: "EVENT", reason: "SPAM", reportedUserId: null }, ["Suspend Event", "Dismiss Report"]],
+    ["a cover", { targetType: "EVENT", reportedUserId: null }, ["Remove Cover", "Dismiss Report"]],
+    ["child safety, the member first", { reason: "CHILD_SAFETY" }, ["Remove Member", "Remove Photo", "Dismiss Report"]],
+  ] as const)("offers what the API takes for %s", (_name, changes, expected) => {
+    const report = "photoId" in changes ? { ...changes, reason: "VIOLENCE" as const } : changes;
+    expect(labels(report)).toEqual(expected);
+  });
+
+  it("deletes a member's other photos to begin with only for child safety", () => {
+    const photosOf = (reason: "SPAM" | "CHILD_SAFETY") =>
+      verdicts({ reason }).find(({ value }) => value === "REMOVE_MEMBER")!.otherPhotos;
+    expect(photosOf("SPAM")).toBe("KEEP");
+    expect(photosOf("CHILD_SAFETY")).toBe("DELETE");
+  });
+
+  it("asks to report child abuse first, until a number is recorded, but never before a dismissal", () => {
+    const warnings = (authorityReportedAt: string | null) =>
+      verdicts({ reason: "CHILD_SAFETY", authorityReportedAt }).map(({ warning }) => Boolean(warning));
+    expect(warnings(null)).toEqual([true, true, false]);
+    expect(warnings("2026-12-18T09:00:00.000Z")).toEqual([false, false, false]);
+  });
+
+  it("says that an intimate image's own copy goes too, unless a hold keeps it", () => {
+    expect(text()).toContain("Our own copy is deleted too");
+    expect(text({ holdUntil: "2026-12-17T10:00:00.000Z" })).toContain("Our own copy is deleted too");
+    expect(text({ holdUntil: "2027-12-18T10:00:00.000Z" })).toContain("until the hold ends");
+  });
+
+  it("speaks of identical photos only where the API removes them", () => {
+    expect(text({ reason: "SPAM" })).not.toContain("identical");
+    expect(text({ reason: "CHILD_SAFETY" })).toContain("identical");
+  });
+
+  it("says a photo shows again only if the report hid it from everyone", () => {
+    const dismissal = (...args: Parameters<typeof sampleReport>) => verdicts(...args).at(-1)!.description;
+    expect(dismissal()).toContain("shows again");
+    expect(dismissal({ reason: "SPAM", escalationReasons: ["HIDE_THRESHOLD_REACHED"] })).toContain("shows again");
+    expect(dismissal({ reason: "SPAM", escalationReasons: ["ORGANIZER_TIMEOUT"] })).toBe(
+      "The photo stays in the event.",
+    );
+  });
+});

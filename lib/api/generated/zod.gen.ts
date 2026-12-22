@@ -39,6 +39,20 @@ export const zReportStatus = z.enum([
 export const zReportQueue = z.enum(['ORGANIZERS', 'PLATFORM']);
 
 /**
+ * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. Every action closes all OPEN reports on the same target.
+ */
+export const zReportResolutionAction = z.enum([
+    'REMOVE_PHOTO',
+    'REMOVE_MEMBER',
+    'DISMISS'
+]);
+
+/**
+ * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
+ */
+export const zMemberPhotos = z.enum(['KEEP', 'DELETE']);
+
+/**
  * Why the report closed. Null while OPEN, and on reports closed before it was recorded.
  */
 export const zReportClosedReason = z.enum([
@@ -159,6 +173,11 @@ export const zPlatformReportResponseDto = z.object({
     holdReason: zReportHoldReason.nullable(),
     evidence: zReportEvidenceSummaryDto.nullable(),
     authorityReference: z.string().nullable()
+});
+
+export const zResolvePlatformReportDto = z.object({
+    action: zReportResolutionAction,
+    photos: zMemberPhotos.optional()
 });
 
 export const zApiErrorDto = z.object({

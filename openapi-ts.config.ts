@@ -8,6 +8,8 @@ const routes = [
   "GET /api/v2/admin/reports",
   "GET /api/v2/admin/reports/{reportId}",
   "GET /api/v2/admin/reports/{reportId}/evidence",
+  "PATCH /api/v2/admin/reports/{reportId}",
+  "POST /api/v2/admin/events/{eventId}/suspend",
 ];
 
 export default defineConfig({

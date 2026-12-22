@@ -1,9 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import { apiGet } from "@/lib/api/client";
+import { apiGet, apiSend } from "@/lib/api/client";
 import type {
   PlatformModerationControllerGetReportData as GetReport,
   PlatformModerationControllerListReportsData as ListReports,
+  PlatformModerationControllerResolveReportData as ResolveReport,
 } from "@/lib/api/generated";
 import {
   zPlatformReportListItemDto,
@@ -44,3 +45,11 @@ export const listReports = (query: ReportFilters): Promise<ReportPage> =>
 /** One report. Every call is logged as this person opening it, so call it once per page view and never ahead of one. */
 export const getReport = (reportId: string): Promise<Report> =>
   apiGet(apiPath<GetReport>({ url: "/api/v2/admin/reports/{reportId}", path: { reportId } }), reportSchema);
+
+/** Decides a report. It closes every open report on the same target, and the API does what the verdict says. */
+export const resolveReport = (reportId: string, body: ResolveReport["body"]): Promise<void> =>
+  apiSend({
+    method: "PATCH",
+    path: apiPath<ResolveReport>({ url: "/api/v2/admin/reports/{reportId}", path: { reportId } }),
+    body,
+  });

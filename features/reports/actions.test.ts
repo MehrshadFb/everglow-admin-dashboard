@@ -1,0 +1,90 @@
+// @vitest-environment node
+import { refresh } from "next/cache";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { decideReport, suspendReportedEvent } from "@/features/reports/actions";
+import { getAccessToken } from "@/lib/auth/auth0";
+
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("@/lib/auth/auth0", () => ({ getAccessToken: vi.fn() }));
+vi.mock("@/lib/env", () => ({ getEnv: () => ({ EVERGLOW_API_URL: "https://api.example.com" }) }));
+
+const ID = "7c1e0000-0000-4000-8000-00000000a94f";
+const fetchMock = vi.fn<typeof fetch>();
+const log = vi.spyOn(console, "error").mockImplementation(() => {});
+const refuse = (status: number, code: string) => fetchMock.mockResolvedValue(Response.json({ code }, { status }));
+
+const sent = () => {
+  const [url, init] = fetchMock.mock.calls[0]!;
+  return { url: String(url), method: init!.method, body: init!.body && (JSON.parse(String(init!.body)) as unknown) };
+};
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+  vi.mocked(getAccessToken).mockResolvedValue("token");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+  fetchMock.mockReset();
+});
+
+describe("the decisions", () => {
+  it("sends a verdict, then shows the page as it is now", async () => {
+    // A success with a body this dashboard can't read is still a success.
+    fetchMock.mockResolvedValue(new Response("not what the spec says"));
+    await expect(decideReport({ reportId: ID, action: "REMOVE_MEMBER", photos: "DELETE" })).resolves.toBeNull();
+    expect(sent()).toEqual({
+      url: `https://api.example.com/api/v2/admin/reports/${ID}`,
+      method: "PATCH",
+      body: { action: "REMOVE_MEMBER", photos: "DELETE" },
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("suspends an event", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(suspendReportedEvent({ eventId: ID })).resolves.toBeNull();
+    expect(sent()).toEqual({
+      url: `https://api.example.com/api/v2/admin/events/${ID}/suspend`,
+      method: "POST",
+      body: undefined,
+    });
+  });
+
+  it.each([
+    { reportId: "../users/1", action: "DISMISS" },
+    { reportId: ID, action: "DELETE_EVERYTHING" },
+    { reportId: ID, action: "REMOVE_MEMBER" },
+    null,
+  ])("sends nothing for %j", async (input) => {
+    await expect(decideReport(input as never)).resolves.toMatchObject({ next: "stop" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [409, "REPORT_ALREADY_RESOLVED", "reload", /Someone else closed this report first/],
+    [422, "LAST_ORGANIZER", "stop", /only organizer/],
+    [403, "CANNOT_RESOLVE_OWN_REPORT", "stop", /Another moderator/],
+    [403, "PLATFORM_MODERATOR_ONLY", "stop", /no longer has access/],
+    [429, "RATE_LIMIT_EXCEEDED", "retry", /in a minute/],
+    [418, "SOMETHING_NEW", "stop", /nothing was done/],
+  ])("explains a %i %s, and leaves the page alone", async (status, code, next, message) => {
+    refuse(status, code);
+    const refusal = await decideReport({ reportId: ID, action: "DISMISS" });
+    expect(refusal).toMatchObject({ next, message: expect.stringMatching(message) as string });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an outage", () => refuse(500, "INTERNAL_ERROR")],
+    ["no answer", () => fetchMock.mockRejectedValue(new TypeError("failed"))],
+  ])("never says that nothing happened after %s", async (_name, arrange) => {
+    arrange();
+    const refusal = await decideReport({ reportId: ID, action: "DISMISS" });
+    expect(refusal).toMatchObject({ next: "reload", message: expect.stringContaining("may or may not") as string });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(String(log.mock.calls[0])).not.toContain(ID);
+  });
+});

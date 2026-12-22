@@ -11,6 +11,7 @@ import { Timeline } from "@/components/ui/timeline";
 import { describeOutcome, reasonLabels } from "@/features/reports/describe-report";
 import { openReport } from "@/features/reports/open-report";
 import { OtherReports } from "@/features/reports/other-reports";
+import { ReportDecision } from "@/features/reports/report-decision";
 import { ReportDetails } from "@/features/reports/report-details";
 import { ReportEvidence } from "@/features/reports/report-evidence";
 import { ChildSafetySteps, DeadlineNote } from "@/features/reports/report-guidance";
@@ -19,6 +20,9 @@ import { readReportId } from "@/features/reports/report-view";
 import type { Report } from "@/lib/api/reports";
 import { requireStaff } from "@/lib/auth/staff";
 import { serverNow } from "@/lib/time";
+
+/** For the decisions, which run as this page's own actions: the API gets 30 seconds to make a change. */
+export const maxDuration = 60;
 
 // Not the report's reason: a title stays in the browser's history.
 export const metadata: Metadata = { title: "Report" };
@@ -75,13 +79,20 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         actions={<StatusBadge status={report.status} />}
       />
       <DeadlineNote report={report} now={now} />
-      {report.reason === "CHILD_SAFETY" && report.status === "OPEN" && <ChildSafetySteps />}
-      <ReportEvidence key={report.id} report={report} now={now} />
-      <ReportDetails report={report} />
-      {report.eventId && <OtherReports report={report} eventId={report.eventId} />}
-      <Card title="History">
-        <Timeline entries={historyOf(report, staffId)} />
-      </Card>
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+          {report.reason === "CHILD_SAFETY" && report.status === "OPEN" && <ChildSafetySteps />}
+          <ReportEvidence key={report.id} report={report} now={now} />
+          <ReportDetails report={report} />
+          {report.eventId && <OtherReports report={report} eventId={report.eventId} />}
+          <Card title="History">
+            <Timeline entries={historyOf(report, staffId)} />
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
+          <ReportDecision key={report.id} report={report} staffId={staffId} now={now} />
+        </div>
+      </div>
     </>
   );
 };
