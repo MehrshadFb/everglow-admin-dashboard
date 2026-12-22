@@ -14,7 +14,11 @@ export type FieldChange =
   | { field: "description"; from: string };
 
 /** What each kind of entry holds in its `data` column. A new kind needs no new column. */
-export type ActivityEntry = { kind: "CREATED"; data: Record<string, never> } | { kind: "CHANGED"; data: FieldChange };
+export type ActivityEntry =
+  | { kind: "CREATED"; data: Record<string, never> }
+  | { kind: "CHANGED"; data: FieldChange }
+  /** Never what the comment said: deleting one has to take its text away. */
+  | { kind: "COMMENTED" | "COMMENT_EDITED" | "COMMENT_DELETED"; data: { commentId: string } };
 
 type ActivityOptions = { actor: Actor; at: Date; issueId: string; entries: ActivityEntry[] };
 

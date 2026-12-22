@@ -14,6 +14,12 @@ export const readIssueKey = (text: string): number | null => {
   return digits && Number(digits) <= MAX_NUMBER ? Number(digits) : null;
 };
 
+/** The numbers of the keys in a text. "ev-412" and "EV-412-save" are parts of branch names, not mentions. */
+export const findIssueNumbers = (text: string): number[] => {
+  const keys = text.match(new RegExp(`(?<![\\w-])${PREFIX}-\\d+(?![\\w-])`, "g")) ?? [];
+  return [...new Set(keys.map(readIssueKey).filter((number) => number !== null))];
+};
+
 /** For a key someone asked for: one that can't be right is an issue that isn't there. */
 export const requireIssueNumber = (key: string): number => {
   const number = readIssueKey(key);
