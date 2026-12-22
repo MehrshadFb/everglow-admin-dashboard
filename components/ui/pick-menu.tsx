@@ -5,7 +5,7 @@ import { PickList, type PickListProps } from "@/components/ui/pick-list";
 import { Popover } from "@/components/ui/popover";
 import { useIsReady } from "@/lib/use-draft";
 
-type PickMenuProps = PickListProps & {
+export type PickMenuProps = PickListProps & {
   /** What is chosen now, in the words on the button, so that someone can say what they see. */
   value: string;
   /** What is chosen now, as it is drawn. */

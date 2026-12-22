@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveIssue } from "@/features/work/actions";
 import type { EditableIssue } from "@/features/work/editable-issue";
-import { IssueEditor } from "@/features/work/issue-editor";
+import { IssueEditor, IssuesEditor } from "@/features/work/issue-editor";
 import { emptyForm } from "@/features/work/issue-form";
 import { IssueTitle } from "@/features/work/issue-title";
 import { describeRefusal } from "@/features/work/refusals";
+import { noChoices } from "@/features/work/testing/no-choices";
 import { stubDialog } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -29,9 +30,11 @@ const issueOf = (version: number, title: string): EditableIssue => ({
 let person = 0;
 const show = (memberId = `person-${++person}`) => {
   render(
-    <IssueEditor issue={issueOf(3, "Old title")}>
-      <IssueTitle memberId={memberId} />
-    </IssueEditor>,
+    <IssuesEditor choices={noChoices} memberId="dana">
+      <IssueEditor issue={issueOf(3, "Old title")}>
+        <IssueTitle memberId={memberId} />
+      </IssueEditor>
+    </IssuesEditor>,
   );
   return memberId;
 };

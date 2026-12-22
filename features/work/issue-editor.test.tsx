@@ -4,7 +4,7 @@ import { type Answer, saveIssue, searchIssues } from "@/features/work/actions";
 import { CloseButton } from "@/features/work/close-button";
 import type { EditableIssue } from "@/features/work/editable-issue";
 import { IssueDetailsCard } from "@/features/work/issue-details-card";
-import { IssueEditor } from "@/features/work/issue-editor";
+import { IssueEditor, IssuesEditor } from "@/features/work/issue-editor";
 import { emptyForm, type FormChoices, type IssueForm } from "@/features/work/issue-form";
 import { describeRefusal } from "@/features/work/refusals";
 import { stubDialog } from "@/testing/stub-dialog";
@@ -46,10 +46,12 @@ const issueOf = (version: number, form: Partial<IssueForm> = {}): EditableIssue 
 };
 
 const page = (issue: EditableIssue) => (
-  <IssueEditor issue={issue}>
-    <CloseButton />
-    <IssueDetailsCard choices={choices} memberId="sam" createdBy="Dana" />
-  </IssueEditor>
+  <IssuesEditor choices={choices} memberId="sam">
+    <IssueEditor issue={issue}>
+      <CloseButton />
+      <IssueDetailsCard createdBy="Dana" />
+    </IssueEditor>
+  </IssuesEditor>
 );
 
 const button = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}: `) });

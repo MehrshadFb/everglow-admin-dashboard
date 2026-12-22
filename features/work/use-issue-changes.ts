@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { saveIssue } from "@/features/work/actions";
+import { nameIssue } from "@/features/work/describe-issue";
 import { describeNewer, type EditableIssue, type Field, isSame } from "@/features/work/editable-issue";
 import { type IssueForm, pickInput } from "@/features/work/issue-form";
 import { type Refusal, UNCERTAIN } from "@/features/work/refusals";
 
 type Change = {
+  /** The issue's key. */
+  key: string;
   field: Field;
   value: IssueForm[Field];
   /** What it was when someone chose the new value. */
@@ -14,15 +17,20 @@ type Change = {
 };
 
 /** What went back to how it was, and why. */
-export type Refused = { fields: Field[]; refusal: Refusal };
+export type Refused = { issues: string[]; fields: Field[]; refusal: Refusal };
 
 /** Someone else can keep saving first. After this many tries it is time to say so. */
 const MOST_TRIES = 3;
 
-const withChanges = (form: IssueForm, changes: Change[]): IssueForm =>
-  changes.reduce((sum, { field, value }) => ({ ...sum, [field]: value }), form);
+const withChanges = ({ key, form }: EditableIssue, changes: Change[]): IssueForm =>
+  changes.reduce((sum, change) => (change.key === key ? { ...sum, [change.field]: change.value } : sum), form);
 
-const newerOf = (page: EditableIssue, answer: EditableIssue) => (answer.version > page.version ? answer : page);
+const newerOf = (page: EditableIssue, other: EditableIssue | undefined) =>
+  other && other.version > page.version ? other : page;
+
+const withoutRepeats = <T>(list: T[]) => [...new Set(list)];
+
+const nameOf = (issue: EditableIssue) => nameIssue({ key: issue.key, title: issue.form.title });
 
 const changedFirst = (field: Field, issue: EditableIssue): Refusal => ({
   message: `Someone else changed this first, so yours wasn’t saved. ${describeNewer(field, issue)} Change it again if you still want to.`,
@@ -48,37 +56,44 @@ const forPick = (refusal: Refusal): Refusal => {
 };
 
 /**
- * Changes one value of an issue at a time, without a form. What was chosen shows at once and is sent in the order it was
- * chosen, each with the version that the one before it made. When it is refused, the old value comes back.
+ * Changes single values of the issues on a page, without a form. What was chosen shows at once and is sent in the order
+ * it was chosen, each with the version that the one before it made. When it is refused, the old value comes back.
  *
  * When someone else saved a newer version first, the choice is sent again on top of theirs, but only while they left
  * this value alone. The tracker still checks the version each time, so nobody's change is overwritten unseen.
  */
-export const useIssueChanges = (page: EditableIssue) => {
-  const [answered, setAnswered] = useState(page);
+export const useIssueChanges = () => {
+  const [answered, setAnswered] = useState<ReadonlyMap<string, EditableIssue>>(new Map());
   const [waiting, setWaiting] = useState<Change[]>([]);
   const [refused, setRefused] = useState<Refused[]>([]);
-  const issue = newerOf(page, answered);
 
-  // The same three for code that waited for an answer.
-  const newest = useRef(page);
+  // The same for code that waited for an answer. Only issues that were changed here are in it.
+  const newest = useRef(new Map<string, EditableIssue>());
   const queue = useRef<Change[]>([]);
   const isSending = useRef(false);
-  useEffect(() => {
-    newest.current = newerOf(page, newest.current);
-  }, [page]);
 
-  const sendOne = async ({ field, value, from }: Change): Promise<Refusal | null> => {
+  const learn = (issue: EditableIssue) => {
+    const latest = newerOf(issue, newest.current.get(issue.key));
+    newest.current.set(issue.key, latest);
+    return latest;
+  };
+
+  const read = (page: EditableIssue) => {
+    const issue = newerOf(page, answered.get(page.key));
+    return { issue, form: withChanges(issue, waiting) };
+  };
+
+  const sendOne = async ({ key, field, value, from }: Change): Promise<Refusal | null> => {
     for (let tries = 1; ; tries++) {
-      const { key, version, form } = newest.current;
-      if (!isSame(form[field], from)) return changedFirst(field, newest.current);
-      const input = pickInput({ ...form, [field]: value }, [field]);
-      const answer = await saveIssue(key, { version, ...input }).catch(() => ({
+      const issue = newest.current.get(key)!;
+      if (!isSame(issue.form[field], from)) return changedFirst(field, issue);
+      const input = pickInput({ ...issue.form, [field]: value }, [field]);
+      const answer = await saveIssue(key, { version: issue.version, ...input }).catch(() => ({
         refusal: UNCERTAIN,
         newer: undefined,
       }));
       const latest = answer.refusal ? answer.newer : answer.saved;
-      if (latest) newest.current = newerOf(newest.current, latest);
+      if (latest) learn(latest);
       if (!answer.refusal) return null;
       if (!latest || tries === MOST_TRIES) return forPick(answer.refusal);
     }
@@ -92,39 +107,49 @@ export const useIssueChanges = (page: EditableIssue) => {
       const refusal = await sendOne(sent);
       // What was chosen after it for the same value was built on it. When nobody could answer, the rest would only
       // fail one by one.
-      const over = queue.current.filter(
-        (change) => change === sent || (refusal && (change.field === sent.field || refusal.next === "retry")),
-      );
-      queue.current = queue.current.filter((change) => !over.includes(change));
-      setAnswered(newest.current);
+      const isOver = (change: Change) =>
+        change === sent ||
+        refusal?.next === "retry" ||
+        (refusal !== null && change.key === sent.key && change.field === sent.field);
+      const settled = queue.current.filter(isOver);
+      queue.current = queue.current.filter((change) => !isOver(change));
+      const latest = newest.current.get(sent.key)!;
+      setAnswered((earlier) => new Map(earlier).set(sent.key, latest));
       setWaiting(queue.current);
       if (refusal) {
-        const fields = [...new Set(over.map(({ field }) => field))];
-        setRefused((earlier) => [...earlier, { fields, refusal }]);
+        const issues = withoutRepeats(settled.map(({ key }) => nameOf(newest.current.get(key)!)));
+        const fields = withoutRepeats(settled.map(({ field }) => field));
+        setRefused((earlier) => [...earlier, { issues, fields, refusal }]);
       }
-      over.forEach(({ done }) => done(!refusal));
+      settled.forEach(({ done }) => done(!refusal));
     }
     isSending.current = false;
   };
 
   return {
-    /** The newest version this page has seen. */
-    issue,
-    /** What to show: that version with what is on its way. */
-    form: withChanges(issue.form, waiting),
+    /** The newest version of an issue that this page has seen, and what to show: that, with what is on its way. */
+    read,
+    /** Takes note of a newer version on the page while something is on its way. */
+    see: useCallback((issue: EditableIssue) => {
+      const known = newest.current.get(issue.key);
+      if (known) newest.current.set(issue.key, newerOf(issue, known));
+    }, []),
     /** Resolves once it is clear whether it was saved. */
-    change: <F extends Field>(field: F, value: IssueForm[F]) => {
-      const from = withChanges(newest.current.form, queue.current)[field];
+    change: <F extends Field>(page: EditableIssue, field: F, value: IssueForm[F]) => {
+      const from = withChanges(learn(read(page).issue), queue.current)[field];
       if (isSame(from, value)) return Promise.resolve(true);
       return new Promise<boolean>((done) => {
-        queue.current = [...queue.current, { field, value, from, done }];
+        queue.current = [...queue.current, { key: page.key, field, value, from, done }];
         setWaiting(queue.current);
         void sendAll();
       });
     },
     /** For a change that can't even be tried, because the value is no longer the one on the page. */
-    refuse: (field: Field) =>
-      setRefused((earlier) => [...earlier, { fields: [field], refusal: changedFirst(field, newest.current) }]),
+    refuse: (page: EditableIssue, field: Field) => {
+      const issue = learn(read(page).issue);
+      const refusal = changedFirst(field, issue);
+      setRefused((earlier) => [...earlier, { issues: [nameOf(issue)], fields: [field], refusal }]);
+    },
     /** One at a time. */
     refused: refused[0] ?? null,
     forgetRefused: () => setRefused((earlier) => earlier.slice(1)),

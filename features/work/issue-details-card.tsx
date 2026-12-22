@@ -4,31 +4,19 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { DetailsList } from "@/components/ui/details-list";
-import { PickMenu } from "@/components/ui/pick-menu";
+import { PickMenu, type PickMenuProps } from "@/components/ui/pick-menu";
 import type { PickListProps } from "@/components/ui/pick-list";
-import { Tag } from "@/components/ui/tag";
 import { searchIssues } from "@/features/work/actions";
-import { countOf, issueHref, priorityLabels, statusLabels } from "@/features/work/describe-issue";
-import { choicesFor } from "@/features/work/editable-issue";
-import type { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
+import { countOf, issueHref } from "@/features/work/describe-issue";
 import { useIssueEditor } from "@/features/work/issue-editor";
-import { type FormChoices, joinKeys, readKeys } from "@/features/work/issue-form";
-import { IssueKey, MemberName, StatusBadge } from "@/features/work/issue-marks";
-import {
-  assigneeOptions,
-  linkOption,
-  PriorityName,
-  priorityOptions,
-  statusOptions,
-  toOptions,
-} from "@/features/work/issue-options";
+import { joinKeys, readKeys } from "@/features/work/issue-form";
+import { IssueKey, StatusBadge } from "@/features/work/issue-marks";
+import { linkOption } from "@/features/work/issue-options";
 import type { IssueLink } from "@/features/work/issue-shape";
-
-/** Nothing chosen yet, said as something to do. */
-const Empty = ({ children }: { children: string }) => <span className="text-gray-900">{children}</span>;
+import { Empty, type SimpleValue, toggle, useIssueValues } from "@/features/work/use-issue-values";
 
 /** The whole value is what someone presses. It reaches a little past the text, so that the text stays in line. */
-const Value = (props: Omit<Parameters<typeof PickMenu>[0], "className">) => (
+const Value = (props: Omit<PickMenuProps, "className">) => (
   <PickMenu
     {...props}
     className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] cursor-pointer items-center rounded-control px-2 py-1 text-left -outline-offset-2 hover:bg-gray-100 pointer-coarse:min-h-11 [&:has(+:popover-open)]:bg-gray-100"
@@ -48,28 +36,17 @@ const Links = ({ issues, withKey = false }: { issues: IssueLink[]; withKey?: boo
   </ul>
 );
 
-/** Puts a value in a list, or takes it out. */
-const toggle = (list: string[], value: string) =>
-  list.includes(value) ? list.filter((other) => other !== value) : [...list, value];
-
 type IssueDetailsCardProps = {
-  choices: FormChoices;
-  /** The person who is looking. */
-  memberId: string;
   /** Who made it, which never changes. */
   createdBy: ReactNode;
 };
 
 /** Each value is a button that shows what else it could be. What is picked is saved at once. */
-export const IssueDetailsCard = ({ choices, memberId, createdBy }: IssueDetailsCardProps) => {
+export const IssueDetailsCard = ({ createdBy }: IssueDetailsCardProps) => {
   const { issue, form, change } = useIssueEditor();
+  const { values } = useIssueValues();
   // The names of issues that were found here and aren't saved yet.
   const [found, setFound] = useState<IssueLink[]>([]);
-  const all = choicesFor(issue, choices);
-  const nameIn = (rows: { id: string; name: string }[], id: string) => rows.find((row) => row.id === id)?.name ?? "";
-  const assignee = all.members.find(({ id }) => id === form.assigneeId) ?? null;
-  const labels = all.labels.filter(({ id }) => form.labelIds.includes(id));
-
   const known = [...issue.names.blockedBy, ...(issue.names.parent ? [issue.names.parent] : []), ...found];
   const linksOf = (keys: string[]) => keys.flatMap((key) => known.find((link) => link.key === key) ?? []);
   const blockerKeys = readKeys(form.blockedBy);
@@ -83,120 +60,15 @@ export const IssueDetailsCard = ({ choices, memberId, createdBy }: IssueDetailsC
     return issues.filter(({ key }) => key !== issue.key).map(linkOption);
   };
 
+  const simple = (label: string, name: SimpleValue) => ({ label, value: <Value {...values[name]} /> });
   const details = [
-    {
-      label: "Status",
-      value: (
-        <Value
-          label="Status"
-          value={statusLabels[form.status]}
-          options={statusOptions}
-          chosen={[form.status]}
-          onPick={(status) => change("status", status as IssueStatus)}
-        >
-          <StatusBadge status={form.status} />
-        </Value>
-      ),
-    },
-    {
-      label: "Priority",
-      value: (
-        <Value
-          label="Priority"
-          value={priorityLabels[form.priority]}
-          options={priorityOptions}
-          chosen={[form.priority]}
-          onPick={(priority) => change("priority", priority as IssuePriority)}
-        >
-          <PriorityName priority={form.priority} />
-        </Value>
-      ),
-    },
-    {
-      label: "Assignee",
-      value: (
-        <Value
-          label="Assignee"
-          value={assignee?.name ?? "Assign…"}
-          options={assigneeOptions(all.members, memberId)}
-          chosen={[form.assigneeId]}
-          onPick={(id) => change("assigneeId", id)}
-          hint="Search People"
-        >
-          <MemberName member={assignee} none="Assign…" />
-        </Value>
-      ),
-    },
-    {
-      label: "Project",
-      value: (
-        <Value
-          label="Project"
-          value={nameIn(all.projects, form.projectId) || "Set Project"}
-          options={[{ value: "", label: "No Project" }, ...toOptions(all.projects)]}
-          chosen={[form.projectId]}
-          onPick={(id) => change("projectId", id)}
-          hint="Search Projects"
-        >
-          {form.projectId ? (
-            <span className="min-w-0 wrap-anywhere">{nameIn(all.projects, form.projectId)}</span>
-          ) : (
-            <Empty>Set Project</Empty>
-          )}
-        </Value>
-      ),
-    },
-    {
-      label: "Type",
-      value: (
-        <Value
-          label="Type"
-          value={nameIn(all.types, form.typeId)}
-          options={toOptions(all.types)}
-          chosen={[form.typeId]}
-          onPick={(id) => change("typeId", id)}
-        >
-          <Tag>{nameIn(all.types, form.typeId)}</Tag>
-        </Value>
-      ),
-    },
-    {
-      label: "Area",
-      value: (
-        <Value
-          label="Area"
-          value={nameIn(all.areas, form.areaId)}
-          options={toOptions(all.areas)}
-          chosen={[form.areaId]}
-          onPick={(id) => change("areaId", id)}
-        >
-          <Tag>{nameIn(all.areas, form.areaId)}</Tag>
-        </Value>
-      ),
-    },
-    {
-      label: "Labels",
-      value: (
-        <Value
-          label="Labels"
-          value={labels.map(({ name }) => name).join(", ") || "Add Label"}
-          options={toOptions(all.labels)}
-          chosen={form.labelIds}
-          isMultiple
-          onPick={(id) => change("labelIds", toggle(form.labelIds, id))}
-        >
-          {labels.length ? (
-            <span className="flex flex-wrap gap-1">
-              {labels.map(({ id, name }) => (
-                <Tag key={id}>{name}</Tag>
-              ))}
-            </span>
-          ) : (
-            <Empty>Add Label</Empty>
-          )}
-        </Value>
-      ),
-    },
+    simple("Status", "status"),
+    simple("Priority", "priority"),
+    simple("Assignee", "assignee"),
+    simple("Project", "project"),
+    simple("Type", "type"),
+    simple("Area", "area"),
+    simple("Labels", "labels"),
     {
       label: "Part Of",
       value: (

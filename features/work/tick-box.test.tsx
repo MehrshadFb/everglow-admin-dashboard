@@ -2,11 +2,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Answer, saveIssue } from "@/features/work/actions";
 import type { EditableIssue } from "@/features/work/editable-issue";
-import { IssueEditor } from "@/features/work/issue-editor";
+import { IssueEditor, IssuesEditor } from "@/features/work/issue-editor";
 import { emptyForm } from "@/features/work/issue-form";
 import { Markdown } from "@/features/work/markdown";
 import { describeRefusal } from "@/features/work/refusals";
 import { DrawnDescription } from "@/features/work/tick-box";
+import { noChoices } from "@/features/work/testing/no-choices";
 import { stubDialog } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -29,11 +30,13 @@ const issueOf = (version: number, description: string): EditableIssue => ({
 
 /** The page as the server drew it, and the issue as this browser knows it. */
 const page = (drawn: string, issue = issueOf(3, drawn)) => (
-  <IssueEditor issue={issue}>
-    <DrawnDescription value={drawn}>
-      <Markdown text={drawn} mentions={{ members: [], issues: [] }} canTick />
-    </DrawnDescription>
-  </IssueEditor>
+  <IssuesEditor choices={noChoices} memberId="dana">
+    <IssueEditor issue={issue}>
+      <DrawnDescription value={drawn}>
+        <Markdown text={drawn} mentions={{ members: [], issues: [] }} canTick />
+      </DrawnDescription>
+    </IssueEditor>
+  </IssuesEditor>
 );
 const box = (name: string) => screen.getByRole("checkbox", { name });
 const isChecked = (name: string) => box(name).getAttribute("aria-checked") === "true";

@@ -19,7 +19,7 @@ import { LatestActivity } from "@/features/work/issue-activity";
 import { ActivitySkeleton, CommentsSkeleton } from "@/features/work/issue-skeletons";
 import { IssueColumns } from "@/features/work/issue-columns";
 import { IssueComments } from "@/features/work/issue-comments";
-import { IssueEditor } from "@/features/work/issue-editor";
+import { IssueEditor, IssuesEditor } from "@/features/work/issue-editor";
 import { formatIssueKey, readIssueKey } from "@/features/work/issue-key";
 import { IssueDetailsCard } from "@/features/work/issue-details-card";
 import { MemberName } from "@/features/work/issue-marks";
@@ -49,73 +49,73 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
   const page = readTrackerPage(await searchParams);
 
   return (
-    <IssueEditor key={issue.key} issue={editable}>
-      <PageHeader
-        back={{ href: "/issues", label: "Issues" }}
-        title={<IssueTitle memberId={work.actor.id} />}
-        description={
-          <>
-            {issue.key} · Updated{" "}
-            <span className="lowercase">
-              <TimeAgo at={issue.updatedAt.toISOString()} now={serverNow()} />
-            </span>
-          </>
-        }
-        actions={
-          <>
-            <CopyButton label="Copy Link" path={issueHref(issue.key)} />
-            <CloseButton />
-          </>
-        }
-      />
-      <IssueColumns
-        main={
-          <>
-            <IssueTextCard people={choices.members} memberId={work.actor.id} drawn={issue.description}>
-              {issue.description.trim() ? (
-                <Markdown text={issue.description} mentions={issue.mentions} canTick />
-              ) : (
-                <p className="text-gray-900">Add a description…</p>
-              )}
-            </IssueTextCard>
-            <SubIssues issue={issue} />
-            <PageStatus page={page} />
-            <CommentsCard>
-              <LoadBoundary key={commentsHref(issue.key, page)} what="The comments">
-                <Suspense fallback={<CommentsSkeleton />}>
-                  <IssueComments actor={work.actor} issueKey={issue.key} page={page} people={choices.members} />
-                </Suspense>
-              </LoadBoundary>
-              <CommentForm
-                issueKey={issue.key}
-                people={choices.members}
-                memberId={work.actor.id}
-                isFirstPage={page.number === 1}
+    <IssuesEditor key={issue.key} choices={choices} memberId={work.actor.id}>
+      <IssueEditor issue={editable}>
+        <PageHeader
+          back={{ href: "/issues", label: "Issues" }}
+          title={<IssueTitle memberId={work.actor.id} />}
+          description={
+            <>
+              {issue.key} · Updated{" "}
+              <span className="lowercase">
+                <TimeAgo at={issue.updatedAt.toISOString()} now={serverNow()} />
+              </span>
+            </>
+          }
+          actions={
+            <>
+              <CopyButton label="Copy Link" path={issueHref(issue.key)} />
+              <CloseButton />
+            </>
+          }
+        />
+        <IssueColumns
+          main={
+            <>
+              <IssueTextCard people={choices.members} memberId={work.actor.id} drawn={issue.description}>
+                {issue.description.trim() ? (
+                  <Markdown text={issue.description} mentions={issue.mentions} canTick />
+                ) : (
+                  <p className="text-gray-900">Add a description…</p>
+                )}
+              </IssueTextCard>
+              <SubIssues issue={issue} />
+              <PageStatus page={page} />
+              <CommentsCard>
+                <LoadBoundary key={commentsHref(issue.key, page)} what="The comments">
+                  <Suspense fallback={<CommentsSkeleton />}>
+                    <IssueComments actor={work.actor} issueKey={issue.key} page={page} people={choices.members} />
+                  </Suspense>
+                </LoadBoundary>
+                <CommentForm
+                  issueKey={issue.key}
+                  people={choices.members}
+                  memberId={work.actor.id}
+                  isFirstPage={page.number === 1}
+                />
+              </CommentsCard>
+            </>
+          }
+          side={
+            <>
+              <IssueDetailsCard
+                createdBy={
+                  <MemberName member={{ ...issue.createdBy, name: describeActor(issue.createdBy, issue.createdFor) }} />
+                }
               />
-            </CommentsCard>
-          </>
-        }
-        side={
-          <>
-            <IssueDetailsCard
-              choices={choices}
-              memberId={work.actor.id}
-              createdBy={
-                <MemberName member={{ ...issue.createdBy, name: describeActor(issue.createdBy, issue.createdFor) }} />
-              }
-            />
-            <BranchCard issue={issue} />
-            <Card title="Activity">
-              <LoadBoundary what="The activity">
-                <Suspense fallback={<ActivitySkeleton />}>
-                  <LatestActivity actor={work.actor} issueKey={issue.key} />
-                </Suspense>
-              </LoadBoundary>
-            </Card>
-          </>
-        }
-      />
-    </IssueEditor>
+              <BranchCard issue={issue} />
+              <Card title="Activity">
+                <LoadBoundary what="The activity">
+                  <Suspense fallback={<ActivitySkeleton />}>
+                    <LatestActivity actor={work.actor} issueKey={issue.key} />
+                  </Suspense>
+                </LoadBoundary>
+              </Card>
+            </>
+          }
+        />
+      </IssueEditor>
+    </IssuesEditor>
   );
 };
 

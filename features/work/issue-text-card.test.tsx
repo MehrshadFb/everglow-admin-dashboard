@@ -3,9 +3,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { saveIssue } from "@/features/work/actions";
 import type { EditableIssue } from "@/features/work/editable-issue";
 import { emptyForm } from "@/features/work/issue-form";
-import { IssueEditor } from "@/features/work/issue-editor";
+import { IssueEditor, IssuesEditor } from "@/features/work/issue-editor";
 import { IssueTextCard } from "@/features/work/issue-text-card";
 import { describeRefusal } from "@/features/work/refusals";
+import { noChoices } from "@/features/work/testing/no-choices";
 import { stubDialog } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -29,11 +30,13 @@ const issueOf = (version: number, form: Partial<EditableIssue["form"]>): Editabl
 let person = 0;
 const show = (issue = issueOf(3, {}), memberId = `person-${++person}`) => {
   const card = (shown: EditableIssue) => (
-    <IssueEditor issue={shown}>
-      <IssueTextCard people={[]} memberId={memberId} drawn={shown.form.description}>
-        Old text <a href="#there">with a link</a>
-      </IssueTextCard>
-    </IssueEditor>
+    <IssuesEditor choices={noChoices} memberId="dana">
+      <IssueEditor issue={shown}>
+        <IssueTextCard people={[]} memberId={memberId} drawn={shown.form.description}>
+          Old text <a href="#there">with a link</a>
+        </IssueTextCard>
+      </IssueEditor>
+    </IssuesEditor>
   );
   const { rerender } = render(card(issue));
   return { memberId, update: (next: EditableIssue) => rerender(card(next)) };
