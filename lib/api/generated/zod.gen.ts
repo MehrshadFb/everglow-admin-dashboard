@@ -448,6 +448,52 @@ export const zAdminAuditListResponseDto = z.object({
     nextCursor: z.string().nullable()
 });
 
+export const zMetricsRangeDto = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    days: z.int(),
+    previousFrom: z.iso.date(),
+    previousTo: z.iso.date(),
+    timeZone: z.string(),
+    collectedFrom: z.iso.date().nullable(),
+    daysCounted: z.int()
+});
+
+export const zPeriodTotalDto = z.object({
+    value: z.int().nullable(),
+    previous: z.int().nullable()
+});
+
+export const zGrowthTotalsDto = z.object({
+    newAccounts: zPeriodTotalDto,
+    newEvents: zPeriodTotalDto,
+    joins: zPeriodTotalDto
+});
+
+export const zFirstStepsDto = z.object({
+    invited: z.int(),
+    created: z.int(),
+    neither: z.int(),
+    accounts: z.int(),
+    onboarded: z.int(),
+    inAnEvent: z.int()
+});
+
+export const zGrowthDayDto = z.object({
+    invited: z.int(),
+    created: z.int(),
+    neither: z.int(),
+    day: z.iso.date()
+});
+
+export const zGrowthMetricsResponseDto = z.object({
+    range: zMetricsRangeDto,
+    totals: zGrowthTotalsDto,
+    firstSteps: zFirstStepsDto,
+    previousFirstSteps: zFirstStepsDto,
+    days: z.array(zGrowthDayDto)
+});
+
 export const zApiErrorDto = z.object({
     message: z.string(),
     code: z.enum([
