@@ -23,6 +23,11 @@ describe("the address of a view", () => {
     expect(isNarrowed(read(address))).toBe(address !== "/issues");
   });
 
+  it("leaves out what Postgres can't be asked for", () => {
+    expect(read("/issues?q=%00").search).toBeNull();
+    expect(read("/issues?q=save%00+photos%00").search).toBe("save photos");
+  });
+
   it("keeps the status and the page apart from the filter", () => {
     const address = `/issues?status=in-review&page=2&after=${CURSOR}`;
     const view = read(address);

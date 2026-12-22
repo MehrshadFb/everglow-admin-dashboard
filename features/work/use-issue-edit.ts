@@ -20,7 +20,11 @@ type IssueEditOptions = {
  * touched here becomes what the newer version says, `newer` holds the rest to look at, and saving again replaces it.
  */
 export const useIssueEdit = ({ issue, draftKey, fields }: IssueEditOptions) => {
-  const [draft, setDraft] = useDraft<EditDraft>(draftKey, { version: 1, base: issue.form, mine: issue.form });
+  const [draft, setDraft, readDraft] = useDraft<EditDraft>(draftKey, {
+    version: 1,
+    base: issue.form,
+    mine: issue.form,
+  });
   const [isOpen, setIsOpen] = useState(false);
   const [newer, setNewer] = useState<{ issue: EditableIssue; changed: (keyof IssueForm)[] } | null>(null);
   const { isBusy, refusal, send, forget } = useAnswer();
@@ -38,7 +42,7 @@ export const useIssueEdit = ({ issue, draftKey, fields }: IssueEditOptions) => {
     setIsOpen(false);
   };
 
-  /** Whether it was saved. */
+  /** Whether it was saved. The form stays open when more was typed meanwhile. */
   const save = async () => {
     if (!changed.length) {
       close();
@@ -47,14 +51,22 @@ export const useIssueEdit = ({ issue, draftKey, fields }: IssueEditOptions) => {
     const { version, base, mine } = current;
     const answer = await send(() => saveIssue(issue.key, { version, ...pickInput(mine, changed) }));
     if (!answer) return false;
+    // Someone can go on typing until the answer is here, and that is in neither version.
+    const typed = readDraft()?.mine ?? mine;
     if (!answer.refusal) {
-      close();
+      const { saved } = answer;
+      if (!changedFields(pick(mine), typed).length) {
+        close();
+        return true;
+      }
+      setNewer(null);
+      setDraft({ version: saved.version, base: saved.form, mine: rebase(typed, mine, saved.form) });
       return true;
     }
     if (answer.newer) {
       const { newer: latest } = answer;
       setNewer({ issue: latest, changed: changedFields(base, latest.form) });
-      setDraft({ version: latest.version, base: latest.form, mine: rebase(mine, base, latest.form) });
+      setDraft({ version: latest.version, base: latest.form, mine: rebase(typed, base, latest.form) });
     }
     return false;
   };

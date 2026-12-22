@@ -66,13 +66,10 @@ const requireText = (value: unknown) => {
   return value;
 };
 
-/** Saves the fields that are named, if the issue is still at this version. */
-export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<Answer<null>> =>
+/** Saves the fields that are named, if the issue is still at this version. Answers with the issue as it is then. */
+export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<Answer<EditableIssue>> =>
   run(
-    async (actor) => {
-      await updateIssue(actor, requireText(key), input);
-      return null;
-    },
+    async (actor) => toEditable(await updateIssue(actor, requireText(key), input)),
     async (actor) => toEditable(await getIssue(actor, key)),
   );
 
@@ -94,11 +91,9 @@ export const sendComment = async (key: string, body: string): Promise<Answer<nul
 /** A comment, and the version of it the person was looking at. */
 type CommentAt = { id: string; version: number };
 
-export const changeComment = async (at: CommentAt, body: string): Promise<Answer<null>> =>
-  run(async (actor) => {
-    await editComment(actor, at.id, { version: at.version, body });
-    return null;
-  });
+/** Answers with the comment's new version. */
+export const changeComment = async (at: CommentAt, body: string): Promise<Answer<number>> =>
+  run(async (actor) => (await editComment(actor, at.id, { version: at.version, body })).version);
 
 export const removeComment = async (at: CommentAt): Promise<Answer<null>> =>
   run(async (actor) => {

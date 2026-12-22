@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { changeComment, removeComment, sendComment } from "@/features/work/actions";
 import { CommentForm } from "@/features/work/comment-form";
 import { CommentsCard } from "@/features/work/comments-card";
@@ -37,13 +37,28 @@ const press = (name: string) => act(async () => fireEvent.click(screen.getByRole
 const field = (name: string) => screen.getByLabelText<HTMLTextAreaElement>(name);
 const fill = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
 
+/** Presses a button, types on while the answer is on its way, and lets it arrive. */
+const typeWhile = async <T,>(
+  action: Mock<(...args: never[]) => Promise<T>>,
+  answer: T,
+  button: string,
+  name: string,
+  value: string,
+) => {
+  let arrive = () => {};
+  action.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(answer))));
+  await press(button);
+  field(name).focus();
+  fill(name, value);
+  await act(async () => arrive());
+};
+
 beforeAll(stubDialog);
 beforeEach(() => {
   vi.resetAllMocks();
   sessionStorage.clear();
-  for (const action of [sendComment, changeComment, removeComment]) {
-    vi.mocked(action).mockResolvedValue({ saved: null });
-  }
+  for (const action of [sendComment, removeComment]) vi.mocked(action).mockResolvedValue({ saved: null });
+  vi.mocked(changeComment).mockResolvedValue({ saved: 2 });
 });
 afterEach(cleanup);
 
@@ -55,6 +70,16 @@ describe("CommentForm", () => {
     expect(sendComment).toHaveBeenCalledExactlyOnceWith("EV-9", "Hello @lena");
     expect(screen.getByText("Comment added")).toBeDefined();
     expect(field("New Comment").value).toBe("");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("keeps what is typed while a comment is being sent, and the focus with it", async () => {
+    show({ isFirstPage: false });
+    fill("New Comment", "Hello");
+    await typeWhile(vi.mocked(sendComment), { saved: null }, "Add Comment", "New Comment", "Hello and more");
+    expect(field("New Comment").value).toBe("Hello and more");
+    expect(document.activeElement).toBe(field("New Comment"));
+    expect(screen.getByText("Comment added, without what you typed since")).toBeDefined();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -90,6 +115,31 @@ describe("OwnComment", () => {
     await press("Save Changes");
     expect(changeComment).toHaveBeenCalledExactlyOnceWith({ id: "c1", version: 1 }, "New words");
     expect(screen.getByText("Comment changed")).toBeDefined();
+  });
+
+  it("keeps what is typed while a change is being saved, and saves it on top of that", async () => {
+    const { update } = show();
+    await press("Edit Comment");
+    fill("Your Comment", "New words");
+    await typeWhile(vi.mocked(changeComment), { saved: 2 }, "Save Changes", "Your Comment", "New words and more");
+    update({ version: 2, body: "New words" });
+    expect(field("Your Comment").value).toBe("New words and more");
+    expect(document.activeElement).toBe(field("Your Comment"));
+    expect(screen.queryByLabelText("Newer Comment")).toBeNull();
+    await press("Save Changes");
+    expect(changeComment).toHaveBeenLastCalledWith({ id: "c1", version: 2 }, "New words and more");
+  });
+
+  it.each([
+    ["changed", "CHANGED_SINCE" as const, "Your Comment"],
+    ["deleted", "NOT_FOUND" as const, "New Comment"],
+  ])("keeps what is typed while the comment turns out to be %s", async (_, code, where) => {
+    show();
+    await press("Edit Comment");
+    fill("Your Comment", "My words");
+    const answer = { refusal: describeRefusal({ code, fields: [] }) };
+    await typeWhile(vi.mocked(changeComment), answer, "Save Changes", "Your Comment", "My words and more");
+    expect(field(where).value).toBe("My words and more");
   });
 
   it("shows a newer comment before it can be replaced", async () => {
