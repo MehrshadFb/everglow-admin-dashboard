@@ -6,12 +6,12 @@ import type { Staff } from "@/lib/api/admin-me";
 
 /**
  * Who is making a change. Every tracker function takes one, and it only ever comes from a checked sign-in:
- * enterWork() for a person, and later the MCP server for an agent. Never build one from what a browser sent.
+ * enterWork() for a person, and findAgent() for an agent. Never build one from what a browser sent.
  */
 export type Actor =
   | { kind: "PERSON"; id: string }
-  /** An agent always acts for a person, and may be allowed to read only. */
-  | { kind: "AGENT"; id: string; actingForId: string; canWrite: boolean };
+  /** An agent always acts for a person, through a connection that may be allowed to read only. */
+  | { kind: "AGENT"; id: string; actingForId: string; canWrite: boolean; connectionId: string };
 
 /** Call it first in everything that changes something. */
 export const requireWrite = (actor: Actor) => {
@@ -69,6 +69,15 @@ const enterAsOther = async (db: PrismaClient, member: Member | null) => {
   throw new WorkError("NO_ACCESS");
 };
 
+const HOUR = 60 * 60 * 1000;
+
+/** Remembers that the API let this person in, for their agents. At most once an hour: every page comes through here. */
+const confirm = async (db: PrismaClient, { id, confirmedAt }: Member) => {
+  const now = new Date();
+  if (confirmedAt && now.getTime() - confirmedAt.getTime() < HOUR) return;
+  await db.member.update({ where: { id }, data: { confirmedAt: now } });
+};
+
 /**
  * Finds the tracker's own record of the person who signed in, or refuses them. Staff come in by their role in the
  * Everglow API and get a record on their first visit. Anyone else needs a record that says WORK_ONLY.
@@ -76,8 +85,14 @@ const enterAsOther = async (db: PrismaClient, member: Member | null) => {
 export const enterWork = ({ subject, staff }: SignedIn) =>
   withWorkDatabase(async (db) => {
     const found = await db.member.findUnique({ where: { authSubject: subject } });
-    const { id, name, handle, access } = staff
-      ? await enterAsStaff(db, found, { subject, staff })
-      : await enterAsOther(db, found);
+    const member = staff ? await enterAsStaff(db, found, { subject, staff }) : await enterAsOther(db, found);
+    await confirm(db, member);
+    const { id, name, handle, access } = member;
     return { actor: { kind: "PERSON", id } satisfies Actor, name, handle, access };
   });
+
+/** For someone the API clearly refuses. Their agents stop at once, and start again only when they are let in again. */
+export const stopAgentsOf = (subject: string) =>
+  withWorkDatabase((db) =>
+    db.member.updateMany({ where: { authSubject: subject, confirmedAt: { not: null } }, data: { confirmedAt: null } }),
+  );

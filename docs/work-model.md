@@ -19,6 +19,7 @@ This page explains the whole design, including the parts that come later. `prism
 | `Comment`                    | Markdown, with its author                                                                                   |
 | `Mention`                    | A person or an issue named in a description or a comment. Worked out from the text at every save            |
 | `Activity`                   | Who did what to an issue, and when                                                                          |
+| `AgentConnection`            | An AI agent that may use the tracker for one person, with a key of its own                                  |
 
 - **Statuses and priorities are fixed lists** in the schema: the rules depend on what each one means. Types, areas and labels are rows, because the team may rename or add them.
 - **Nothing that history points at is deleted.** A member is deactivated and a project, type, area or label is archived. It leaves the choices, and issues that have it keep it.
@@ -53,6 +54,24 @@ The Everglow API decides who is staff. The tracker adds people who may use only 
 - **`enterWork()` gives an `Actor`**, and every function takes one first. Never make an `Actor` from something a browser sent.
 - **Adding a Work Only person** will make a record without an Auth0 id and a link that works once. Whoever signs in through the link gets their id saved on it. That needs one more table, for the links.
 
+## Agents
+
+An AI agent, such as Claude Code, works through an `AgentConnection`: one agent, for one person, with one key. `findAgent()` turns the key into an `Actor`, as `enterWork()` does for a person, so an agent goes through the same functions and rules.
+
+- **The key** is `everglow_agent_`, 160 random bits, and 96 bits that only this dashboard can work out from those. It is shown once, stored only as a hash, and lasts 30 or 90 days. The prefix is there for secret scanners: this repo's own (`.gitleaks.toml`) stops one that gets into a commit.
+- **A made-up key never reaches the database,** because its end doesn't fit. Otherwise any stranger could keep a hosted database awake and use up its hours. The secret for this comes from `AUTH0_SECRET`, so **changing `AUTH0_SECRET` ends every agent's key,** and each agent has to be connected again.
+- **A person connects agents only for themselves,** and picks which one from a fixed list, so nobody can give an agent a teammate's name. All connections of one kind share one `Member`.
+- **Revoking works at once.** People can revoke their own; staff can revoke anyone's. The connection stays, with who revoked it.
+- **The person has to be let in every 72 hours.** Only the Everglow API knows who is staff, and it answers only to that person's own sign-in. So each time it lets someone into the tracker, that is kept in `confirmedAt`, to the hour, and an agent stops when the last time is more than `CONFIRMATION_HOURS` ago. Opening `/issues` starts it again. The other staff pages don't count, because they never ask the tracker.
+- **When the API clearly refuses someone, their agents stop at once:** it says "not staff" (the record is deactivated) or "suspended" (`confirmedAt` is emptied). An outage or an ended session changes nothing.
+- **So someone who leaves and never opens the dashboard again keeps their agent for up to 72 hours.** Whoever takes a person's role away should also revoke their agents.
+
+| What happened                               | What the agent gets                                |
+| ------------------------------------------- | -------------------------------------------------- |
+| Unknown, expired or revoked key             | Refused, whatever it asks                          |
+| The person was not let in for 72 hours      | The key is good, but nothing works until they are  |
+| The person may not use the tracker any more | The same, and only being let in again changes that |
+
 ## Showing Markdown
 
 Descriptions and comments are stored exactly as written, by people and by agents, so treat them as unsafe when showing them:
@@ -78,7 +97,7 @@ Descriptions and comments are stored exactly as written, by people and by agents
 None of these change the tables above.
 
 - **GitHub.** `PullRequest` holds the number, title, branch, state and checks, and `IssuePullRequest` links it to issues and says whether merging closes them. The rules table says which event moves an issue where. GitHub becomes a third kind of member, so "Moved to In Review" has an author, and the entry's `data` names the pull request. It goes through `updateIssue()`, so a merge can't close an issue with open sub-issues either.
-- **Agents.** `AgentConnection` holds which agent acts for which person, whether it may write, when it was last used and when it was revoked. The MCP server turns one into an `Actor`, after checking that the person may still come in. The activity already has the agent and the person, which is enough to count an agent's changes per hour.
+- **The MCP server for agents,** and the page where people connect one.
 - **Import from Linear.** `LinearImport` maps each Linear id to a row here, so running it again updates instead of adding. It writes the numbers and dates directly and then moves the sequence past the highest number. It has to run **before the first issue is made here**, or that issue takes a number Linear already used. It has to choose a type and an area for issues without one, and report loops and open issues under closed parents.
 - **Also possible:** a template on `IssueType`, a "duplicate of" link on `Issue`, notifications from `Mention`.
 

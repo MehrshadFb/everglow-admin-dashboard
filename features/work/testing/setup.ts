@@ -1,7 +1,9 @@
 import { beforeEach, inject, vi } from "vitest";
 import { withWorkDatabase } from "@/features/work/database";
 
-vi.mock("@/lib/env", () => ({ getEnv: () => ({ WORK_DATABASE_URL: inject("workDatabaseUrl") }) }));
+vi.mock("@/lib/env", () => ({
+  getEnv: () => ({ AUTH0_SECRET: "0".repeat(64), WORK_DATABASE_URL: inject("workDatabaseUrl") }),
+}));
 
 // The types, areas and labels stay: a migration made them, and the tests don't change them.
 beforeEach(async () => {

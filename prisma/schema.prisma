@@ -36,18 +36,47 @@ model Member {
   authSubject   String?       @unique
   /// Members are never deleted, because the history points at them. This one can't come in or be given work.
   deactivatedAt DateTime?     @db.Timestamptz(3)
+  /// People only. When the Everglow API last let them in, to the hour. Their agents stop when it is too long ago, or
+  /// empty: nobody can ask the API about someone who isn't there.
+  confirmedAt   DateTime?     @db.Timestamptz(3)
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
 
   leads          Project[]
-  assignedIssues Issue[]    @relation("assignee")
-  createdIssues  Issue[]    @relation("createdBy")
-  issuesMadeFor  Issue[]    @relation("createdFor")
-  changes        Activity[] @relation("actor")
-  changesFor     Activity[] @relation("actingFor")
-  comments       Comment[]  @relation("author")
-  commentsFor    Comment[]  @relation("actingFor")
+  assignedIssues Issue[]           @relation("assignee")
+  createdIssues  Issue[]           @relation("createdBy")
+  issuesMadeFor  Issue[]           @relation("createdFor")
+  changes        Activity[]        @relation("actor")
+  changesFor     Activity[]        @relation("actingFor")
+  comments       Comment[]         @relation("author")
+  commentsFor    Comment[]         @relation("actingFor")
   mentions       Mention[]
+  connections    AgentConnection[] @relation("person")
+  actsThrough    AgentConnection[] @relation("agent")
+  revoked        AgentConnection[] @relation("revokedBy")
+}
+
+/// One agent that may use the tracker for one person, with a key of its own. Never deleted, so the page can say who
+/// revoked it.
+model AgentConnection {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  agentId     String    @db.Uuid
+  personId    String    @db.Uuid
+  /// What the person calls it, such as "Work laptop".
+  label       String
+  canWrite    Boolean
+  /// SHA-256 of the key, in hex. The key itself is shown once and never stored.
+  keyHash     String    @unique
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt   DateTime  @db.Timestamptz(3)
+  /// To the minute, so that reading a lot doesn't write a lot.
+  lastUsedAt  DateTime? @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  revokedById String?   @db.Uuid
+
+  agent     Member  @relation("agent", fields: [agentId], references: [id], onDelete: Restrict)
+  person    Member  @relation("person", fields: [personId], references: [id], onDelete: Restrict)
+  revokedBy Member? @relation("revokedBy", fields: [revokedById], references: [id], onDelete: Restrict)
 }
 
 /// Issues that ship together.
