@@ -48,7 +48,7 @@ const components: Options["components"] = {
     <span
       role="img"
       aria-label={checked ? "Done:" : "To do:"}
-      className={`absolute top-0.5 left-0 flex size-4 items-center justify-center rounded-[3px] border ${checked ? "border-gray-1000 bg-gray-1000 text-background" : "border-gray-500"}`}
+      className={`absolute top-0.5 left-0 flex size-4 items-center justify-center rounded-[3px] border ${checked ? "border-gray-1000 bg-gray-1000 text-on-primary" : "border-gray-700"}`}
     >
       {checked && <Icon name="check" />}
     </span>
@@ -62,8 +62,8 @@ const components: Options["components"] = {
     ),
   section: ({ children }) => <section className="flex flex-col gap-2">{children}</section>,
   table: ({ children }) => (
-    <div role="region" aria-label="Table" tabIndex={0} className="overflow-x-auto rounded-table ring-1 ring-gray-200">
-      <table className="w-full text-left [&_td]:border-t [&_td]:border-gray-200 [&_td]:px-3 [&_td]:py-2 [&_th]:bg-background-subtle [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
+    <div role="region" aria-label="Table" tabIndex={0} className="overflow-x-auto rounded-table ring-1 ring-gray-400">
+      <table className="w-full text-left [&_td]:border-t [&_td]:border-gray-400 [&_td]:px-3 [&_td]:py-2 [&_th]:bg-background-subtle [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
         {children}
       </table>
     </div>
@@ -71,7 +71,7 @@ const components: Options["components"] = {
 };
 
 const blocks =
-  "flex min-w-0 flex-col gap-3 text-pretty wrap-anywhere [&_ul]:list-disc [&_ol]:list-decimal [&_:is(ul,ol)]:flex [&_:is(ul,ol)]:flex-col [&_:is(ul,ol)]:gap-1.5 [&_:is(ul,ol)]:pl-5 [&_li>:is(ul,ol,pre)]:mt-1.5 [&_li>p+p]:mt-1.5 [&_blockquote]:flex [&_blockquote]:flex-col [&_blockquote]:gap-2 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-500 [&_blockquote]:pl-3 [&_blockquote]:text-gray-900 [&_hr]:border-gray-200 [&_code]:rounded-[4px] [&_code]:bg-gray-100 [&_code]:px-1.25 [&_code]:py-px [&_code]:font-mono [&_code]:text-[13px] [&_pre]:rounded-table [&_pre]:bg-background-subtle [&_pre]:p-3 [&_pre]:whitespace-pre-wrap [&_pre_code]:bg-transparent [&_pre_code]:p-0";
+  "flex min-w-0 flex-col gap-3 text-pretty wrap-anywhere [&_ul]:list-disc [&_ol]:list-decimal [&_:is(ul,ol)]:flex [&_:is(ul,ol)]:flex-col [&_:is(ul,ol)]:gap-1.5 [&_:is(ul,ol)]:pl-5 [&_li>:is(ul,ol,pre)]:mt-1.5 [&_li>p+p]:mt-1.5 [&_blockquote]:flex [&_blockquote]:flex-col [&_blockquote]:gap-2 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-500 [&_blockquote]:pl-3 [&_blockquote]:text-gray-900 [&_hr]:border-gray-400 [&_code]:rounded-[4px] [&_code]:bg-gray-100 [&_code]:px-1.25 [&_code]:py-px [&_code]:font-mono [&_code]:text-[13px] [&_pre]:rounded-table [&_pre]:bg-background-subtle [&_pre]:p-3 [&_pre]:whitespace-pre-wrap [&_pre_code]:bg-transparent [&_pre_code]:p-0";
 
 /** Called and not rendered, so that a text it can't take is caught here instead of taking the whole page down. */
 const draw = (text: string, mentions: Mentions) => {
