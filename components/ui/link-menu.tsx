@@ -11,13 +11,15 @@ type LinkMenuProps = {
   /** What is chosen now. */
   value: string;
   items: LinkChoice[];
+  /** Whether the choice leaves something out. It then stands out, like a chosen FilterLinks. */
+  isNarrowing?: boolean;
 };
 
 /** FilterLinks for a list too long to have in sight. Each choice is a link, so the view stays in the address. */
-export const LinkMenu = ({ label, value, items }: LinkMenuProps) => (
+export const LinkMenu = ({ label, value, items, isNarrowing = false }: LinkMenuProps) => (
   <Popover
     accessibleName={`${label}: ${value}`}
-    buttonClassName="flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control border border-gray-200 bg-background px-3 hover:bg-gray-100"
+    buttonClassName={`flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control border px-3 hover:bg-gray-100 ${isNarrowing ? "border-gray-1000 bg-gray-200" : "border-gray-400 bg-background"}`}
     label={
       <>
         <span className="truncate">{value}</span>

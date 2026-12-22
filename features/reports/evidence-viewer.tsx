@@ -83,7 +83,7 @@ const useCountdown = (seconds: number) => {
 type FrameProps = { title: string; description: ReactNode; children?: ReactNode };
 
 const Frame = ({ title, description, children }: FrameProps) => (
-  <div className="flex min-h-65 flex-col items-center justify-center gap-2 rounded-table bg-background-subtle p-6 text-center ring-1 ring-gray-200">
+  <div className="flex min-h-65 flex-col items-center justify-center gap-2 rounded-table bg-background-subtle p-6 text-center ring-1 ring-gray-400">
     <span className="mb-1 scale-150 text-gray-900">
       <Icon name="lock" />
     </span>
@@ -235,7 +235,7 @@ export const EvidenceViewer = ({ reportId, thing, isHeic }: EvidenceViewerProps)
             draggable={false}
             onContextMenu={(event) => event.preventDefault()}
             onError={failToDraw}
-            className="max-h-[70vh] w-full rounded-table bg-background-subtle object-contain ring-1 ring-gray-200"
+            className="max-h-[70vh] w-full rounded-table bg-background-subtle object-contain ring-1 ring-gray-400"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[13px] text-gray-900">Don’t copy, save or forward it. This look is in the log.</p>
