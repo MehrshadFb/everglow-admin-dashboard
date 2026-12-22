@@ -9,5 +9,8 @@ export type AgentName = keyof typeof agentNames;
  */
 export const CONFIRMATION_HOURS = 72;
 
+/** For one connection, whatever the changes are. A runaway agent stops here. */
+export const CHANGES_PER_HOUR = 60;
+
 /** How long a key can last. */
 export const KEY_DAYS = [30, 90] as const;

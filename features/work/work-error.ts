@@ -1,5 +1,6 @@
 /** What can go wrong in the tracker, in words a person or an agent can act on. */
 const MESSAGES = {
+  ALREADY_DONE: "This agent did exactly this less than an hour ago, so it wasn't done again.",
   CHANGED_SINCE: "Someone changed this after you opened it. Read it again, then save your change.",
   INVALID_INPUT: "Some of the values aren't allowed.",
   KEY_EXPIRED: "This agent's key has expired. Make a new one on the Agents page.",
@@ -13,6 +14,7 @@ const MESSAGES = {
   PARENT_CLOSED: "The parent issue is closed. Open it again first.",
   PEOPLE_ONLY: "Only a person can do this, not an agent.",
   READ_ONLY: "This agent may read issues but not change them.",
+  TOO_MANY_CHANGES: "This agent has made as many changes as it may in an hour.",
   NOT_CONFIGURED: "The issue tracker isn't set up here.",
   WOULD_LOOP: "These issues would wait for each other, so none of them could ever be finished.",
   UNAVAILABLE: "The issue tracker can't be reached right now. Try again in a moment.",
@@ -23,17 +25,25 @@ export type WorkErrorCode = keyof typeof MESSAGES;
 type WorkErrorOptions = ErrorOptions & {
   /** The names of the values that were refused, never the values. */
   fields?: string[];
+  /** With ALREADY_DONE: what the first call made. */
+  made?: { issueKey: string; commentId: string | null };
+  /** With TOO_MANY_CHANGES: when the next change can be made. */
+  retryAt?: Date;
 };
 
 /** A refusal or a failure of the tracker. It may reach the server log, so it never holds what someone wrote. */
 export class WorkError extends Error {
   readonly code: WorkErrorCode;
   readonly fields: string[];
+  readonly made: WorkErrorOptions["made"];
+  readonly retryAt: WorkErrorOptions["retryAt"];
 
-  constructor(code: WorkErrorCode, { fields = [], ...options }: WorkErrorOptions = {}) {
+  constructor(code: WorkErrorCode, { fields = [], made, retryAt, ...options }: WorkErrorOptions = {}) {
     super(fields.length ? `${MESSAGES[code]} (${fields.join(", ")})` : MESSAGES[code], options);
     this.name = "WorkError";
     this.code = code;
     this.fields = fields;
+    this.made = made;
+    this.retryAt = retryAt;
   }
 }

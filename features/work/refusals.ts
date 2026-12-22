@@ -40,6 +40,7 @@ export const NOT_NOW = {
 const AGENT_STOPPED = refuse("This agent can’t use the issue tracker any more, so nothing was saved.");
 
 const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
+  ALREADY_DONE: refuse("This was saved already.", "reload"),
   CHANGED_SINCE: refuse(
     "Someone changed this after you opened it, so nothing was saved. Reload to see what it says now.",
     "reload",
@@ -64,6 +65,7 @@ const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
     "stop",
     ["parentKey", "blockedByKeys"],
   ),
+  TOO_MANY_CHANGES: AGENT_STOPPED,
   UNAVAILABLE: UNCERTAIN,
 };
 
