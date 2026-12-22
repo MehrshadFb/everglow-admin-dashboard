@@ -55,3 +55,16 @@ describe("SearchField", () => {
     expect(document.getElementById(field.getAttribute("aria-describedby")!)?.textContent).toBe("Not an ID.");
   });
 });
+
+describe("SearchField beside other filters", () => {
+  it("keeps the rest of the address, and may be emptied", () => {
+    const { container } = render(
+      <SearchField action="/issues" name="q" label="Search" placeholder="Text" isFilter keep={{ status: "done" }} />,
+    );
+    expect(container.querySelector<HTMLInputElement>("input[type=hidden]")).toMatchObject({
+      name: "status",
+      value: "done",
+    });
+    expect(screen.getByRole<HTMLInputElement>("searchbox").required).toBe(false);
+  });
+});
