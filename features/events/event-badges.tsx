@@ -5,7 +5,7 @@ type Event = AccountEventPage["items"][number];
 
 const galleries: Record<Event["galleryState"], [string, BadgeTone]> = {
   UPCOMING: ["Upcoming", "gray"],
-  OPEN: ["Open", "green"],
+  OPEN: ["Open", "blue"],
   CLOSED: ["Closed", "gray"],
   UNKNOWN: ["Unknown", "gray"],
 };
