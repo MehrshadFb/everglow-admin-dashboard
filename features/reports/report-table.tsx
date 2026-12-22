@@ -13,7 +13,9 @@ import {
   isModeratorsOnly,
   reasonLabels,
   reasonTone,
+  targetNouns,
 } from "@/features/reports/describe-report";
+import { ReportedAccount, reportedAccountId } from "@/features/reports/reported-account";
 import { ReportedEvent } from "@/features/reports/reported-event";
 import { ReportsAboutYou } from "@/features/reports/reports-about-you";
 import { columnsOf, MIN_WIDTH } from "@/features/reports/report-table-skeleton";
@@ -26,15 +28,38 @@ const why = (report: ReportListItem, staffId: string) => {
   return report.queue === "ORGANIZERS" ? "With the event’s organizers." : describeEscalations(report)[0];
 };
 
+/** What a report is about, leading to the report, and who it names, leading to their account. */
+const ReportTarget = ({ report }: { report: ReportListItem }) => {
+  const target = describeTarget(report);
+  const isSplit = reportedAccountId(report) !== null && report.targetType !== "EVENT";
+
+  return (
+    <span>
+      {/* Never fetched ahead: opening a report is logged under the moderator's name. */}
+      <Link
+        href={`/reports/${report.id}`}
+        prefetch={false}
+        aria-label={isSplit ? target : undefined}
+        className="font-medium wrap-anywhere hover:underline"
+      >
+        {isSplit ? targetNouns[report.targetType] : target}
+      </Link>
+      {isSplit && (
+        <>
+          {report.targetType === "PHOTO" ? " by " : " "}
+          <ReportedAccount report={report} />
+        </>
+      )}
+    </span>
+  );
+};
+
 const ReportRow = ({ report, staffId, now }: { report: ReportListItem; staffId: string; now: number }) => (
   <TableRow>
     <RowHeader>
       <span className="flex flex-col items-start gap-1.5">
         <Badge tone={reasonTone(report)}>{reasonLabels[report.reason]}</Badge>
-        {/* Never fetched ahead: opening a report is logged under the moderator's name. */}
-        <Link href={`/reports/${report.id}`} prefetch={false} className="font-medium wrap-anywhere hover:underline">
-          {describeTarget(report)}
-        </Link>
+        <ReportTarget report={report} />
       </span>
     </RowHeader>
     <Cell>
