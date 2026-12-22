@@ -18,7 +18,8 @@ export const apiPath = <R extends Route>({ url, path, query }: Address<R>): stri
 
   const params = new URLSearchParams();
   Object.entries(query ?? {}).forEach(([name, value]) => {
-    if (value !== undefined) params.set(name, String(value));
+    // A filter with more than one value is there once for each.
+    if (value !== undefined) [value].flat().forEach((one) => params.append(name, String(one)));
   });
   return params.size ? `${pathname}?${params}` : pathname;
 };
