@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const variants = {
@@ -31,4 +32,14 @@ type ButtonLinkProps = Omit<ComponentProps<"a">, "className"> & Look & { href: s
 /** Looks like a button, loads a new page. Signing in and out need this full load, not a Next.js link. */
 export const ButtonLink = ({ variant, size, ...props }: ButtonLinkProps) => (
   <a className={look({ variant, size })} {...props} />
+);
+
+type PageLinkProps = Omit<ComponentProps<typeof Link>, "className" | "prefetch"> & Look;
+
+/**
+ * Looks like a button, opens another page of the dashboard. Never fetched ahead: the API logs who was shown what, so a
+ * page is asked for only when someone opens it.
+ */
+export const PageLink = ({ variant, size, ...props }: PageLinkProps) => (
+  <Link prefetch={false} className={look({ variant, size })} {...props} />
 );

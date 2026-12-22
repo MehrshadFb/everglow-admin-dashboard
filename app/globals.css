@@ -15,9 +15,21 @@
   --color-gray-900: #4d4d4d;
   --color-gray-1000: #171717;
   --color-blue-700: #006bff;
+  --color-red-100: #ffeeef;
+  --color-red-200: #ffe8ea;
+  --color-red-400: #ffd7d6;
   --color-red-900: #d8001b;
+  --color-amber-100: #fff6de;
+  --color-amber-200: #fff4cf;
+  --color-amber-400: #ffdc73;
+  --color-amber-900: #aa4d00;
+  --color-green-100: #ebfdec;
+  --color-green-200: #e5fce7;
+  --color-green-400: #b9f5bc;
+  --color-green-900: #107d32;
 
   --radius-control: 6px;
+  --radius-table: 8px;
   --radius-card: 12px;
 
   --shadow-card: 0 0 0 1px #00000014, 0 2px 2px #0000000a;
@@ -33,7 +45,10 @@ body {
   font-family: var(--font-sans);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-blue-700);
-  outline-offset: 2px;
+/* In the base layer, so a control that draws its own ring, such as the search field, can turn this one off. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-blue-700);
+    outline-offset: 2px;
+  }
 }
