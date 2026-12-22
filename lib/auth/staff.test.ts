@@ -28,6 +28,7 @@ describe("requireStaff", () => {
     [403, "PLATFORM_MODERATOR_ONLY", "/no-access"],
     [403, "ACCOUNT_SUSPENDED", "/no-access"],
     [401, "UNAUTHORIZED", "/sign-in?notice=ended"],
+    [401, "ACCOUNT_DELETION_IN_PROGRESS", "/sign-in?notice=ended"],
   ])("sends a %i %s to %s", async (status, code, path) => {
     refuse(status, code);
     await expect(requireStaff()).rejects.toThrow(`redirect to ${path}`);
@@ -38,6 +39,11 @@ describe("requireStaff", () => {
     [null, "UNREACHABLE"],
     [200, "UNEXPECTED_RESPONSE"],
     [403, "UNEXPECTED_RESPONSE"],
+    // Clear answers have one status each. The same code with another one isn't the API's own.
+    [500, "PLATFORM_MODERATOR_ONLY"],
+    // The dashboard's token was turned away, which says nothing about the person.
+    [403, "TOKEN_NOT_FOR_ROUTE"],
+    [429, "RATE_LIMIT_EXCEEDED"],
     [503, "SERVICE_UNAVAILABLE"],
   ])("shows the error screen on %s %s, neither in nor refused", async (status, code) => {
     refuse(status, code);
