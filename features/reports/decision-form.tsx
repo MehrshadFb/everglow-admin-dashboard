@@ -12,6 +12,8 @@ import type { Verdict } from "@/features/reports/verdicts";
 type DecisionFormProps = {
   reportId: string;
   eventId: string | null;
+  /** What the report is about, for the dialog. */
+  about: string;
   verdicts: Verdict[];
   /** How it closed, once it has. */
   closing: string | null;
@@ -33,11 +35,12 @@ const send = (verdict: Verdict["value"], fields: FormData, { reportId, eventId }
 };
 
 export const DecisionForm = (props: DecisionFormProps) => {
-  const { verdicts, closing } = props;
+  const { about, verdicts, closing } = props;
   const [chosen, setChosen] = useState(verdicts[0]?.value);
   // The verdict itself, not only that the dialog is open: the page updates under it, and a report someone else closed
   // has no verdicts left while the dialog still has to say so.
   const [asking, setAsking] = useState<Verdict | null>(null);
+  const [otherPhotos, setOtherPhotos] = useState<"KEEP" | "DELETE">("KEEP");
   const result = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(closing === null);
   const verdict = verdicts.find(({ value }) => value === chosen) ?? verdicts[0];
@@ -49,6 +52,11 @@ export const DecisionForm = (props: DecisionFormProps) => {
     result.current?.focus();
   }, [closing, asking]);
 
+  const ask = (next: Verdict) => {
+    setOtherPhotos(next.otherPhotos?.initial ?? "KEEP");
+    setAsking(next);
+  };
+
   return (
     <>
       {closing === null && verdict ? (
@@ -58,7 +66,7 @@ export const DecisionForm = (props: DecisionFormProps) => {
             size="large"
             isWide
             variant={verdict.value === "DISMISS" ? "primary" : "error"}
-            onClick={() => setAsking(verdict)}
+            onClick={() => ask(verdict)}
           >
             {verdict.label}
           </Button>
@@ -76,8 +84,10 @@ export const DecisionForm = (props: DecisionFormProps) => {
       {asking && (
         <ConfirmDialog
           title={asking.label}
+          about={about}
           action={asking.label}
           variant={asking.value === "DISMISS" ? "primary" : "error"}
+          finalWord={asking.finalWord ?? (otherPhotos === "DELETE" ? (asking.otherPhotos?.finalWord ?? null) : null)}
           // The browser can lose the answer on the way, after the change was made.
           onConfirm={(fields) => send(asking.value, fields, props).catch(() => UNCERTAIN)}
           onClose={() => setAsking(null)}
@@ -95,7 +105,8 @@ export const DecisionForm = (props: DecisionFormProps) => {
               label="Their Other Photos in This Event"
               isLabelShown
               name="photos"
-              defaultValue={asking.otherPhotos}
+              value={otherPhotos}
+              onChange={setOtherPhotos}
               choices={[
                 {
                   value: "KEEP",
@@ -105,8 +116,7 @@ export const DecisionForm = (props: DecisionFormProps) => {
                 {
                   value: "DELETE",
                   label: "Delete Photos",
-                  description:
-                    "All of them are deleted, and open reports on them close as upheld. This can’t be undone.",
+                  description: "All of them are deleted for good, and open reports on them close as upheld.",
                 },
               ]}
             />

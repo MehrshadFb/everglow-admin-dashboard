@@ -63,7 +63,10 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
         actions={
           <>
             <CopyButton label="Copy Link" path={issueHref(issue.key)} />
-            <CloseButton issueKey={issue.key} version={issue.version} isClosed={isClosed(issue.status)} />
+            <CloseButton
+              issue={{ key: issue.key, title: issue.title, version: issue.version }}
+              isClosed={isClosed(issue.status)}
+            />
           </>
         }
       />
