@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DayStatus } from "@/features/measure/api";
-import { dayPoints, weekPoints } from "@/features/measure/days";
+import { dayPoints, measuredPoints, weekPoints } from "@/features/measure/days";
 
 const day = (date: string, status: DayStatus, n: number | null) => ({ day: `2026-12-${date}`, status, n });
 
@@ -46,5 +46,23 @@ describe("weekPoints", () => {
   it("has no gaps in numbers that come without a status", () => {
     const days = week(all("COUNTED")).map(({ day: date }) => ({ day: date, n: 0 }));
     expect(weekPoints(days, ({ n }) => ({ n }))[0]).toMatchObject({ values: { n: 0 }, state: undefined });
+  });
+});
+
+describe("measuredPoints", () => {
+  const days = [null, 5, null, 0].map((bytes, index) => ({
+    day: `2026-12-1${index}`,
+    status: "COUNTED" as const,
+    bytes,
+  }));
+
+  it("reads its gaps from the numbers, and keeps a zero", () => {
+    const points = measuredPoints(days, "stored", ({ bytes }) => bytes);
+    expect(points.map(({ values, state }) => [values.stored, state])).toEqual([
+      [null, "before"],
+      [5, undefined],
+      [null, "missing"],
+      [0, undefined],
+    ]);
   });
 });
