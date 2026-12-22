@@ -26,7 +26,7 @@ export const IssueMenus = ({ view, actor, choices }: IssueMenusProps & { choices
     const items = [link(null, `Any ${name}`), ...options.map(({ value, label }) => link(value, label))];
     // The address may name one that is no longer on the list, such as a former teammate.
     const value = items.find(({ current }) => current)?.label ?? `Other ${name}`;
-    return <LinkMenu label={name} value={value} items={items} />;
+    return <LinkMenu label={name} value={value} items={items} isNarrowing={view[key] !== null} />;
   };
 
   return (

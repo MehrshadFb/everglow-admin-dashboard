@@ -47,7 +47,7 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
   };
 
   return (
-    <form ref={form} inert={!isReady} onSubmit={submit} className="flex flex-col gap-3 border-t border-gray-200 pt-5">
+    <form ref={form} inert={!isReady} onSubmit={submit} className="flex flex-col gap-3 border-t border-gray-400 pt-5">
       <MarkdownEditor
         label="New Comment"
         isLabelHidden

@@ -37,6 +37,7 @@ The rules for this repo, for people and for coding agents. This is the only plac
 - **After an action,** say that it worked and show the new state. Ask first when it can't be undone. A refusal says what to do next and keeps what was typed.
 - **Queues and numbers say when they were loaded,** with a button to refresh them where waiting matters. Never refresh by itself, or fetch ahead, anything the API logs as someone looking.
 - **Tables** keep their header in view, have numbers on the right in figures of one width, and scroll by themselves on a phone. Long text wraps, or can be opened in full.
+- **Light and dark:** check every screen in both. A new color gets both values, as `light-dark(<light>, <dark>)`, from Geist. No `dark:` classes. Text has a contrast of 4.5:1, and what makes a control visible 3:1. Reported photos are never filtered or dimmed.
 - **Everyone can use it:** with only a keyboard and a visible focus, with a screen reader, at 390 px, and with reduced motion.
 - **Only what helps someone decide or act.** No made-up numbers, dead links or decoration.
 

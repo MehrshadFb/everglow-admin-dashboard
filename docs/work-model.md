@@ -89,5 +89,4 @@ No host is chosen. Whichever it is:
 - An address ending in `?sslmode=verify-full`, stored as `WORK_DATABASE_URL` in the hosting settings. A pooled address works for the dashboard; the migrations need the direct one.
 - Two database users: one that owns the tables and runs `pnpm db:migrate`, and one for the dashboard that can only read and write rows.
 - A `statement_timeout` on the dashboard's user, such as 10 seconds.
-- UTC as the time zone of both users: `ALTER ROLE <name> SET timezone TO 'UTC'`. Most hosts have it already. In another zone Prisma stores every time some hours off and reads it back the same way, so the dashboard looks right while the rows, and the times Postgres sets itself, are not.
 - Daily backups, and one restore tried before the team depends on it.

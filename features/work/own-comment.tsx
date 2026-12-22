@@ -134,7 +134,7 @@ export const OwnComment = ({ comment, issueKey, people, memberId, header, childr
                 readOnly
                 rows={4}
                 value={comment.body}
-                className="block w-full resize-y rounded-table border border-gray-200 bg-background-subtle p-4"
+                className="block w-full resize-y rounded-table border border-gray-400 bg-background-subtle p-4"
               />
             </div>
           )}

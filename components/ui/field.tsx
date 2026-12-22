@@ -7,7 +7,7 @@ type FieldProps = {
   error?: string;
 };
 
-const control = "h-10 w-full min-w-0 rounded-control border border-gray-200 bg-background px-3 text-sm text-gray-1000";
+const control = "h-10 w-full min-w-0 rounded-control border border-gray-700 bg-background px-3 text-sm text-gray-1000";
 
 const describe = (id: string, { hint, error }: Omit<FieldProps, "label">) => ({
   "aria-invalid": error ? true : undefined,
