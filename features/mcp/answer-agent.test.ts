@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerAgent } from "@/features/mcp/answer-agent";
 import { CALLS_PER_MINUTE } from "@/features/mcp/request-checks";
+import { MOST_WAITING } from "@/features/mcp/turns";
 import { findAgent } from "@/features/work/agent-connections";
 import { makeAgentKey } from "@/features/work/agent-key";
 import { listChoices } from "@/features/work/choices";
@@ -108,6 +109,25 @@ describe("many calls", () => {
     for (const answer of answers) expect(await answer.text()).toContain("untrustedText");
     expect(listChoices).toHaveBeenCalledTimes(7);
     expect(most).toBe(2);
+  });
+
+  it("are refused when too many wait already, and work again once those are done", async () => {
+    let finish = () => {};
+    const slow = new Promise<typeof nothing>((resolve) => (finish = () => resolve(nothing)));
+    vi.mocked(listChoices).mockReturnValue(slow);
+    const key = makeAgentKey();
+    const first = Array.from({ length: 2 + MOST_WAITING }, () => send(key, listOptions("older")));
+    await vi.waitFor(() => expect(listChoices).toHaveBeenCalledTimes(2));
+
+    const refused = await send(key, listOptions("older"));
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("Retry-After")).toBe("5");
+    expect((await refused.json()).error.message).toContain("Wait for the answers");
+
+    finish();
+    for (const { status } of await Promise.all(first)) expect(status).toBe(200);
+    expect(listChoices).toHaveBeenCalledTimes(2 + MOST_WAITING);
+    expect((await send(key, listOptions("older"))).status).toBe(200);
   });
 
   it("notice that the key was revoked while they waited", async () => {

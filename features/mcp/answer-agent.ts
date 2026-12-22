@@ -67,5 +67,9 @@ export const answerAgent = async (request: Request): Promise<Response> => {
   if (sent instanceof Response) return sent;
 
   // The key is looked up when it is this request's turn, so one that waited still notices that it was revoked.
-  return takeTurn(hashAgentKey(key), () => answerMessage(request, sent.message, key));
+  const response = await takeTurn(hashAgentKey(key), () => answerMessage(request, sent.message, key));
+  return (
+    response ??
+    refuseRequest(429, "Too many requests at once. Wait for the answers, then go on.", { "Retry-After": "5" })
+  );
 };
