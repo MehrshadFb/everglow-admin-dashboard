@@ -18,9 +18,10 @@ import { ReportDetails } from "@/features/reports/report-details";
 import { ReportEvidence } from "@/features/reports/report-evidence";
 import { ChildSafetySteps, DeadlineNote } from "@/features/reports/report-guidance";
 import { historyOf } from "@/features/reports/report-history";
-import { readReportId } from "@/features/reports/report-view";
+import { ReportedEvent } from "@/features/reports/reported-event";
 import type { Report } from "@/lib/api/reports";
 import { requireStaff } from "@/lib/auth/staff";
+import { readId } from "@/lib/read-id";
 import { serverNow } from "@/lib/time";
 
 /** For the decisions, which run as this page's own actions: the API gets 30 seconds to make a change. */
@@ -40,7 +41,7 @@ const StatusBadge = ({ status }: Pick<Report, "status">) =>
 
 const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
   const { id: staffId } = await requireStaff();
-  const reportId = readReportId((await params).reportId);
+  const reportId = readId((await params).reportId);
   if (!reportId) notFound();
 
   const opened = await openReport(reportId);
@@ -71,7 +72,8 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         title={`${reasonLabels[report.reason]} Report`}
         description={
           <>
-            {reported[report.targetType]} “{report.eventTitle}”, filed{" "}
+            {reported[report.targetType]} “<ReportedEvent report={report} />
+            ”, filed{" "}
             <span className="lowercase">
               <TimeAgo at={report.createdAt} now={now} />
             </span>
@@ -85,7 +87,7 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
           {report.reason === "CHILD_SAFETY" && report.status === "OPEN" && <ChildSafetySteps />}
           <ReportEvidence key={report.id} report={report} now={now} />
-          <ReportDetails report={report} />
+          <ReportDetails report={report} staffId={staffId} />
           {report.eventId && <OtherReports report={report} eventId={report.eventId} />}
           <Card title="History">
             <Timeline entries={historyOf(report, staffId)} />
