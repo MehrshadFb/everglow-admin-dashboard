@@ -37,7 +37,7 @@ beforeAll(stubDialog);
 beforeEach(() => {
   vi.resetAllMocks();
   sessionStorage.clear();
-  vi.mocked(saveIssue).mockResolvedValue({ saved: null });
+  vi.mocked(saveIssue).mockResolvedValue({ saved: issueOf(4, {}) });
 });
 afterEach(cleanup);
 
@@ -52,6 +52,38 @@ describe("IssueTextCard", () => {
     expect(screen.getByText("Saved")).toBeDefined();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: EDIT }));
     expect(sessionStorage.length).toBe(0);
+  });
+
+  /** Presses Save, types on while the answer is on its way, and lets it arrive. */
+  const saveAndType = async (answer: Awaited<ReturnType<typeof saveIssue>>, name: string, value: string) => {
+    let arrive = () => {};
+    vi.mocked(saveIssue).mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(answer))));
+    await press("Save Changes");
+    fill(name, value);
+    await act(async () => arrive());
+  };
+
+  it("keeps what is typed while it is being saved, and saves it on top of that", async () => {
+    show();
+    await press(EDIT);
+    fill("Description", "My text");
+    await saveAndType({ saved: issueOf(4, { description: "My text" }) }, "Description", "My text goes on");
+    expect(screen.getByRole("status").textContent).toBe("Saved, without what you typed since");
+    expect(field("Description").value).toBe("My text goes on");
+    await press("Save Changes");
+    expect(saveIssue).toHaveBeenLastCalledWith("EV-9", { version: 4, description: "My text goes on" });
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("keeps what is typed while someone else turns out to have been first", async () => {
+    show();
+    await press(EDIT);
+    fill("Description", "My text");
+    const refusal = describeRefusal({ code: "CHANGED_SINCE", fields: [] });
+    await saveAndType({ refusal, newer: issueOf(5, { title: "Theirs" }) }, "Description", "My text goes on");
+    expect(field("Title").value).toBe("Theirs");
+    await press("Save Changes");
+    expect(saveIssue).toHaveBeenLastCalledWith("EV-9", { version: 5, description: "My text goes on" });
   });
 
   it("asks the tracker for nothing when nothing changed", async () => {

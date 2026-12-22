@@ -31,8 +31,8 @@ type OwnCommentProps = {
 export const OwnComment = ({ comment, issueKey, people, memberId, header, children }: OwnCommentProps) => {
   const router = useRouter();
   const theirsId = useId();
-  const [draft, setDraft] = useDraft(`${memberId}:edit-comment:${comment.id}`, { version: 1, body: "" });
-  const [newComment, setNewComment] = useDraft(newCommentDraft(memberId, issueKey), "");
+  const [draft, setDraft, readDraft] = useDraft(`${memberId}:edit-comment:${comment.id}`, { version: 1, body: "" });
+  const [, setNewComment, readNewComment] = useDraft(newCommentDraft(memberId, issueKey), "");
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { isBusy, refusal, send, forget } = useAnswer();
@@ -65,17 +65,24 @@ export const OwnComment = ({ comment, issueKey, people, memberId, header, childr
     const version = isNewer ? comment.version : draft.version;
     const answer = await send(() => changeComment({ id: comment.id, version }, body));
     if (!answer) return;
+    // Someone can go on typing until the answer is here.
+    const typed = readDraft()?.body ?? body;
     if (!answer.refusal) {
+      if (typed !== body) {
+        setDraft({ version: answer.saved, body: typed });
+        return sayDone("Comment changed, without what you typed since", { isTyping: true });
+      }
       close();
       sayDone("Comment changed");
     } else if (answer.refusal.isGone) {
       // It leaves the page, and what was typed would leave with it.
-      setNewComment(newComment ? `${newComment}\n\n${body}` : body);
+      const newComment = readNewComment();
+      setNewComment(newComment ? `${newComment}\n\n${typed}` : typed);
       setDraft(null);
       sayDone("That comment was deleted meanwhile. Your text is in the new comment below.");
       router.refresh();
     } else if (answer.refusal.next === "reload") {
-      setDraft({ version, body });
+      setDraft({ version, body: typed });
       router.refresh();
     }
   };

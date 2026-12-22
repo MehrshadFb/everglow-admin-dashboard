@@ -48,7 +48,10 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
   };
   const form = created ?? draft ?? start;
   const isWorking = isBusy || created !== null;
-  const change = (part: Partial<IssueForm>) => setDraft({ ...form, ...part });
+  const change = (part: Partial<IssueForm>) => {
+    // What is typed after it was sent would be in no issue. The fields stay as they are, so nobody thinks it is.
+    if (!isWorking) setDraft({ ...form, ...part });
+  };
 
   const chooseType = (typeId: string) => {
     const name = choices.types.find(({ id }) => id === typeId)?.name;
@@ -57,6 +60,8 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    // Cmd+Enter sends a form also when its button is switched off.
+    if (isWorking) return;
     const answer = await send(() => addIssue(toInput(form)));
     if (!answer || answer.refusal) return;
     setCreated(form);

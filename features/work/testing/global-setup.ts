@@ -21,11 +21,17 @@ const setup = async (project: TestProject) => {
 
   const admin = new PrismaClient({ adapter: new PrismaPg({ connectionString: server.toString() }) });
   await admin.$executeRaw`DROP DATABASE IF EXISTS work_test WITH (FORCE)`;
-  await admin.$executeRaw`CREATE DATABASE work_test`;
+  // Everything runs as someone whose clock isn't UTC, because a host may set up its users that way.
+  await admin.$executeRaw`DROP ROLE IF EXISTS work_test`;
+  await admin.$executeRaw`CREATE ROLE work_test LOGIN PASSWORD 'work_test'`;
+  await admin.$executeRaw`ALTER ROLE work_test SET timezone TO 'America/Toronto'`;
+  await admin.$executeRaw`CREATE DATABASE work_test OWNER work_test`;
   await admin.$disconnect();
 
   const url = new URL(server);
   url.pathname = "/work_test";
+  url.username = "work_test";
+  url.password = "work_test";
   execFileSync("node_modules/.bin/prisma", ["migrate", "deploy"], {
     env: { ...process.env, WORK_DATABASE_URL: url.toString() },
     stdio: ["ignore", "ignore", "inherit"],
