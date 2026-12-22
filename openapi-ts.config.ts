@@ -1,10 +1,11 @@
 import { defineConfig } from "@hey-api/openapi-ts";
 
 /** The Everglow commit whose spec the client follows. To update: change it, run `pnpm api:generate`, commit both. */
-const SPEC_COMMIT = "1f2e6d0f80aa03e890d247913f87dce83281825e";
+const SPEC_COMMIT = "84537fe2540905e09568351c9b57e14afe020a56";
 
 /** Only the routes the dashboard calls. Add one in the change that first uses it. */
 const routes = [
+  "GET /api/v2/admin/me",
   "GET /api/v2/admin/reports",
   "GET /api/v2/admin/reports/{reportId}",
   "GET /api/v2/admin/reports/{reportId}/evidence",
