@@ -42,6 +42,7 @@ export const EditCard = ({ title, what, edit, view, children }: EditCardProps) =
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    setIsSaved(false);
     if (await edit.save()) setIsSaved(true);
   };
 
@@ -52,7 +53,7 @@ export const EditCard = ({ title, what, edit, view, children }: EditCardProps) =
       title={title}
       action={
         <div className="flex items-center gap-3">
-          <DoneStatus>{isSaved && !isOpen && "Saved"}</DoneStatus>
+          <DoneStatus>{isSaved && (isOpen ? "Saved, without what you typed since" : "Saved")}</DoneStatus>
           {!isOpen && (
             <Button
               ref={button}

@@ -2,10 +2,10 @@ import "server-only";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ReactMarkdown, { type Options } from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { Icon } from "@/components/ui/icon";
 import { isTooMuchToParse } from "@/features/work/markdown-limits";
 import { keepLineBreaks, limitDepth, linkMentions, type Mentions } from "@/features/work/markdown-plugins";
+import { gitHubSyntax } from "@/features/work/markdown-syntax";
 
 /** Everything else, such as `javascript:`, a page of this dashboard or an address without a protocol, isn't a link. */
 const SAFE_URL = /^(https?:\/\/|mailto:)/i;
@@ -74,13 +74,13 @@ const blocks =
   "flex min-w-0 flex-col gap-3 text-pretty wrap-anywhere [&_ul]:list-disc [&_ol]:list-decimal [&_:is(ul,ol)]:flex [&_:is(ul,ol)]:flex-col [&_:is(ul,ol)]:gap-1.5 [&_:is(ul,ol)]:pl-5 [&_li>:is(ul,ol,pre)]:mt-1.5 [&_li>p+p]:mt-1.5 [&_blockquote]:flex [&_blockquote]:flex-col [&_blockquote]:gap-2 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-500 [&_blockquote]:pl-3 [&_blockquote]:text-gray-900 [&_hr]:border-gray-400 [&_code]:rounded-[4px] [&_code]:bg-gray-100 [&_code]:px-1.25 [&_code]:py-px [&_code]:font-mono [&_code]:text-[13px] [&_pre]:rounded-table [&_pre]:bg-background-subtle [&_pre]:p-3 [&_pre]:whitespace-pre-wrap [&_pre_code]:bg-transparent [&_pre_code]:p-0";
 
 /** Called and not rendered, so that a text it can't take is caught here instead of taking the whole page down. */
-const draw = (text: string, mentions: Mentions) => {
+const draw = (text: string, mentions: Mentions, isDrawn: boolean) => {
   const asTyped = <p className="whitespace-pre-wrap">{text}</p>;
-  if (isTooMuchToParse(text)) return asTyped;
+  if (!isDrawn || isTooMuchToParse(text)) return asTyped;
   try {
     return ReactMarkdown({
       children: text,
-      remarkPlugins: [remarkGfm, limitDepth, linkMentions(mentions), keepLineBreaks],
+      remarkPlugins: [gitHubSyntax, limitDepth, linkMentions(mentions), keepLineBreaks],
       components,
       urlTransform: (url, _key, { properties }) =>
         properties.dataMention !== undefined || SAFE_URL.test(url) ? url : undefined,
@@ -90,11 +90,18 @@ const draw = (text: string, mentions: Mentions) => {
   }
 };
 
+type MarkdownProps = {
+  text: string;
+  mentions: Mentions;
+  /** False shows it as it was typed. A page with many texts asks `chooseDrawn` which ones to draw. */
+  isDrawn?: boolean;
+};
+
 /**
  * Shows what someone wrote. People and agents write it, so it is treated as hostile: it becomes React elements and
  * never HTML, HTML in it is shown as text, and no address in it is loaded or followed by itself. The rules are in
  * docs/work-model.md.
  */
-export const Markdown = ({ text, mentions }: { text: string; mentions: Mentions }) => (
-  <div className={blocks}>{draw(text, mentions)}</div>
+export const Markdown = ({ text, mentions, isDrawn = true }: MarkdownProps) => (
+  <div className={blocks}>{draw(text, mentions, isDrawn)}</div>
 );
