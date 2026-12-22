@@ -63,7 +63,7 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
                 <p className="text-gray-900">No description yet.</p>
               )}
             </Card>
-            {issue.subIssues.length > 0 && <SubIssues issue={issue} />}
+            <SubIssues issue={issue} />
             <PageStatus page={page} />
             <div id="comments" className="scroll-mt-6">
               <Card title="Comments">

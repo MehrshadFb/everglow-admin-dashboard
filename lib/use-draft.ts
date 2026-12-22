@@ -73,3 +73,27 @@ export const useDraft = <T>(key: string, sample: T) => {
   const setDraft = useCallback((value: T | null) => write(key, value === null ? null : JSON.stringify(value)), [key]);
   return [draft, setDraft] as const;
 };
+
+const hasDraft = () => {
+  try {
+    return Object.keys(sessionStorage).some((name) => name.startsWith(nameOf("")));
+  } catch {
+    return [...written.values()].some((value) => value !== null);
+  }
+};
+
+/** Whether anything is still being written in this tab, for a page that stands in the place of its form. */
+export const useHasDraft = () => useSyncExternalStore(subscribe, hasDraft, () => false);
+
+const never = () => () => {};
+
+/**
+ * False until the page can take what is typed. Before that a form is only a picture of itself, and what someone types
+ * into it is gone a moment later. Make the form `inert` until then.
+ */
+export const useIsReady = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
