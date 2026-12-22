@@ -38,6 +38,11 @@ const logOut = async (request: NextRequest) => {
 /** Paths the library would answer itself: the access token, the profile, other ways to sign in, Auth0's own APIs. */
 const isUnusedLibraryPath = (pathname: string) => /^\/(auth|me|my-org)\//.test(pathname);
 
+const isPageView = ({ method }: NextRequest) => method === "GET" || method === "HEAD";
+
+/** Browsers name the page a request comes from on everything but a page view, and no page can change what they say. */
+const isFromHere = (request: NextRequest) => request.headers.get("origin") === new URL(getEnv().APP_BASE_URL).origin;
+
 /** Runs before every page and route. Everything needs a session unless it is named here, so a new page is protected. */
 export const guard = async (request: NextRequest): Promise<NextResponse> => {
   const { pathname, search } = request.nextUrl;
@@ -51,11 +56,13 @@ export const guard = async (request: NextRequest): Promise<NextResponse> => {
   const session = await getAuth0().getSession(request);
   const isSignedIn = session !== null && session.tokenSet.expiresAt > Date.now() / 1000;
   if (!isSignedIn) {
-    const isPageView = request.method === "GET" || request.method === "HEAD";
-    return isPageView
+    return isPageView(request)
       ? redirectTo(signInUrl({ returnTo: pathname + search }))
       : new NextResponse(null, { status: 401 });
   }
+
+  // Another site could otherwise use the session of someone who visits it to change something, or to log a view.
+  if (!isPageView(request) && !isFromHere(request)) return new NextResponse(null, { status: 403 });
 
   // Not one of the library's own paths, so all this does is restart the idle hour.
   return getAuth0().middleware(request);

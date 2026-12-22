@@ -4,7 +4,11 @@ import { defineConfig } from "@hey-api/openapi-ts";
 const SPEC_COMMIT = "1f2e6d0f80aa03e890d247913f87dce83281825e";
 
 /** Only the routes the dashboard calls. Add one in the change that first uses it. */
-const routes = ["GET /api/v2/admin/reports", "GET /api/v2/admin/reports/{reportId}"];
+const routes = [
+  "GET /api/v2/admin/reports",
+  "GET /api/v2/admin/reports/{reportId}",
+  "GET /api/v2/admin/reports/{reportId}/evidence",
+];
 
 export default defineConfig({
   input: `https://raw.githubusercontent.com/Bitstachio/everglow/${SPEC_COMMIT}/api/openapi/openapi.json`,
