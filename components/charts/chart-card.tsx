@@ -13,19 +13,30 @@ type ChartCardProps = {
   howToRead?: ReactNode;
   /** What to do about it. Leave it out until there are enough numbers to say. */
   whatToDo?: ReactNode;
+  /** In the place of the button for the table while the numbers are on their way. */
+  buttonSkeleton?: ReactNode;
   children: ReactNode;
 };
 
-export const ChartCard = ({ title, description, table, howToRead, whatToDo, children }: ChartCardProps) => {
+export const ChartCard = ({
+  title,
+  description,
+  table,
+  buttonSkeleton,
+  howToRead,
+  whatToDo,
+  children,
+}: ChartCardProps) => {
   const [asTable, setAsTable] = useState(false);
 
   return (
-    <section className="flex min-w-0 flex-col gap-5 rounded-card bg-background p-6 shadow-card">
+    <section className="flex min-w-0 flex-1 flex-col gap-5 rounded-card bg-background p-6 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
           <h2 className="text-base font-semibold tracking-[-0.02em]">{title}</h2>
           <p className="text-pretty text-gray-900">{description}</p>
         </div>
+        {buttonSkeleton}
         {table && (
           // Its label lines up with the title when it wraps under it.
           <div className="-ml-3">

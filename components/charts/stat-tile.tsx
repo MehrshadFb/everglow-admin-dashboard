@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Steady } from "@/components/charts/steady";
 
 const tones = { good: "text-green-900", bad: "text-red-900", plain: "text-gray-900" };
 
@@ -29,7 +30,21 @@ export const StatTile = ({ label, value, aside, missing = "Not counted yet", chi
   </section>
 );
 
+type StatRowProps = {
+  /** The same tiles before their numbers are there, for a row that loads. */
+  placeholder?: ReactNode;
+  children: ReactNode;
+};
+
 /** Four in a row on a wide screen, fewer when there is no room. */
-export const StatRow = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4">{children}</div>
-);
+export const StatRow = ({ placeholder, children }: StatRowProps) => {
+  const row = "grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4";
+  if (!placeholder) return <div className={row}>{children}</div>;
+
+  // Rows of one height, so that on a phone no tile moves when the one above it needs a line less.
+  return (
+    <Steady placeholder={<div className={`${row} auto-rows-fr`}>{placeholder}</div>}>
+      <div className={`${row} flex-1 auto-rows-fr`}>{children}</div>
+    </Steady>
+  );
+};
