@@ -10,14 +10,10 @@ const MAX_CELLS = 20_000;
 /** Each of these may open something that the parser then looks for the end of, or a list or a quote. */
 const MARK = /[*_~[\]!<>`&@\\]|[-+](?=[ \t])|\d[.)](?=[ \t])/g;
 
-/** Eleven lists or quotes inside each other, opened on one line. */
-const NESTED = /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))){11}/m;
-
 const countOf = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
 
 /** How much work it is to draw a text, where 1 is the most that is done for one. */
 const effortOf = (text: string) => {
-  if (NESTED.test(text)) return Infinity;
   const lines = text.split(/\r\n?|\n/);
   // A short row of a table is filled up to the width of the first one, so a few characters can ask for many cells.
   const widest = lines.reduce((most, line) => Math.max(most, countOf(line, /\|/g)), 0);

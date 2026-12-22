@@ -34,6 +34,8 @@ export const describeSubject = ({ reportedUserId, evidence }: Pick<ReportListIte
   return reportedUserId === null ? "a deleted account" : "an account with no username";
 };
 
+export const targetNouns = { PHOTO: "Photo", MEMBER: "Member", EVENT: "Event" } as const;
+
 /** "Photo by @sam". What a row and a page call the report. */
 export const describeTarget = (report: Pick<ReportListItem, "targetType" | "reportedUserId" | "evidence">) => {
   if (report.targetType === "EVENT") return "The event itself";
