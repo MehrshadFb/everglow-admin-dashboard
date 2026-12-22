@@ -1,14 +1,7 @@
 // @vitest-environment node
 import { refresh } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  decideReport,
-  holdReport,
-  recordReferral,
-  releaseReport,
-  suspendReportedAccount,
-  suspendReportedEvent,
-} from "@/features/reports/actions";
+import { decideReport, holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
 import { getAccessToken } from "@/lib/auth/auth0";
 
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
@@ -51,8 +44,6 @@ describe("the decisions", () => {
   });
 
   it.each([
-    ["suspends an event", () => suspendReportedEvent({ eventId: ID }), "POST", `events/${ID}/suspend`, undefined],
-    ["suspends an account", () => suspendReportedAccount({ userId: ID }), "POST", `users/${ID}/suspend`, undefined],
     ["releases a hold", () => releaseReport({ reportId: ID }), "DELETE", `reports/${ID}/hold`, undefined],
     [
       "sets a hold",

@@ -2,17 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateTime } from "@/components/ui/time";
+import { AccountActions } from "@/features/accounts/account-actions";
 import { AccountBans } from "@/features/accounts/account-bans";
+import { describePerson, LIFTING, suspensionOf } from "@/features/accounts/account-changes";
 import { AccountEvents } from "@/features/accounts/account-events";
 import { AccountFacts } from "@/features/accounts/account-facts";
 import { AccountFigures } from "@/features/accounts/account-figures";
 import { AccountNotes } from "@/features/accounts/account-notes";
 import { AccountStatus } from "@/features/accounts/account-status";
-import { nameOf, usernameOf } from "@/features/accounts/describe-account";
+import { isOwn, nameOf, usernameOf } from "@/features/accounts/describe-account";
 import { getAccount } from "@/lib/api/accounts";
 import { orNotFound } from "@/lib/api/or-not-found";
 import { requireStaff } from "@/lib/auth/staff";
 import { readId } from "@/lib/read-id";
+
+/** For the changes, which run as this page's own actions: the API gets 30 seconds to make one. */
+export const maxDuration = 60;
 
 // Not the person's name: a title stays in the browser's history.
 export const metadata: Metadata = { title: "Account" };
@@ -33,7 +38,23 @@ const AccountPage = async ({ params }: PageProps<"/accounts/[accountId]">) => {
             {usernameOf(account)} · Joined <DateTime at={account.createdAt} style="date" />
           </>
         }
-        actions={<AccountStatus {...account} />}
+        actions={
+          // Everglow lets nobody suspend a moderator, themselves included. It doesn't say who else is one.
+          isOwn(account) ? (
+            <AccountStatus {...account} />
+          ) : (
+            <AccountActions
+              key={account.id}
+              userId={account.id}
+              isSuspended={account.suspendedAt !== null}
+              person={describePerson(account)}
+              suspension={suspensionOf(account)}
+              lifting={LIFTING}
+            >
+              <AccountStatus {...account} />
+            </AccountActions>
+          )
+        }
       />
       <AccountNotes account={account} />
       <AccountFigures account={account} />
