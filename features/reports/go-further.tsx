@@ -40,9 +40,9 @@ export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
             consequences={[
               `${username ? `@${username}` : "This account"} can’t do anything on Everglow any more but read and delete their own account. The events they organize alone are suspended too.`,
               "Open reports about them as a member close as upheld. Reports on their photos stay open.",
-              "Nothing is deleted, but this dashboard can’t lift a suspension yet.",
+              "A moderator can lift the suspension on the account’s page.",
             ]}
-            done={`${username ? `@${username}` : "The account"} is suspended.`}
+            message={`${username ? `@${username}` : "The account"} is suspended.`}
           />
         )}
         {eventId && (
@@ -51,7 +51,7 @@ export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
             label="Suspend Event"
             about={`“${report.eventTitle}”`}
             consequences={suspendEvent(report).consequences}
-            done="The event is suspended."
+            message="The event is suspended."
           />
         )}
       </div>

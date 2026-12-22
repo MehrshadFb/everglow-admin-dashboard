@@ -11,7 +11,13 @@ const WORK = "Work";
  * isn't shown, so nothing in the sidebar leads nowhere.
  */
 export const navigation: NavGroup[] = [
-  { label: null, items: [{ label: "Overview", href: "/", icon: "overview" }] },
+  {
+    label: null,
+    items: [
+      { label: "Overview", href: "/", icon: "overview" },
+      { label: "Big Picture", href: "/big-picture", icon: "target" },
+    ],
+  },
   { label: "Review", items: [{ label: "Reports", href: "/reports", icon: "reports" }] },
   {
     label: "Manage",
