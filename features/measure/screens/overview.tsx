@@ -28,7 +28,8 @@ import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { dayPoints } from "@/features/measure/days";
 import { type Period, shortDay } from "@/features/measure/period";
 import { aboutCallerWords, reasonName } from "@/features/measure/reasons";
-import { changeOf, inPeriod, standsOut } from "@/features/measure/words";
+import { changeOf, countOf, inPeriod, standsOut } from "@/features/measure/words";
+import { serverNow } from "@/lib/time";
 
 type SectionProps = { period: Period };
 
@@ -136,17 +137,20 @@ const StatusCard = async ({ period }: SectionProps) => {
   );
 };
 
-const statusWords = ({
+export const statusWords = ({
   day,
   upcomingEvents,
   openEvents,
   closedEvents,
   suspendedEvents,
 }: NonNullable<Overview["standing"]>) => {
-  const all = formatValue(upcomingEvents + openEvents + closedEvents);
+  const all = upcomingEvents + openEvents + closedEvents;
+  if (all === 0) return `There were no events at the end of ${shortDay(day)}.`;
+  if (all === 1)
+    return `The only event at the end of ${shortDay(day)}. It ${suspendedEvents === 0 ? "isn’t" : "is"} suspended.`;
   // They are in the three parts already, so a part of their own would count them twice.
   const suspended = suspendedEvents === 0 ? "None is suspended." : `${formatValue(suspendedEvents)} of them suspended.`;
-  return `All ${all} events at the end of ${shortDay(day)}, whatever their age. ${suspended}`;
+  return `All ${formatValue(all)} events at the end of ${shortDay(day)}, whatever their age. ${suspended}`;
 };
 
 const ReasonsCard = async ({ period }: SectionProps) => {
@@ -174,7 +178,14 @@ const ReasonsCard = async ({ period }: SectionProps) => {
 };
 
 /** Rounded down to whole hours, as deadlines are here. */
-const hoursSince = (at: string) => formatValue(Math.max(0, Math.floor((Date.now() - Date.parse(at)) / 3_600_000)));
+export const hoursSince = (at: string, now: number) =>
+  countOf(Math.max(0, Math.floor((now - Date.parse(at)) / 3_600_000)), "hour", "hours");
+
+/** Reports that moderators decided, in the last so many days. */
+export const decidedWords = (decided: number, days: number) =>
+  decided === 0
+    ? `No report that reached moderators was decided in the last ${days} days.`
+    : `How fast moderators decided the ${countOf(decided, "report that reached them and was", "reports that reached them and were")} closed.`;
 
 /** What is waiting right now, whatever the period. */
 const openWords = ({ limitHours, open, overdue }: SafetyNumbers["intimateImages"]) => {
@@ -199,19 +210,12 @@ const ResponseCard = async ({ period }: SectionProps) => {
     },
     {
       name: "Oldest Open Report",
-      value: open.oldestPlatformSince === null ? "None open" : `${hoursSince(open.oldestPlatformSince)} hours`,
+      value: open.oldestPlatformSince === null ? "None open" : hoursSince(open.oldestPlatformSince, serverNow()),
     },
   ];
 
   return (
-    <ChartCard
-      title={cards.response.title}
-      description={
-        platform.decided === 0
-          ? `No report that reached moderators was decided in the last ${period.days} days.`
-          : `How fast moderators decided the ${formatValue(platform.decided)} reports that reached them and were closed.`
-      }
-    >
+    <ChartCard title={cards.response.title} description={decidedWords(platform.decided, period.days)}>
       <dl className="flex flex-col gap-5">
         {facts.map(({ name, value, now }) => (
           <div key={name} className="flex flex-col gap-1">

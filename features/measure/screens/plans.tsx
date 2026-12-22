@@ -144,7 +144,7 @@ const FullnessCard = async ({ period }: SectionProps) => {
       <ChartCard
         title={cards.fullness.title}
         description={`How much of its space each gallery had used when it closed. ${countOf(galleries, "gallery", "galleries")} closed ${inPeriod(plans.range)}.`}
-        howToRead={`Each gallery is measured against its own limit, extra storage included. ${formatValue(nearlyFull)} of ${formatValue(galleries)} used ${NEARLY_FULL}% or more.${withoutLimit > 0 ? ` ${formatValue(withoutLimit)} without a limit aren’t in it.` : ""}`}
+        howToRead={`Each gallery is measured against its own limit, extra storage included. ${formatValue(nearlyFull)} of ${formatValue(galleries)} used ${NEARLY_FULL}% or more.${withoutLimit > 0 ? ` ${countOf(withoutLimit, "gallery without a limit isn’t", "galleries without a limit aren’t")} in it.` : ""}`}
       >
         <BarList
           bars={byShareOfLimit.map((one) => ({
@@ -161,6 +161,9 @@ const FullnessCard = async ({ period }: SectionProps) => {
     );
   });
 };
+
+export const pickedWords = (events: number, days: number) =>
+  `What hosts picked for the ${countOf(events, "event", "events")} created in the last ${days} days that still ${events === 1 ? "exists" : "exist"}.`;
 
 const favoriteWords = (days: number | null) =>
   days === null
@@ -182,9 +185,7 @@ const LengthsCard = async ({ period }: SectionProps) => {
     <ChartCard
       title={cards.lengths.title}
       description={
-        all === 0
-          ? cards.lengths.question
-          : `What hosts picked for the ${countOf(all, "event", "events")} created in the last ${period.days} days that still exist. ${favoriteWords(favorite.days)}`
+        all === 0 ? cards.lengths.question : `${pickedWords(all, period.days)} ${favoriteWords(favorite.days)}`
       }
     >
       {all === 0 ? (

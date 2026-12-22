@@ -165,8 +165,8 @@ export const highestWeek = (points: Point[]) => {
   if (most === 0) return "";
   const weeks = drawn.filter(({ reports }) => reports === most);
   return weeks.length === 1
-    ? `The most were ${formatValue(most)}, in the week of ${weeks[0]!.label}.`
-    : `The most in one week were ${formatValue(most)}.`;
+    ? `The most ${most === 1 ? "was" : "were"} ${formatValue(most)}, in the week of ${weeks[0]!.label}.`
+    : `The most in one week ${most === 1 ? "was" : "were"} ${formatValue(most)}.`;
 };
 
 /** What to do about reports that stayed open. */
@@ -201,7 +201,7 @@ const WeeksCard = async () => {
   return (
     <ColumnCard
       {...cards.weeks}
-      answer={`${formatValue(filed)} in the last ${WEEKS} weeks, by how they ended. ${highestWeek(points)}`}
+      answer={`${formatValue(filed)} in the last ${WEEKS} weeks, by how ${filed === 1 ? "it" : "they"} ended. ${highestWeek(points)}`}
       step="Week"
       points={points}
       series={weekSeries}
