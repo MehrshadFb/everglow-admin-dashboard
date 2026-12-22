@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { PageLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { Cell, RowHeader, Table, TableRow } from "@/components/ui/table";
@@ -17,7 +18,7 @@ import {
 import { ReportedEvent } from "@/features/reports/reported-event";
 import { ReportsAboutYou } from "@/features/reports/reports-about-you";
 import { columnsOf, MIN_WIDTH } from "@/features/reports/report-table-skeleton";
-import { type ReportView, type Tab, viewHref } from "@/features/reports/report-view";
+import { isFiltered, type ReportView, type Tab, viewHref, withoutFilters } from "@/features/reports/report-view";
 import type { ReportListItem, ReportPage } from "@/lib/api/reports";
 import { serverNow } from "@/lib/time";
 
@@ -61,19 +62,30 @@ const ReportRow = ({ report, staffId, now }: { report: ReportListItem; staffId: 
   </TableRow>
 );
 
-const empty: Record<Tab, { title: string; description: string }> = {
+const nothingYet: Record<Tab, { title: string; description: string }> = {
   platform: { title: "Nothing to Decide", description: "No open report is waiting for a moderator." },
   organizers: { title: "Nothing With Organizers", description: "No event’s organizers have an open report." },
-  closed: { title: "No Reports", description: "No closed report has this outcome in this queue." },
+  closed: { title: "No Closed Reports", description: "Nobody has closed a report yet, or none is left." },
 };
 
-/** Reports leave the queue when they are closed, so a page that had some can be empty later. */
-const nothingLeft = { title: "Nothing Left on This Page", description: "The pages before it may still have reports." };
-
-const emptyOf = ({ tab, eventId, page }: ReportView) => {
-  if (page.number > 1) return nothingLeft;
-  // The note above the table has the way back to all events.
-  return eventId ? { title: "No Reports Here", description: "This event has none in this list." } : empty[tab];
+const Empty = ({ view }: { view: ReportView }) => {
+  // Reports leave the queue when they are closed, so a page that had some can be empty later.
+  if (view.page.number > 1) {
+    return <EmptyState title="Nothing Left on This Page" description="The pages before it may still have reports." />;
+  }
+  if (!isFiltered(view)) return <EmptyState {...nothingYet[view.tab]} />;
+  return (
+    <EmptyState
+      title="No Matching Reports"
+      description={
+        view.search
+          ? "Search for a part of the event’s title, or a whole report ID. Look in the other tabs too."
+          : "No report in this tab matches. Look in the other tabs too."
+      }
+    >
+      <PageLink href={viewHref(withoutFilters(view))}>Clear Filters</PageLink>
+    </EmptyState>
+  );
 };
 
 type ReportTableProps = { reports: Promise<ReportPage>; view: ReportView; staffId: string };
@@ -92,7 +104,7 @@ export const ReportTable = async ({ reports, view, staffId }: ReportTableProps) 
           ))}
         </Table>
       ) : (
-        aboutCaller.length === 0 && <EmptyState {...emptyOf(view)} />
+        aboutCaller.length === 0 && <Empty view={view} />
       )}
       <Pagination
         label="Report Pages"

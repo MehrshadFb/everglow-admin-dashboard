@@ -74,7 +74,6 @@ export const IssuesFrame = ({ view, menus, children }: IssuesFrameProps) => {
           label="Search issues"
           placeholder="Issue key, title or text"
           defaultValue={view.search ?? undefined}
-          isFilter
           keep={keep}
         />
         {menus}

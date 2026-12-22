@@ -1,28 +1,82 @@
 import { describe, expect, it } from "vitest";
-import { readView, viewFilters, viewHref } from "@/features/reports/report-view";
+import {
+  isFiltered,
+  keptBySearch,
+  type ReportView,
+  readView,
+  viewFilters,
+  viewHref,
+  withoutFilters,
+} from "@/features/reports/report-view";
+import { firstPage } from "@/lib/list-page";
 
 const EVENT = "e0000000-0000-4000-8000-000000000001";
 const read = (address: string) =>
   readView(Object.fromEntries(new URL(address, "https://example.com").searchParams.entries()));
 
+const open = { queue: ["PLATFORM"], status: ["OPEN"], sort: "TIME_LEFT" };
+const closed = {
+  queue: ["PLATFORM", "ORGANIZERS"],
+  status: ["ACTIONED", "DISMISSED", "TARGET_GONE"],
+  sort: "RECENTLY_CLOSED",
+};
+
 describe("the address of a view", () => {
   it.each([
-    ["/reports", { queue: ["PLATFORM"], status: ["OPEN"] }],
-    ["/reports?tab=organizers", { queue: ["ORGANIZERS"], status: ["OPEN"] }],
-    ["/reports?tab=closed&outcome=no-verdict&queue=organizers", { queue: ["ORGANIZERS"], status: ["TARGET_GONE"] }],
+    ["/reports", open],
+    ["/reports?sort=oldest", { ...open, sort: "OLDEST" }],
+    ["/reports?tab=organizers", { ...open, queue: ["ORGANIZERS"] }],
+    ["/reports?tab=closed", closed],
     [
-      `/reports?event=${EVENT}&page=2&after=abc%3D`,
-      { queue: ["PLATFORM"], status: ["OPEN"], eventId: EVENT, cursor: "abc=" },
+      "/reports?tab=closed&outcome=no-verdict&queue=organizers",
+      { ...closed, queue: ["ORGANIZERS"], status: ["TARGET_GONE"] },
+    ],
+    [
+      `/reports?q=lake+weekend&reason=non-consensual-intimate-image&event=${EVENT}&page=2&after=abc%3D`,
+      {
+        ...open,
+        search: "lake weekend",
+        reason: ["NON_CONSENSUAL_INTIMATE_IMAGE"],
+        eventId: EVENT,
+        cursor: "abc=",
+      },
     ],
   ])("%s asks the API for that, and leads back to itself", (address, filters) => {
-    expect(viewFilters(read(address))).toEqual({ eventId: undefined, cursor: undefined, ...filters });
+    expect(viewFilters(read(address))).toEqual(filters);
     expect(viewHref(read(address))).toBe(address);
   });
 
   it("ignores what it doesn't know", () => {
-    expect(read(`/reports?tab=all&outcome=x&queue=y&event=${"9".repeat(36)}&after=${"c".repeat(256)}`)).toEqual(
-      read("/reports"),
-    );
+    const unknown = `tab=all&reason=x&outcome=x&queue=y&sort=z&event=${"9".repeat(36)}&after=${"c".repeat(256)}`;
+    expect(read(`/reports?${unknown}`)).toEqual(read("/reports"));
     expect(readView({ tab: ["closed", "organizers"] })).toEqual(read("/reports"));
+  });
+
+  it("ignores what belongs to another tab, which the API would refuse", () => {
+    expect(read("/reports?outcome=upheld&queue=organizers")).toEqual(read("/reports"));
+    expect(read("/reports?tab=closed&sort=oldest")).toEqual(read("/reports?tab=closed"));
+  });
+
+  it("doesn't ask for what no report can match", () => {
+    expect(viewFilters(read(`/reports?q=${"x".repeat(256)}`))).toBeNull();
+  });
+});
+
+describe("changing a view", () => {
+  const view: ReportView = read("/reports?tab=closed&q=lake&reason=spam&outcome=upheld&page=2&after=abc");
+
+  it("takes the search and the reason to another tab, and leaves the rest behind", () => {
+    expect(viewHref({ ...view, tab: "platform", page: firstPage })).toBe("/reports?q=lake&reason=spam");
+  });
+
+  it("starts a new search at the first page, with the other filters", () => {
+    expect(keptBySearch(view)).toEqual({ tab: "closed", reason: "spam", outcome: "upheld" });
+  });
+
+  it("clears the filters and stays in the tab and its order", () => {
+    expect(viewHref(withoutFilters(view))).toBe("/reports?tab=closed");
+    expect(viewHref(withoutFilters(read("/reports?q=lake&sort=oldest")))).toBe("/reports?sort=oldest");
+    expect(isFiltered(view)).toBe(true);
+    expect(isFiltered(read("/reports?sort=oldest"))).toBe(false);
   });
 });
