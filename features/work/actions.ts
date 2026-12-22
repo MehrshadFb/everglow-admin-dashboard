@@ -81,11 +81,9 @@ export const sendComment = async (key: string, body: string): Promise<Answer<nul
 /** A comment, and the version of it the person was looking at. */
 type CommentAt = { id: string; version: number };
 
-export const changeComment = async (at: CommentAt, body: string): Promise<Answer<null>> =>
-  run(async (actor) => {
-    await editComment(actor, at.id, { version: at.version, body });
-    return null;
-  });
+/** Answers with the comment's new version. */
+export const changeComment = async (at: CommentAt, body: string): Promise<Answer<number>> =>
+  run(async (actor) => (await editComment(actor, at.id, { version: at.version, body })).version);
 
 export const removeComment = async (at: CommentAt): Promise<Answer<null>> =>
   run(async (actor) => {

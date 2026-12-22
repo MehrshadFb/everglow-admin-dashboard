@@ -30,7 +30,7 @@ type CommentFormProps = {
 export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: CommentFormProps) => {
   const router = useRouter();
   const isReady = useIsReady();
-  const [draft, setDraft] = useDraft(newCommentDraft(memberId, issueKey), "");
+  const [draft, setDraft, readDraft] = useDraft(newCommentDraft(memberId, issueKey), "");
   const { isBusy, refusal, send } = useAnswer();
   const form = useFocusOnRefusal(refusal);
   const sayDone = useSayDone();
@@ -41,6 +41,7 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
     if (!body.trim()) return form.current?.querySelector("textarea")?.focus();
     const answer = await send(() => sendComment(issueKey, body));
     if (!answer || answer.refusal) return;
+    if ((readDraft() ?? "") !== body) return sayDone("Comment added, without what you typed since", { isTyping: true });
     setDraft(null);
     sayDone("Comment added");
     if (!isFirstPage) router.push(commentsHref(issueKey));
