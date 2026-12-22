@@ -2,11 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Note } from "@/components/ui/note";
+import { LoadBoundary } from "@/components/ui/load-boundary";
 import { Cell, type Column, RowHeader, Table, TableRow, TableSkeleton } from "@/components/ui/table";
 import { TimeAgo } from "@/components/ui/time";
 import { describeTarget, reasonLabels } from "@/features/reports/describe-report";
-import { ApiError } from "@/lib/api/api-error";
 import { listReports, type Report, type ReportListItem } from "@/lib/api/reports";
 import { serverNow } from "@/lib/time";
 
@@ -27,24 +26,17 @@ const about = (other: ReportListItem, report: Report) => {
 
 /** The API finds reports by event, not by person, so this is where a pattern can show. */
 const findOthers = async (report: Report, eventId: string) => {
-  try {
-    const pages = await Promise.all(
-      (["PLATFORM", "ORGANIZERS"] as const).map((queue) => listReports({ queue, status: "OPEN", eventId })),
-    );
-    return {
-      reports: pages.flatMap((page) => page.items).filter(({ id }) => id !== report.id),
-      isMore: pages.some((page) => page.nextCursor),
-    };
-  } catch (error) {
-    // The report itself is on the page and can be decided without this.
-    if (error instanceof ApiError) return null;
-    throw error;
-  }
+  const pages = await Promise.all(
+    (["PLATFORM", "ORGANIZERS"] as const).map((queue) => listReports({ queue, status: "OPEN", eventId })),
+  );
+  return {
+    reports: pages.flatMap((page) => page.items).filter(({ id }) => id !== report.id),
+    isMore: pages.some((page) => page.nextCursor),
+  };
 };
 
 const OthersTable = async ({ report, eventId }: { report: Report; eventId: string }) => {
   const others = await findOthers(report, eventId);
-  if (!others) return <Note tone="amber">They didn’t load. Reload the page to try again.</Note>;
   if (others.reports.length === 0) return <p className="text-gray-900">There are none.</p>;
 
   const now = serverNow();
@@ -79,10 +71,15 @@ export const OtherReports = ({ report, eventId }: { report: Report; eventId: str
     description={report.status === "OPEN" ? "Look for a pattern before you decide." : undefined}
     action={<PageLink href={`/reports?event=${eventId}`}>View Event’s Reports</PageLink>}
   >
-    <Suspense
-      fallback={<TableSkeleton label="Other Reports" columns={columns} minWidth={MIN_WIDTH} rows={2} rowHeight="h-5" />}
-    >
-      <OthersTable report={report} eventId={eventId} />
-    </Suspense>
+    {/* The report itself is on the page and can be decided without these. */}
+    <LoadBoundary what="The other reports">
+      <Suspense
+        fallback={
+          <TableSkeleton label="Other Reports" columns={columns} minWidth={MIN_WIDTH} rows={2} rowHeight="h-5" />
+        }
+      >
+        <OthersTable report={report} eventId={eventId} />
+      </Suspense>
+    </LoadBoundary>
   </Card>
 );
