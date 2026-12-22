@@ -27,7 +27,7 @@ export const ChoiceCards = <Value extends string>({
     {choices.map((choice) => (
       <label
         key={choice.value}
-        className="flex cursor-pointer items-start gap-3 rounded-control border border-gray-200 p-3 text-sm has-checked:border-gray-1000 has-checked:bg-background-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-700"
+        className="flex cursor-pointer items-start gap-3 rounded-control border border-gray-400 p-3 text-sm has-checked:border-gray-1000 has-checked:bg-background-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
       >
         <input
           type="radio"

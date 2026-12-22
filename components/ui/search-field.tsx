@@ -42,7 +42,7 @@ export const SearchField = ({
         <input key={key} type="hidden" name={key} value={value} />
       ))}
       <label
-        className={`flex ${isFilter ? "h-9" : "h-8"} items-center gap-2 rounded-control border border-gray-200 px-2.5 text-gray-900 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700`}
+        className={`flex ${isFilter ? "h-9" : "h-8"} items-center gap-2 rounded-control border border-gray-700 px-2.5 text-gray-900 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus`}
       >
         <Icon name="search" />
         <span className="sr-only">{label}</span>
