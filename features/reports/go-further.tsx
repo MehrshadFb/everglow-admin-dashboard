@@ -35,6 +35,7 @@ export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
           <SuspendButton
             target={{ userId }}
             label={username ? `Suspend @${username}` : "Suspend Account"}
+            about={username ? `@${username}` : "The account this report leads to"}
             warning={warningFor(report)}
             consequences={[
               `${username ? `@${username}` : "This account"} can’t do anything on Everglow any more but read and delete their own account. The events they organize alone are suspended too.`,
@@ -48,6 +49,7 @@ export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
           <SuspendButton
             target={{ eventId }}
             label="Suspend Event"
+            about={`“${report.eventTitle}”`}
             consequences={suspendEvent(report).consequences}
             done="The event is suspended."
           />

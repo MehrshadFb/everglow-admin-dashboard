@@ -12,6 +12,8 @@ import { UNCERTAIN } from "@/features/reports/refusals";
 
 type HoldActionsProps = {
   reportId: string;
+  /** Which report, for the dialogs. */
+  about: string;
   /** Null when it isn't held. */
   heldUntil: string | null;
   canRelease: boolean;
@@ -20,6 +22,8 @@ type HoldActionsProps = {
   isChildSafety: boolean;
   /** Releasing deletes our copy of a removed intimate image at once. */
   isCopyDeleted: boolean;
+  /** What to type before that. */
+  finalWord: string;
   days: { first: string; usual: string; last: string };
   reason: HoldReason;
   reference: string | null;
@@ -42,13 +46,15 @@ const text = (fields: FormData, name: string) => {
 const localMinute = (at: Date) =>
   new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, "yyyy-mm-ddThh:mm".length);
 
-const HoldDialog = ({ heldUntil, days, reason, reportId, onClose, finish }: HoldDialogProps) => {
+const HoldDialog = ({ about, heldUntil, days, reason, reportId, onClose, finish }: HoldDialogProps) => {
   const current = heldUntil?.slice(0, 10);
   const day = current && current >= days.first && current <= days.last ? current : days.usual;
 
   return (
     <ConfirmDialog
       title={heldUntil ? "Change Hold" : "Set Hold"}
+      about={about}
+      finalWord={null}
       action={heldUntil ? "Change Hold" : "Set Hold"}
       onClose={onClose}
       onConfirm={(fields) =>
@@ -87,10 +93,12 @@ const HoldDialog = ({ heldUntil, days, reason, reportId, onClose, finish }: Hold
 };
 
 const ReleaseDialog = (props: HoldDialogProps) => {
-  const { reportId, keptUntil, isChildSafety, isCopyDeleted, onClose, finish } = props;
+  const { reportId, about, keptUntil, isChildSafety, isCopyDeleted, finalWord, onClose, finish } = props;
   return (
     <ConfirmDialog
       title="Release Hold"
+      about={about}
+      finalWord={isCopyDeleted ? finalWord : null}
       action="Release Hold"
       variant="error"
       onClose={onClose}
@@ -117,18 +125,20 @@ const ReleaseDialog = (props: HoldDialogProps) => {
           The report and its evidence are then deleted a year after the report closes, or tonight if that has passed.
         </p>
       )}
-      {isCopyDeleted && <p>Our own copy of the image is deleted at once. This can’t be undone.</p>}
+      {isCopyDeleted && <p>Our own copy of the image is deleted at once.</p>}
     </ConfirmDialog>
   );
 };
 
-const AuthorityDialog = ({ reportId, reference, onClose, finish }: HoldDialogProps) => {
+const AuthorityDialog = ({ reportId, about, reference, onClose, finish }: HoldDialogProps) => {
   // Opened by a click, so this is the browser's own clock and time zone.
   const [now] = useState(() => localMinute(new Date()));
 
   return (
     <ConfirmDialog
       title="Record Authority Report"
+      about={about}
+      finalWord={null}
       action="Record Report"
       onClose={onClose}
       onConfirm={(fields) =>

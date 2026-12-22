@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { DetailsList } from "@/components/ui/details-list";
 import { DateTime } from "@/components/ui/time";
 import { HoldActions } from "@/features/reports/hold-actions";
+import { describeCase } from "@/features/reports/describe-report";
 import {
   canRelease,
   type HoldReason,
@@ -11,6 +12,7 @@ import {
   keptAfterRelease,
 } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
+import { confirmWord } from "@/lib/confirm-word";
 
 /** Where to start when it isn't held yet: a hold is most often asked for by the police. */
 const usualReason = ({ holdReason, reason }: Report): HoldReason => {
@@ -42,6 +44,8 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
       {details.length > 0 && <DetailsList details={details} />}
       <HoldActions
         reportId={report.id}
+        about={`Report on: ${describeCase(report)}`}
+        finalWord={confirmWord(report.eventTitle, "Release Hold")}
         heldUntil={heldUntil}
         canRelease={canRelease(report, now)}
         keptUntil={keptUntil}
