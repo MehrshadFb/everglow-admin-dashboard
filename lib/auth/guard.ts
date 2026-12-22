@@ -1,7 +1,15 @@
 import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth0 } from "@/lib/auth/auth0";
-import { CALLBACK_PATH, LOGIN_PATH, LOGOUT_PATH, safeReturnTo, SIGN_IN_PATH, signInUrl } from "@/lib/auth/paths";
+import {
+  CALLBACK_PATH,
+  LOGIN_PATH,
+  LOGOUT_PATH,
+  MCP_PATH,
+  safeReturnTo,
+  SIGN_IN_PATH,
+  signInUrl,
+} from "@/lib/auth/paths";
 import { getEnv } from "@/lib/env";
 
 const redirectTo = (path: string) => NextResponse.redirect(new URL(path, getEnv().APP_BASE_URL));
@@ -52,6 +60,8 @@ export const guard = async (request: NextRequest): Promise<NextResponse> => {
   if (pathname === CALLBACK_PATH) return getAuth0().middleware(request);
   if (isUnusedLibraryPath(pathname)) return new NextResponse(null, { status: 404 });
   if (pathname === SIGN_IN_PATH) return NextResponse.next();
+  // This one address exactly, and it never looks at the session: features/mcp/answer-agent.ts decides who gets in.
+  if (pathname === MCP_PATH) return NextResponse.next();
 
   const session = await getAuth0().getSession(request);
   const isSignedIn = session !== null && session.tokenSet.expiresAt > Date.now() / 1000;

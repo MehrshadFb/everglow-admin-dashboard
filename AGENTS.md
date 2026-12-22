@@ -48,7 +48,7 @@ The rules for this repo, for people and for coding agents. This is the only plac
 ## Data
 
 - **App data comes from the Everglow API**, under `/admin`. This repo never connects to the app's database.
-- **The issue tracker is the one thing kept here,** in its own Postgres. It never holds anything about the app's users. Read [docs/work-model.md](docs/work-model.md) before changing it.
+- **The issue tracker is the one thing kept here,** in its own Postgres. It never holds anything about the app's users. Read [docs/work-model.md](docs/work-model.md) before changing it, and [docs/mcp.md](docs/mcp.md) before changing what AI agents can do.
 - **The API decides who may do what.** Hiding a button is for clarity, never for safety.
 - **The API is called from the server.** Its access token never reaches the browser.
 - **The API client** goes in `lib/api/generated/`, is generated from the API's OpenAPI spec with only the routes the dashboard uses, and is never edited by hand. The pull request that updates it names the spec's commit.
