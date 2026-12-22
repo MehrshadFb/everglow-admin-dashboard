@@ -4,7 +4,7 @@ AI tools such as Claude Code and Cursor read and change issues through `/mcp`, w
 
 ## Connecting one
 
-A person makes a key on the Agents page and keeps it in an environment variable, so it never ends up in a file that gets committed.
+A person makes a key under Agents, "Connect Agent", which shows these steps with the right address. The key goes into an environment variable, so it never ends up in a file that gets committed. It is shown once.
 
 ```bash
 # Claude Code. The single quotes matter: Claude Code fills in the key, not your shell.
@@ -60,6 +60,8 @@ A new tool goes through `toolAdder()` and gets a line in `agent-tools.ts`. Its t
 ## The Agents page
 
 Staff see and can revoke everyone's agents, because revoking is the only way to stop one at once. Someone with Work Only access sees their own. A revoked or expired one stays under "Ended", with who revoked it. "Paused" means that its person hasn't opened the dashboard for 72 hours, so the Everglow API hasn't confirmed them.
+
+**When someone leaves the team,** revoke their agents here on the same day. If nobody does, they stop 72 hours after that person last opened the dashboard.
 
 ## The log
 
