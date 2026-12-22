@@ -218,7 +218,17 @@ describe("a page of texts", () => {
   it("draws every one of twenty long comments someone could have written", () => {
     const text = "## Step\n\nSee `code` and **bold** in [the docs](https://example.com).\n\n- [x] one\n- [ ] two\n\n";
     expect(chooseDrawn(Array.from({ length: 20 }, () => text.repeat(20)))).not.toContain(false);
+    const addresses = "See https://example.com/a_b and tell me\n".repeat(100);
+    expect(chooseDrawn(Array.from({ length: 20 }, () => addresses))).not.toContain(false);
   });
+
+  it.each([" https://a.b/?", " HTTP://a", " (http://a", "[](http://a"])(
+    "draws only a few comments of nothing but %s, which would make a page of many megabytes",
+    (address) => {
+      const text = address.repeat(20_000 / address.length);
+      expect(chooseDrawn(Array.from({ length: 20 }, () => text)).filter(Boolean).length).toBeLessThan(6);
+    },
+  );
 });
 
 describe("mentions", () => {
