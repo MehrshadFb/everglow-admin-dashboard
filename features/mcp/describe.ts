@@ -16,13 +16,14 @@ const SUB_ISSUES_SHOWN = 50;
 const nameOf = (thing: { name: string } | null) => thing?.name ?? null;
 const handleOf = (member: { handle: string } | null) => member?.handle ?? null;
 
-const describeLink = ({ key, status, title }: { key: string; status: string; title: string }) => ({
+export const describeLink = ({ key, status, title }: { key: string; status: string; title: string }) => ({
   key,
   status,
   untrustedText: { title },
 });
 
-const describeFields = (issue: Omit<IssueSummary, "subIssueProgress">) => ({
+/** What an issue is set to, without its text. */
+export const describeFields = (issue: Omit<IssueSummary, "subIssueProgress">) => ({
   key: issue.key,
   status: issue.status,
   priority: issue.priority,
@@ -41,6 +42,8 @@ export const describeSummary = (issue: IssueSummary) => ({
   untrustedText: { title: issue.title },
 });
 
+export const urlOf = (key: string) => new URL(issueHref(key), getEnv().APP_BASE_URL).toString();
+
 /** Never ends in the middle of a character, such as an emoji, that takes two places. */
 const cut = (text: string, from: number) => {
   const part = text.slice(from, from + DESCRIPTION_PART);
@@ -55,7 +58,7 @@ export const describeIssue = (issue: IssueDetails, descriptionFrom = 0) => {
   return {
     ...describeFields(issue),
     version: issue.version,
-    url: new URL(issueHref(issue.key), getEnv().APP_BASE_URL).toString(),
+    url: urlOf(issue.key),
     branch: branchNameOf(issue),
     createdAt: issue.createdAt,
     createdBy: handleOf(issue.createdBy),

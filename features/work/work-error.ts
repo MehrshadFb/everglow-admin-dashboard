@@ -16,6 +16,7 @@ const MESSAGES = {
   READ_ONLY: "This agent may read issues but not change them.",
   TOO_MANY_CHANGES: "This agent has made as many changes as it may in an hour.",
   NOT_CONFIGURED: "The issue tracker isn't set up here.",
+  SIMILAR_ISSUES: "Open issues with a similar title exist. Look at them before making another.",
   WOULD_LOOP: "These issues would wait for each other, so none of them could ever be finished.",
   UNAVAILABLE: "The issue tracker can't be reached right now. Try again in a moment.",
 };
@@ -27,6 +28,8 @@ type WorkErrorOptions = ErrorOptions & {
   fields?: string[];
   /** With ALREADY_DONE: what the first call made. */
   made?: { issueKey: string; commentId: string | null };
+  /** With SIMILAR_ISSUES: their keys. */
+  similar?: string[];
   /** With TOO_MANY_CHANGES: when the next change can be made. */
   retryAt?: Date;
 };
@@ -36,14 +39,16 @@ export class WorkError extends Error {
   readonly code: WorkErrorCode;
   readonly fields: string[];
   readonly made: WorkErrorOptions["made"];
+  readonly similar: string[];
   readonly retryAt: WorkErrorOptions["retryAt"];
 
-  constructor(code: WorkErrorCode, { fields = [], made, retryAt, ...options }: WorkErrorOptions = {}) {
+  constructor(code: WorkErrorCode, { fields = [], made, similar = [], retryAt, ...options }: WorkErrorOptions = {}) {
     super(fields.length ? `${MESSAGES[code]} (${fields.join(", ")})` : MESSAGES[code], options);
     this.name = "WorkError";
     this.code = code;
     this.fields = fields;
     this.made = made;
+    this.similar = similar;
     this.retryAt = retryAt;
   }
 }

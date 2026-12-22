@@ -4,6 +4,7 @@ import { addReadTools } from "@/features/mcp/read-tools";
 import { isForUs, isTooFast, readKey, readMessage, refuseKey, refuseRequest } from "@/features/mcp/request-checks";
 import { type Agent, toolAdder } from "@/features/mcp/tool";
 import { takeTurn } from "@/features/mcp/turns";
+import { addWriteTools } from "@/features/mcp/write-tools";
 import { findAgent } from "@/features/work/agent-connections";
 import { hashAgentKey, isAgentKey } from "@/features/work/agent-key";
 import { WorkError } from "@/features/work/work-error";
@@ -22,7 +23,9 @@ const makeServer = (agent: Agent) => {
     { name: "everglow-work", title: "Everglow Issues", version: "1.0.0" },
     { instructions: INSTRUCTIONS, capabilities: { tools: { listChanged: false } } },
   );
-  addReadTools(toolAdder(server, agent));
+  const addTool = toolAdder(server, agent);
+  addReadTools(addTool);
+  addWriteTools(addTool);
   return server;
 };
 
