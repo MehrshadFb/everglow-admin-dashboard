@@ -11,6 +11,7 @@ import { AccountName, nameOf, PersonLine } from "@/features/audit-log/audit-pers
 import { columns, MIN_WIDTH } from "@/features/audit-log/audit-table-skeleton";
 import { type AuditView, isFiltered, viewHref } from "@/features/audit-log/audit-view";
 import { EntryDetails } from "@/features/audit-log/entry-details";
+import { EventLink } from "@/features/events/event-link";
 import { reasonLabels } from "@/features/reports/describe-report";
 import type { AuditEntry, AuditPage } from "@/lib/api/audit-log";
 import { firstPage } from "@/lib/list-page";
@@ -64,8 +65,9 @@ const ReportAbout = ({ report, event }: { report: NonNullable<AuditEntry["report
 );
 
 /** The one thing it was done to: a report, or else an event, or else an account. */
-const About = ({ report, event, account }: AuditEntry) => {
+const About = ({ action, report, event, account }: AuditEntry) => {
   if (report) return <ReportAbout report={report} event={event} />;
+  if (event?.title && action !== "EVENT_DELETED") return <EventLink id={event.id} title={event.title} />;
   if (event) return <span className="wrap-anywhere">{event.title ?? "Deleted event"}</span>;
   // The ID is in the next column.
   return (
