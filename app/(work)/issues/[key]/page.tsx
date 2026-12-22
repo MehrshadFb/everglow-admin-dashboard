@@ -10,6 +10,8 @@ import { TimeAgo } from "@/components/ui/time";
 import { BranchCard } from "@/features/work/branch-card";
 import { commentsHref, issueHref } from "@/features/work/describe-issue";
 import { listChoices } from "@/features/work/choices";
+import { CommentForm } from "@/features/work/comment-form";
+import { CommentsCard } from "@/features/work/comments-card";
 import { CloseButton } from "@/features/work/close-button";
 import { toEditable } from "@/features/work/editable-issue";
 import { findIssue } from "@/features/work/find-issue";
@@ -77,15 +79,19 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
             </IssueTextCard>
             <SubIssues issue={issue} />
             <PageStatus page={page} />
-            <div id="comments" className="scroll-mt-6">
-              <Card title="Comments">
-                <LoadBoundary key={commentsHref(issue.key, page)} what="The comments">
-                  <Suspense fallback={<CommentsSkeleton />}>
-                    <IssueComments actor={work.actor} issueKey={issue.key} page={page} />
-                  </Suspense>
-                </LoadBoundary>
-              </Card>
-            </div>
+            <CommentsCard>
+              <LoadBoundary key={commentsHref(issue.key, page)} what="The comments">
+                <Suspense fallback={<CommentsSkeleton />}>
+                  <IssueComments actor={work.actor} issueKey={issue.key} page={page} people={choices.members} />
+                </Suspense>
+              </LoadBoundary>
+              <CommentForm
+                issueKey={issue.key}
+                people={choices.members}
+                memberId={work.actor.id}
+                isFirstPage={page.number === 1}
+              />
+            </CommentsCard>
           </>
         }
         side={

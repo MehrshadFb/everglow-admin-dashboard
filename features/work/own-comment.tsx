@@ -1,0 +1,161 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { MarkdownEditor } from "@/components/editor/markdown-editor";
+import type { Suggestion } from "@/components/editor/suggest";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Note } from "@/components/ui/note";
+import { changeComment, removeComment } from "@/features/work/actions";
+import { MAX_COMMENT, newCommentDraft } from "@/features/work/comment-form";
+import { useSayDone } from "@/features/work/comments-card";
+import { EditButtons } from "@/features/work/edit-buttons";
+import { helpFor, UNCERTAIN } from "@/features/work/refusals";
+import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
+import { useDraft } from "@/lib/use-draft";
+
+type OwnCommentProps = {
+  comment: { id: string; version: number; body: string };
+  issueKey: string;
+  people: Suggestion[];
+  /** Whose draft it is. */
+  memberId: string;
+  /** Who wrote it and when. */
+  header: ReactNode;
+  /** The comment as it is shown. */
+  children: ReactNode;
+};
+
+/** A comment this person may change: one they wrote, or one an agent wrote for them. */
+export const OwnComment = ({ comment, issueKey, people, memberId, header, children }: OwnCommentProps) => {
+  const router = useRouter();
+  const theirsId = useId();
+  const [draft, setDraft] = useDraft(`${memberId}:edit-comment:${comment.id}`, { version: 1, body: "" });
+  const [newComment, setNewComment] = useDraft(newCommentDraft(memberId, issueKey), "");
+  const [isOpen, setIsOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const { isBusy, refusal, send, forget } = useAnswer();
+  const form = useFocusOnRefusal(refusal);
+  const sayDone = useSayDone();
+  const button = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  const body = draft?.body ?? comment.body;
+  const hasDraft = draft !== null && draft.body !== comment.body;
+  const editLabel = hasDraft ? "Continue Editing" : "Edit";
+  /** Changed in another tab, or by an agent for this person. Shown before it can be replaced. */
+  const isNewer = refusal !== null && draft !== null && comment.version > draft.version;
+
+  useEffect(() => {
+    if (isOpen) form.current?.querySelector("textarea")?.focus();
+    else if (wasOpen.current) button.current?.focus();
+    wasOpen.current = isOpen;
+  }, [isOpen, form]);
+
+  const close = () => {
+    setDraft(null);
+    forget();
+    setIsOpen(false);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!hasDraft) return close();
+    const version = isNewer ? comment.version : draft.version;
+    const answer = await send(() => changeComment({ id: comment.id, version }, body));
+    if (!answer) return;
+    if (!answer.refusal) {
+      close();
+      sayDone("Comment changed");
+    } else if (answer.refusal.isGone) {
+      // It leaves the page, and what was typed would leave with it.
+      setNewComment(newComment ? `${newComment}\n\n${body}` : body);
+      setDraft(null);
+      sayDone("That comment was deleted meanwhile. Your text is in the new comment below.");
+      router.refresh();
+    } else if (answer.refusal.next === "reload") {
+      setDraft({ version, body });
+      router.refresh();
+    }
+  };
+
+  const remove = async () => {
+    const answer = await removeComment({ id: comment.id, version: comment.version }).catch(() => ({
+      refusal: UNCERTAIN,
+    }));
+    if (answer.refusal) return answer.refusal;
+    setDraft(null);
+    sayDone("Comment deleted");
+    return null;
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {header}
+        {!isOpen && (
+          <div className="flex gap-1">
+            <Button ref={button} variant="tertiary" aria-label={`${editLabel} Comment`} onClick={() => setIsOpen(true)}>
+              {editLabel}
+            </Button>
+            <Button variant="tertiary" aria-label="Delete Comment" onClick={() => setIsDeleting(true)}>
+              Delete
+            </Button>
+          </div>
+        )}
+      </div>
+      {isOpen ? (
+        <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
+          <MarkdownEditor
+            label="Your Comment"
+            isLabelHidden
+            rows={3}
+            maxLength={MAX_COMMENT}
+            value={body}
+            onChange={(value) => setDraft({ version: draft?.version ?? comment.version, body: value })}
+            people={people}
+            error={helpFor(refusal, "body")}
+          />
+          {refusal && (
+            <Note tone={isNewer ? "amber" : "red"} role="alert" title="Not Saved">
+              {isNewer
+                ? "This comment was changed after you opened it. Your text is still here. Save again to put it in place of the newer one."
+                : refusal.message}
+            </Note>
+          )}
+          {isNewer && (
+            <div className="flex flex-col gap-1.5 text-sm">
+              <label htmlFor={theirsId} className="font-medium">
+                Newer Comment
+              </label>
+              <textarea
+                id={theirsId}
+                readOnly
+                rows={4}
+                value={comment.body}
+                className="block w-full resize-y rounded-table border border-gray-200 bg-background-subtle p-4"
+              />
+            </div>
+          )}
+          <EditButtons isBusy={isBusy} hasDraft={hasDraft} onCancel={close} />
+        </form>
+      ) : (
+        <div className="sm:pl-8">{children}</div>
+      )}
+      {isDeleting && (
+        <ConfirmDialog
+          title="Delete Comment"
+          action="Delete Comment"
+          variant="error"
+          onConfirm={remove}
+          onClose={() => setIsDeleting(false)}
+        >
+          <p>
+            Its text is deleted for everyone. This can’t be undone. The activity still says that there was a comment.
+          </p>
+        </ConfirmDialog>
+      )}
+    </>
+  );
+};
