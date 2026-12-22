@@ -1,10 +1,11 @@
 import "server-only";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { addReadTools } from "@/features/mcp/read-tools";
-import { isForUs, isTooFast, MAX_BODY_BYTES, readKey, refuseKey, refuseRequest } from "@/features/mcp/request-checks";
+import { isForUs, isTooFast, readKey, readMessage, refuseKey, refuseRequest } from "@/features/mcp/request-checks";
 import { type Agent, toolAdder } from "@/features/mcp/tool";
+import { takeTurn } from "@/features/mcp/turns";
 import { findAgent } from "@/features/work/agent-connections";
-import { isAgentKey } from "@/features/work/agent-key";
+import { hashAgentKey, isAgentKey } from "@/features/work/agent-key";
 import { WorkError } from "@/features/work/work-error";
 
 /** An agent reads this once, when it connects. Claude Code keeps the first 4,096 characters. */
@@ -25,6 +26,29 @@ const makeServer = (agent: Agent) => {
   return server;
 };
 
+/** Looks the key up and lets the agent do the one thing it asks for. */
+const answerMessage = async (request: Request, message: unknown, key: string): Promise<Response> => {
+  let agent: Agent;
+  try {
+    agent = await findAgent(key);
+  } catch (error) {
+    if (!(error instanceof WorkError)) throw error;
+    if (error.code.startsWith("KEY_")) return refuseKey(error.message);
+    console.error(error.message);
+    return refuseRequest(503, error.message, { "Retry-After": "30" });
+  }
+
+  const handler = createMcpHandler(() => makeServer(agent), {
+    // Nothing here is announced later, and a stream that stays open would only cost.
+    maxSubscriptions: 0,
+    // What it would say can hold what was sent.
+    onerror: () => {},
+  });
+  const response = await handler.fetch(request, { parsedBody: message });
+  // An older client gets a stream that opens before the tool is done. Waiting for its end keeps the turn until then.
+  return response.body ? new Response(await response.arrayBuffer(), response) : response;
+};
+
 /**
  * Answers one request of an AI agent. It is the only address that opens without a session, so everything is decided
  * here: cookies count for nothing, and the key is checked again with every request.
@@ -39,23 +63,9 @@ export const answerAgent = async (request: Request): Promise<Response> => {
   if (isTooFast(key)) {
     return refuseRequest(429, "Too many requests. Wait a minute, then go on more slowly.", { "Retry-After": "60" });
   }
+  const sent = await readMessage(request);
+  if (sent instanceof Response) return sent;
 
-  let agent: Agent;
-  try {
-    agent = await findAgent(key);
-  } catch (error) {
-    if (!(error instanceof WorkError)) throw error;
-    if (error.code.startsWith("KEY_")) return refuseKey(error.message);
-    console.error(error.message);
-    return refuseRequest(503, error.message, { "Retry-After": "30" });
-  }
-
-  const handler = createMcpHandler(() => makeServer(agent), {
-    maxRequestBodySize: MAX_BODY_BYTES,
-    // Nothing here is announced later, and a stream that stays open would only cost.
-    maxSubscriptions: 0,
-    // What it would say can hold what was sent.
-    onerror: () => {},
-  });
-  return handler.fetch(request);
+  // The key is looked up when it is this request's turn, so one that waited still notices that it was revoked.
+  return takeTurn(hashAgentKey(key), () => answerMessage(request, sent.message, key));
 };

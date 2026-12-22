@@ -13,13 +13,15 @@ import { listIssues } from "@/features/work/list-issues";
 const COMMENTS_PAGE = 10;
 
 export const issueKey = z.string().describe('The issue\'s key, such as "EV-412"');
+/** No longer than there are values. */
+const listOf = <T extends Record<string, string>>(values: T) => z.array(z.enum(values)).max(Object.keys(values).length);
 const names = z.array(z.string()).max(20);
 const cursor = z.string().optional().describe("nextCursor from the answer before, for the next page");
 
 const searchInput = z.strictObject({
   query: z.string().max(200).optional().describe("Words that must all be in the title or description, or a key"),
-  status: z.array(z.enum(IssueStatus)).optional().describe("Leave out for every status, closed ones included"),
-  priority: z.array(z.enum(IssuePriority)).optional(),
+  status: listOf(IssueStatus).optional().describe("Leave out for every status, closed ones included"),
+  priority: listOf(IssuePriority).optional(),
   type: names.optional(),
   area: names.optional(),
   label: names.optional(),
