@@ -6,6 +6,7 @@ import { isTheirs, listComments } from "@/features/work/comments";
 import { commentsHref } from "@/features/work/describe-issue";
 import { MemberName } from "@/features/work/issue-marks";
 import { Markdown } from "@/features/work/markdown";
+import { chooseDrawn } from "@/features/work/markdown-limits";
 import { OwnComment } from "@/features/work/own-comment";
 import { cursorOf, type ListPage } from "@/lib/list-page";
 
@@ -28,10 +29,12 @@ const CommentHeader = ({ comment }: { comment: Comment }) => (
   </p>
 );
 
-const CommentItem = ({ comment, actor, issueKey, people }: Omit<IssueCommentsProps, "page"> & { comment: Comment }) => {
+type CommentItemProps = Omit<IssueCommentsProps, "page"> & { comment: Comment; isDrawn: boolean };
+
+const CommentItem = ({ comment, isDrawn, actor, issueKey, people }: CommentItemProps) => {
   const { id, version, body, author, actingFor, mentions } = comment;
   const header = <CommentHeader comment={comment} />;
-  const text = <Markdown text={body} mentions={mentions} />;
+  const text = <Markdown text={body} mentions={mentions} isDrawn={isDrawn} />;
 
   return (
     <li className="flex flex-col gap-2 border-b border-gray-400 pb-5 last:border-b-0 last:pb-0">
@@ -59,6 +62,9 @@ const CommentItem = ({ comment, actor, issueKey, people }: Omit<IssueCommentsPro
 export const IssueComments = async ({ page, ...who }: IssueCommentsProps) => {
   const { actor, issueKey } = who;
   const { comments, nextCursor } = await listComments(actor, issueKey, { limit: PER_PAGE, cursor: cursorOf(page) });
+  // The latest come first here, so they are the ones drawn when there is too much.
+  const drawn = chooseDrawn(comments.map(({ body }) => body));
+  const items = comments.map((comment, at) => ({ comment, isDrawn: drawn[at]! })).toReversed();
 
   return (
     <>
@@ -75,8 +81,8 @@ export const IssueComments = async ({ page, ...who }: IssueCommentsProps) => {
       )}
       {comments.length ? (
         <ul className="flex flex-col gap-5">
-          {comments.toReversed().map((comment) => (
-            <CommentItem key={comment.id} comment={comment} {...who} />
+          {items.map(({ comment, isDrawn }) => (
+            <CommentItem key={comment.id} comment={comment} isDrawn={isDrawn} {...who} />
           ))}
         </ul>
       ) : (

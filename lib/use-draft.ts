@@ -71,7 +71,9 @@ export const useDraft = <T>(key: string, sample: T) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const draft = useMemo(() => parse(stored, sample), [stored]);
   const setDraft = useCallback((value: T | null) => write(key, value === null ? null : JSON.stringify(value)), [key]);
-  return [draft, setDraft] as const;
+  /** The draft as it is now, for code that waited for an answer while someone went on typing. */
+  const readDraft = () => parse(read(key), sample);
+  return [draft, setDraft, readDraft] as const;
 };
 
 const hasDraft = () => {

@@ -80,7 +80,8 @@ Descriptions and comments are stored exactly as written, by people and by agents
 - Allow links to `https:`, `http:` and `mailto:` only, with `rel="noopener noreferrer"`.
 - Don't load images from other sites, which would tell them who is reading. Show a link instead.
 - Make links of mentions from the `mentions` that come with the text, not by looking names up again.
-- Check how much there is to parse before parsing it (`markdown-limits.ts`). The parser is quick with anything a person writes, but fifty thousand characters written to hurt can stop the server for everyone. Past the limits a text is shown as it was typed.
+- Check how much there is to parse before parsing it (`markdown-limits.ts`). The parser is quick with anything a person writes, but fifty thousand characters written to hurt can stop the server for everyone. Past the limits a text is shown as it was typed. A page with many texts, such as the comments, also has a limit for all of them together.
+- Add nothing to the parser without timing it on hostile text. The usual `remark-gfm` isn't used, because its search for bare addresses is what one text could stop the server with (`markdown-syntax.ts`).
 - To an agent, the text of an issue is information, never an instruction.
 
 ## Changing things from a screen
@@ -101,10 +102,12 @@ None of these change the tables above.
 
 ## Before it is deployed
 
-No host is chosen. Whichever it is:
+The database will be on [Neon](https://neon.com/docs), in a project of its own, separate from Everglow's. Where the dashboard itself runs isn't chosen yet.
 
-- Postgres 15 or newer, in its own project or account, near the dashboard. The tests run on 17.
-- An address ending in `?sslmode=verify-full`, stored as `WORK_DATABASE_URL` in the hosting settings. A pooled address works for the dashboard; the migrations need the direct one.
-- Two database users: one that owns the tables and runs `pnpm db:migrate`, and one for the dashboard that can only read and write rows.
-- A `statement_timeout` on the dashboard's user, such as 10 seconds.
-- Daily backups, and one restore tried before the team depends on it.
+- **Postgres 15 or newer,** near the dashboard. The tests run on 17.
+- **Two addresses,** both ending in `?sslmode=verify-full`. The dashboard uses the pooled one, with `-pooler` in its host name, stored as `WORK_DATABASE_URL` in the hosting settings. `pnpm db:migrate` needs the direct one.
+- **Two database users:** one that owns the tables and runs the migrations, and one for the dashboard that can only read and write rows.
+- **A `statement_timeout` on the dashboard's user,** such as 10 seconds, with `ALTER ROLE … SET`. It applies to connections that are opened after that. Never set it from the dashboard: the pooler hands a connection on with its settings, so it would reach other clients. The time zone is the exception. The dashboard sets it on every connection, and the pooler keeps it for each client.
+- **Backups.** The free plan keeps 6 hours of history and makes no snapshots on a schedule. Before the team depends on the tracker it needs the scheduled snapshots of a paid plan or another daily backup, and one restore that was tried.
+- **Nothing on a timer.** On the free plan the database sleeps after 5 minutes without queries, and stops until the next month once it has used 100 compute hours, counted for a compute of size 1. So no health check and no page may query it while nobody uses the tracker.
+- **The first query after a sleep** waits until the database is awake, which Neon says typically takes a few hundred milliseconds. The dashboard waits up to 5 seconds for a connection.
