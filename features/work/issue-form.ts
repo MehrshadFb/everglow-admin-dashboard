@@ -43,10 +43,14 @@ export const toForm = (issue: IssueDetails): IssueForm => ({
   assigneeId: issue.assignee?.id ?? "",
   labelIds: issue.labels.map(({ id }) => id),
   parent: issue.parent?.key ?? "",
-  blockedBy: issue.blockedBy.map(({ key }) => key).join(", "),
+  blockedBy: joinKeys(issue.blockedBy.map(({ key }) => key)),
 });
 
-const readKeys = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
+/** One order for the same issues, so that two lists can be compared. */
+export const joinKeys = (keys: string[]) =>
+  keys.toSorted((a, b) => a.localeCompare(b, "en", { numeric: true })).join(", ");
+
+export const readKeys = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
 
 type IssueInput = Required<CreateIssueInput>;
 
