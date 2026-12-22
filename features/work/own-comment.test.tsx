@@ -77,10 +77,33 @@ describe("CommentForm", () => {
     show({ isFirstPage: false });
     fill("New Comment", "Hello");
     await typeWhile(vi.mocked(sendComment), { saved: null }, "Add Comment", "New Comment", "Hello and more");
-    expect(field("New Comment").value).toBe("Hello and more");
+    expect(field("New Comment").value).toBe("and more");
     expect(document.activeElement).toBe(field("New Comment"));
     expect(screen.getByText("Comment added, without what you typed since")).toBeDefined();
     expect(push).not.toHaveBeenCalled();
+    await press("Add Comment");
+    expect(vi.mocked(sendComment).mock.calls).toEqual([
+      ["EV-9", "Hello"],
+      ["EV-9", "and more"],
+    ]);
+  });
+
+  it("lets nobody change the words that are already on their way", async () => {
+    show();
+    fill("New Comment", "Hello");
+    await typeWhile(vi.mocked(sendComment), { saved: null }, "Add Comment", "New Comment", "Hallo and more");
+    expect(field("New Comment").value).toBe("");
+    expect(screen.getByText("Comment added")).toBeDefined();
+  });
+
+  it("keeps all of it when the comment wasn't added", async () => {
+    show();
+    fill("New Comment", "Hello");
+    const answer = { refusal: describeRefusal({ code: "UNAVAILABLE", fields: [] }) };
+    await typeWhile(vi.mocked(sendComment), answer, "Add Comment", "New Comment", "Hello and more");
+    expect(field("New Comment").value).toBe("Hello and more");
+    fill("New Comment", "Hallo");
+    expect(field("New Comment").value).toBe("Hallo");
   });
 
   it("goes to the first page, where the new comment is", async () => {

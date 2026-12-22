@@ -6,11 +6,20 @@ import { gfmFootnoteFromMarkdown } from "mdast-util-gfm-footnote";
 import { gfmStrikethroughFromMarkdown } from "mdast-util-gfm-strikethrough";
 import { gfmTableFromMarkdown } from "mdast-util-gfm-table";
 import { gfmTaskListItemFromMarkdown } from "mdast-util-gfm-task-list-item";
+import { blockQuote, list } from "micromark-core-commonmark";
 import { gfmFootnote } from "micromark-extension-gfm-footnote";
 import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
 import { gfmTable } from "micromark-extension-gfm-table";
 import { gfmTaskListItem } from "micromark-extension-gfm-task-list-item";
-import type { Code, Extension, State, Tokenizer } from "micromark-util-types";
+import type {
+  Code,
+  Construct,
+  ContainerState,
+  Extension,
+  State,
+  TokenizeContext,
+  Tokenizer,
+} from "micromark-util-types";
 
 declare module "micromark-util-types" {
   interface TokenTypeMap {
@@ -109,6 +118,57 @@ const addressesFromMarkdown: FromMarkdown = {
   },
 };
 
+/** How many lists, quotes and footnotes may be open inside each other. */
+const MAX_OPEN = 20;
+
+/** What is open in each text that is being read, and what was opened last. */
+const openIn = new WeakMap<
+  TokenizeContext,
+  { states: Set<ContainerState>; last?: { at: number; state: ContainerState } }
+>();
+
+/**
+ * Stops the parser when a text opens too many of these inside each other. On every line it goes through all that are
+ * open, also on an empty one, so three thousand in each other and three thousand empty lines took it fifteen seconds.
+ * There are too many ways to write a nested list to look for them in the text. Here the parser itself says what is open.
+ */
+const limited = (container: Construct): Construct => ({
+  ...container,
+  tokenize(effects, ok, nok) {
+    const at = this.now().offset;
+    const state = this.containerState!;
+    const open = openIn.get(this) ?? { states: new Set() };
+    openIn.set(this, open);
+    // The parser looks whether something opens here, and then reads the same place again to open it.
+    if (open.last?.at === at) open.states.delete(open.last.state);
+
+    const opened: State = (code) => {
+      open.last = { at, state };
+      if (open.states.add(state).size > MAX_OPEN) throw new Error("This text is nested too deeply to read.");
+      return ok(code);
+    };
+    return container.tokenize.call(this, effects, opened, nok);
+  },
+  exit(effects) {
+    openIn.get(this)?.states.delete(this.containerState!);
+    container.exit?.call(this, effects);
+  },
+});
+
+const limitedIn = ({ document = {}, ...others }: Extension): Extension => ({
+  ...others,
+  document: Object.fromEntries(
+    Object.entries(document).map(([code, containers]) => [code, [containers].flat().map((one) => limited(one!))]),
+  ),
+});
+
+const DIGITS = Array.from({ length: 10 }, (_, digit) => 48 + digit);
+
+/** The lists and quotes of Markdown itself. They come before the parser's own, which then find nothing more to open. */
+const containers: Extension = {
+  document: Object.fromEntries([...[42, 43, 45, ...DIGITS].map((code) => [code, list]), [62, blockQuote]]),
+};
+
 /** The part of a Markdown parser that a plugin can add to. */
 type Parser = { data: () => object };
 
@@ -118,7 +178,13 @@ type Parser = { data: () => object };
  */
 export const gitHubSyntax = function (this: Parser) {
   Object.assign(this.data(), {
-    micromarkExtensions: [gfmTable(), gfmStrikethrough(), gfmTaskListItem(), gfmFootnote(), addresses],
+    micromarkExtensions: [
+      gfmTable(),
+      gfmStrikethrough(),
+      gfmTaskListItem(),
+      ...[gfmFootnote(), containers].map(limitedIn),
+      addresses,
+    ],
     fromMarkdownExtensions: [
       gfmTableFromMarkdown(),
       gfmStrikethroughFromMarkdown(),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import type { Suggestion } from "@/components/editor/suggest";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,8 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
   const router = useRouter();
   const isReady = useIsReady();
   const [draft, setDraft, readDraft] = useDraft(newCommentDraft(memberId, issueKey), "");
+  /** The words on their way. They can't be changed any more, only added to. */
+  const [sent, setSent] = useState("");
   const { isBusy, refusal, send } = useAnswer();
   const form = useFocusOnRefusal(refusal);
   const sayDone = useSayDone();
@@ -39,10 +41,16 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!body.trim()) return form.current?.querySelector("textarea")?.focus();
+    if (isBusy) return;
+    setSent(body);
     const answer = await send(() => sendComment(issueKey, body));
-    if (!answer || answer.refusal) return;
-    if ((readDraft() ?? "") !== body) return sayDone("Comment added, without what you typed since", { isTyping: true });
-    setDraft(null);
+    if (!answer) return;
+    setSent("");
+    if (answer.refusal) return;
+    // Only what was typed since is left, so that no words are posted twice.
+    const added = readDraft()?.slice(body.length).trimStart();
+    setDraft(added || null);
+    if (added) return sayDone("Comment added, without what you typed since", { isTyping: true });
     sayDone("Comment added");
     if (!isFirstPage) router.push(commentsHref(issueKey));
   };
@@ -56,7 +64,7 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
         rows={2}
         maxLength={MAX_COMMENT}
         value={body}
-        onChange={(value) => setDraft(value || null)}
+        onChange={(value) => value.startsWith(sent) && setDraft(value || null)}
         people={people}
         error={helpFor(refusal, "body")}
         actions={
