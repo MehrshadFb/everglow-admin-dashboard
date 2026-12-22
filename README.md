@@ -26,6 +26,7 @@ pnpm dev                     # http://localhost:3100
 | `pnpm api:generate` | Rebuilds the API client from Everglow's spec     |
 | `pnpm db:up`        | Starts the tracker's Postgres in Docker          |
 | `pnpm db:migrate`   | Brings that database up to date                  |
+| `pnpm db:seed`      | Fills an empty local tracker with made-up issues |
 | `pnpm test:db`      | Runs the tests that need a real Postgres         |
 
 `openapi-ts.config.ts` says which commit of Everglow the API client follows and which routes it covers.
@@ -76,6 +77,7 @@ Everything else runs without it. On your own machine, with Docker:
 pnpm db:up        # Postgres on port 5434
 # in .env.local: WORK_DATABASE_URL=postgresql://work:work@127.0.0.1:5434/work
 pnpm db:migrate
+pnpm db:seed      # optional: made-up people, projects and issues
 ```
 
 - **To change a table,** edit `prisma/schema.prisma`, run `pnpm prisma migrate dev --name <what-changed>` and commit both. Never edit a migration that is on `main`. The client in `features/work/generated/` is made from the schema by the install, `dev`, `typecheck`, `build` and `test:db`, and isn't committed.
