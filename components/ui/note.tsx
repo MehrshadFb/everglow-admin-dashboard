@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const tones = {
-  gray: "border-gray-200 bg-background-subtle text-gray-1000",
+  gray: "border-gray-400 bg-background-subtle text-gray-1000",
   red: "border-red-400 bg-red-100 text-red-900",
   amber: "border-amber-400 bg-amber-100 text-amber-900",
   green: "border-green-400 bg-green-100 text-green-900",

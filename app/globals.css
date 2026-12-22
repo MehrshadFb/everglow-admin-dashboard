@@ -1,48 +1,72 @@
 @import "tailwindcss";
 
-/* Geist's light theme. Use these names (bg-gray-100, text-red-900), never a raw hex in a component. */
+/*
+ * Geist's colors, as light-dark(light theme, dark theme). Use these names (bg-gray-100, text-red-900), never a raw color
+ * in a component: a name is right in both themes. A new one needs both values, from Geist's own scales.
+ */
 @theme {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-*: initial;
-  --color-white: #ffffff;
-  --color-overlay: #00000066;
-  --color-background: #ffffff;
-  --color-background-subtle: #fafafa;
-  --color-gray-100: #f2f2f2;
-  --color-gray-200: #ebebeb;
-  --color-gray-500: #c9c9c9;
-  --color-gray-900: #4d4d4d;
-  --color-gray-1000: #171717;
-  --color-blue-200: #e9f4ff;
-  --color-blue-700: #006bff;
-  --color-blue-900: #005ff2;
-  --color-red-100: #ffeeef;
-  --color-red-200: #ffe8ea;
-  --color-red-400: #ffd7d6;
-  --color-red-900: #d8001b;
-  --color-amber-100: #fff6de;
-  --color-amber-200: #fff4cf;
-  --color-amber-400: #ffdc73;
-  --color-amber-900: #aa4d00;
-  --color-green-100: #ebfdec;
-  --color-green-200: #e5fce7;
-  --color-green-400: #b9f5bc;
-  --color-green-900: #107d32;
-  --color-purple-100: #f9f0ff;
-  --color-purple-900: #7d00cc;
+  --color-background: light-dark(#ffffff, #0a0a0a);
+  --color-background-subtle: light-dark(#fafafa, #000000);
+  --color-gray-100: light-dark(#f2f2f2, #1a1a1a);
+  --color-gray-200: light-dark(#ebebeb, #1f1f1f);
+  /* Borders. The same as 200 in the light theme, but not in the dark one. */
+  --color-gray-400: light-dark(#ebebeb, #2e2e2e);
+  --color-gray-500: light-dark(#c9c9c9, #454545);
+  /* The border of a field, which has to stand out 3:1 from the page to be found. */
+  --color-gray-700: light-dark(#8f8f8f, #8f8f8f);
+  --color-gray-900: light-dark(#4d4d4d, #a1a1a1);
+  --color-gray-1000: light-dark(#171717, #ededed);
+  --color-blue-200: light-dark(#e9f4ff, #022248);
+  --color-blue-700: light-dark(#006bff, #006efe);
+  --color-blue-900: light-dark(#005ff2, #47a8ff);
+  --color-red-100: light-dark(#ffeeef, #330a11);
+  --color-red-200: light-dark(#ffe8ea, #440d13);
+  --color-red-400: light-dark(#ffd7d6, #6f101b);
+  --color-red-900: light-dark(#d8001b, #ff565f);
+  --color-amber-100: light-dark(#fff6de, #2a1700);
+  --color-amber-200: light-dark(#fff4cf, #361900);
+  --color-amber-400: light-dark(#ffdc73, #5b3000);
+  --color-amber-900: light-dark(#aa4d00, #ff9300);
+  --color-green-100: light-dark(#ebfdec, #002608);
+  --color-green-200: light-dark(#e5fce7, #00320b);
+  --color-green-400: light-dark(#b9f5bc, #004615);
+  --color-green-900: light-dark(#107d32, #00ca50);
+  --color-purple-100: light-dark(#faf0ff, #290c33);
+  --color-purple-900: light-dark(#7d00cc, #c472fb);
+
+  /* Named for what they do, because Geist uses another step for it in each theme. */
+  --color-focus: light-dark(#006bff, #47a8ff);
+  --color-on-primary: light-dark(#ffffff, #0a0a0a);
+  --color-error: light-dark(#d8001b, #e2162a);
+  --color-on-error: light-dark(#ffffff, #ffffff);
+  --color-overlay: light-dark(#00000066, #000000cc);
 
   --radius-control: 6px;
   --radius-table: 8px;
   --radius-card: 12px;
 
-  --shadow-card: 0 0 0 1px #00000014, 0 2px 2px #0000000a;
-  --shadow-dialog: 0 0 0 1px #00000014, 0 8px 16px -4px #0000000a, 0 24px 32px -8px #0000000f;
+  /* A black shadow doesn't show on a dark page, so there the first one, a thin line, is light. */
+  --shadow-card: 0 0 0 1px light-dark(#00000014, #ffffff25), 0 2px 2px light-dark(#0000000a, #00000029);
+  --shadow-dialog:
+    0 0 0 1px light-dark(#00000014, #ffffff25), 0 8px 16px -4px light-dark(#0000000a, #0000000a),
+    0 24px 32px -8px light-dark(#0000000f, #0000000f);
 }
 
+/* Decides which of the two values counts, also for the browser's own date pickers and scrollbars. */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+
+  &[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  &[data-theme="dark"] {
+    color-scheme: dark;
+  }
 }
 
 body {
@@ -54,7 +78,7 @@ body {
 /* In the base layer, so a control that draws its own ring, such as the search field, can turn this one off. */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-blue-700);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }

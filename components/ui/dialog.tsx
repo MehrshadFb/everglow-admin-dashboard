@@ -49,7 +49,7 @@ export const Dialog = ({ title, children, footer, onClose, isBusy = false }: Dia
         </h2>
         {children}
       </div>
-      <div className="flex flex-wrap justify-between gap-3 border-t border-gray-200 bg-background-subtle px-6 py-4">
+      <div className="flex flex-wrap justify-between gap-3 border-t border-gray-400 bg-background-subtle px-6 py-4">
         {footer}
       </div>
     </dialog>
