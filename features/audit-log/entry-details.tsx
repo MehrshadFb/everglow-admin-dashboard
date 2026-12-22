@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { DateTime } from "@/components/ui/time";
-import { nameOf, PersonLine } from "@/features/audit-log/audit-person";
+import { AccountName, PersonLine } from "@/features/audit-log/audit-person";
 import { holdReasonLabels } from "@/features/reports/holds";
 import type { AuditEntry } from "@/lib/api/audit-log";
 
@@ -28,7 +28,7 @@ const sentencesOf = ({ action, report, account, ownCase, details }: AuditEntry):
   return [
     report && account && (
       <>
-        Member: {nameOf(account)}{" "}
+        Member: <AccountName person={account} />{" "}
         {account.name && account.username ? `(@${account.username}).` : <PersonLine person={account} />}
       </>
     ),
