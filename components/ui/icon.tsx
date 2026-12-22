@@ -18,6 +18,7 @@ const paths = {
   lock: "M4 7.5h8v6H4zM5.5 7.5v-2a2.5 2.5 0 0 1 5 0v2",
   back: "M9.5 4 5.5 8l4 4",
   copy: "M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3",
+  add: "M8 4v8M4 8h8",
   check: "m3 8.5 3 3 7-7",
   menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11",
   close: "m4 4 8 8M12 4l-8 8",

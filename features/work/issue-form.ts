@@ -32,7 +32,22 @@ export const emptyForm: IssueForm = {
   blockedBy: "",
 };
 
-export const toForm = (issue: IssueDetails): IssueForm => ({
+type FormSource = Pick<
+  IssueDetails,
+  | "title"
+  | "description"
+  | "status"
+  | "priority"
+  | "type"
+  | "area"
+  | "project"
+  | "assignee"
+  | "labels"
+  | "parent"
+  | "blockedBy"
+>;
+
+export const toForm = (issue: FormSource): IssueForm => ({
   title: issue.title,
   description: issue.description,
   status: issue.status,
