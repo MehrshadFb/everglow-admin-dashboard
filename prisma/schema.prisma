@@ -38,4 +38,137 @@ model Member {
   deactivatedAt DateTime?     @db.Timestamptz(3)
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  leads          Project[]
+  assignedIssues Issue[]    @relation("assignee")
+  createdIssues  Issue[]    @relation("createdBy")
+  issuesMadeFor  Issue[]    @relation("createdFor")
+  changes        Activity[] @relation("actor")
+  changesFor     Activity[] @relation("actingFor")
+}
+
+/// Issues that ship together.
+model Project {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  name       String    @unique
+  /// May be empty: an imported project can have no lead.
+  leadId     String?   @db.Uuid
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  lead   Member? @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  issues Issue[]
+}
+
+// Every issue has exactly one type and one area, so each has its own table and a column that can't be empty.
+// Labels are the rest: an issue may have none or several. Archiving one takes it off the choices and leaves the
+// issues that have it alone.
+
+model IssueType {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  name       String    @unique
+  position   Int
+  archivedAt DateTime? @db.Timestamptz(3)
+  issues     Issue[]
+}
+
+model Area {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  name       String    @unique
+  position   Int
+  archivedAt DateTime? @db.Timestamptz(3)
+  issues     Issue[]
+}
+
+model Label {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  name       String       @unique
+  position   Int
+  archivedAt DateTime?    @db.Timestamptz(3)
+  issues     IssueLabel[]
+}
+
+model IssueLabel {
+  issueId String @db.Uuid
+  labelId String @db.Uuid
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Restrict)
+
+  @@id([issueId, labelId])
+}
+
+enum IssueStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELED
+  DUPLICATE
+}
+
+enum IssuePriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+  NONE
+}
+
+model Issue {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  /// The 412 in EV-412. From a sequence, which never gives a number twice, even after a failed save. An import may
+  /// bring its own numbers, and must then move the sequence past them.
+  number       Int           @unique @default(autoincrement())
+  title        String
+  /// Markdown, exactly as written. docs/work-model.md says what must happen before it is shown.
+  description  String
+  status       IssueStatus
+  priority     IssuePriority
+  typeId       String        @db.Uuid
+  areaId       String        @db.Uuid
+  projectId    String?       @db.Uuid
+  assigneeId   String?       @db.Uuid
+  createdById  String        @db.Uuid
+  /// The person an agent was acting for when it made the issue.
+  createdForId String?       @db.Uuid
+  /// Goes up with every edit. An edit names the version it was based on, so two people can't overwrite each other.
+  version      Int           @default(1)
+  createdAt    DateTime      @db.Timestamptz(3)
+  /// The last time anything was added to its activity, not only an edit.
+  updatedAt    DateTime      @db.Timestamptz(3)
+
+  type       IssueType    @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  area       Area         @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  project    Project?     @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  assignee   Member?      @relation("assignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  createdBy  Member       @relation("createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdFor Member?      @relation("createdFor", fields: [createdForId], references: [id], onDelete: Restrict)
+  labels     IssueLabel[]
+  activity   Activity[]
+}
+
+enum ActivityKind {
+  CREATED
+}
+
+/// Who did what to an issue, and when. Saved in the same transaction as the change, and never edited.
+model Activity {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  issueId     String       @db.Uuid
+  kind        ActivityKind
+  /// The details, in the shape features/work/activity.ts gives each kind. Names are copied in, so an old entry
+  /// still reads the way it did.
+  data        Json
+  actorId     String       @db.Uuid
+  /// The person, when an agent did it for someone.
+  actingForId String?      @db.Uuid
+  createdAt   DateTime     @db.Timestamptz(3)
+
+  issue     Issue   @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  actor     Member  @relation("actor", fields: [actorId], references: [id], onDelete: Restrict)
+  actingFor Member? @relation("actingFor", fields: [actingForId], references: [id], onDelete: Restrict)
+
+  @@index([issueId, createdAt, id])
 }
