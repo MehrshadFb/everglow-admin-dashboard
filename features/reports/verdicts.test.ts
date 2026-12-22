@@ -66,6 +66,68 @@ describe("verdictsFor", () => {
     expect(warnings("2026-12-18T09:00:00.000Z")).toEqual([false, false, false]);
   });
 
+  describe("a dismissal", () => {
+    const dismissal = (...args: Parameters<typeof sampleReport>) => verdicts(...args).at(-1)!;
+
+    it("says how many photos go with it, why, and asks for the word", () => {
+      const event = dismissal({ targetType: "EVENT", reason: "SPAM", photosDeletedIfDismissed: 1204 });
+      expect(event.description).toBe(
+        "As of now, 1,204 photos are then deleted for good: the gallery has closed or nobody is in the event any more, and nothing else keeps them.",
+      );
+      expect(event.consequences[0]).toContain("1,204 photos in “Lake weekend” are deleted for good within a day");
+      expect(event.finalWord).toBe("Lake weekend");
+      expect(event.done).toBe(
+        "The report on “Lake weekend” is dismissed. Photos that only it kept are deleted within a day.",
+      );
+    });
+
+    it("speaks of the reported photo when that is the one", () => {
+      const photo = dismissal({ photosDeletedIfDismissed: 1 });
+      expect(photo.description).toContain("the photo is then deleted for good");
+      expect(photo.done).toBe(
+        "The report on the photo by @petra.lund is dismissed. The photo is deleted within a day.",
+      );
+      expect(photo.finalWord).toBe("petra.lund");
+      const others = [
+        dismissal({ targetType: "MEMBER", reason: "SPAM", photoId: null, photosDeletedIfDismissed: 1 }),
+        dismissal({ reason: "SPAM", photoId: null, photosDeletedIfDismissed: 1 }),
+      ];
+      for (const { description } of others) expect(description).toContain("1 photo is then deleted for good");
+    });
+
+    const targets: [string, Parameters<typeof sampleReport>[0]][] = [
+      ["a photo", {}],
+      ["a photo that is gone", { reason: "SPAM", photoId: null }],
+      ["a member", { targetType: "MEMBER", reason: "SPAM", photoId: null }],
+      ["an event", { targetType: "EVENT", reason: "SPAM", escalationReasons: ["EVENT_UNDER_REVIEW"] }],
+      ["a cover", { targetType: "EVENT" }],
+    ];
+    it.each(targets)("never says that %s stays when photos go", (_name, changes) => {
+      const { description, consequences } = dismissal({ ...changes, photosDeletedIfDismissed: 3 });
+      expect([description, ...consequences].join(" ")).not.toMatch(/\bstays?\b|becomes visible|add photos/);
+    });
+
+    it("still says that a reported cover shows again", () => {
+      const cover = dismissal({ targetType: "EVENT", photosDeletedIfDismissed: 3 });
+      expect(cover.consequences).toContain("The event’s cover shows again for everyone in it.");
+    });
+
+    it("warns in general when the number isn't known, without a guess at why", () => {
+      const unknown = dismissal({ photosDeletedIfDismissed: null });
+      expect(unknown.warning?.title).toBe("Photos May Be Deleted");
+      expect(unknown.description).toContain("photos may be deleted for good");
+      expect(unknown.finalWord).toBeNull();
+      expect(JSON.stringify(unknown)).not.toMatch(/\byou\b|\byour\b|unknown|can’t say/i);
+    });
+
+    it("has nothing to warn of when no photo goes", () => {
+      const none = dismissal({ photosDeletedIfDismissed: 0 });
+      expect(none.warning).toBeUndefined();
+      expect(none.finalWord).toBeNull();
+      expect(JSON.stringify(none)).not.toContain("deleted");
+    });
+  });
+
   it("says that an intimate image's own copy goes too, unless a hold keeps it", () => {
     expect(text()).toContain("Our own copy is deleted too");
     expect(text({ holdUntil: "2026-12-17T10:00:00.000Z" })).toContain("Our own copy is deleted too");
