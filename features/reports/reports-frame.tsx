@@ -122,6 +122,16 @@ export const ReportsFrame = ({ view, loadedAt, children }: ReportsFrameProps) =>
             Only reports from one event.
           </Note>
         )}
+        {view.aboutId && (
+          <Note action={<PageLink href={href({ aboutId: null })}>Show Everyone</PageLink>}>
+            Only reports about one account, its photos or a cover it set.
+          </Note>
+        )}
+        {view.filedById && (
+          <Note action={<PageLink href={href({ filedById: null })}>Show Everyone</PageLink>}>
+            Only reports that one account filed.
+          </Note>
+        )}
         {children}
       </div>
     </>

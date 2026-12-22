@@ -46,3 +46,17 @@ it("doesn't say that terms were never accepted when the date is only missing", (
   show({ termsAcceptedAt: null });
   expect(screen.getByText("Before the date was kept")).toBeTruthy();
 });
+
+it("leads to the reports it counts, to the open ones first", () => {
+  show();
+  const { id } = sampleOpenAccount();
+  const hrefs = ["View Reports Received", "View Reports Filed"].map((name) =>
+    screen.getByRole("link", { name }).getAttribute("href"),
+  );
+  expect(hrefs).toEqual([`/reports?about=${id}`, `/reports?tab=closed&by=${id}`]);
+});
+
+it("doesn't lead to reports that no list has", () => {
+  show({ reportsFiled: { total: 0, open: 0, upheld: 0, dismissed: 0 }, blocksReceived: null });
+  expect(screen.queryByRole("link", { name: /^View Reports/ })).toBeNull();
+});

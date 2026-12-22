@@ -11,6 +11,7 @@ import {
 import { firstPage } from "@/lib/list-page";
 
 const EVENT = "e0000000-0000-4000-8000-000000000001";
+const PERSON = "a0000000-0000-4000-8000-000000000001";
 const read = (address: string) =>
   readView(Object.fromEntries(new URL(address, "https://example.com").searchParams.entries()));
 
@@ -27,6 +28,8 @@ describe("the address of a view", () => {
     ["/reports?sort=oldest", { ...open, sort: "OLDEST" }],
     ["/reports?tab=organizers", { ...open, queue: ["ORGANIZERS"] }],
     ["/reports?tab=closed", closed],
+    [`/reports?about=${PERSON}`, { ...open, subjectUserId: PERSON }],
+    [`/reports?tab=closed&by=${PERSON}`, { ...closed, reporterId: PERSON }],
     [
       "/reports?tab=closed&outcome=no-verdict&queue=organizers",
       { ...closed, queue: ["ORGANIZERS"], status: ["TARGET_GONE"] },
@@ -47,7 +50,7 @@ describe("the address of a view", () => {
   });
 
   it("ignores what it doesn't know", () => {
-    const unknown = `tab=all&reason=x&outcome=x&queue=y&sort=z&event=${"9".repeat(36)}&after=${"c".repeat(256)}`;
+    const unknown = `tab=all&reason=x&outcome=x&queue=y&sort=z&event=${"9".repeat(36)}&about=me&by=me&after=${"c".repeat(256)}`;
     expect(read(`/reports?${unknown}`)).toEqual(read("/reports"));
     expect(readView({ tab: ["closed", "organizers"] })).toEqual(read("/reports"));
   });
@@ -77,6 +80,7 @@ describe("changing a view", () => {
     expect(viewHref(withoutFilters(view))).toBe("/reports?tab=closed");
     expect(viewHref(withoutFilters(read("/reports?q=lake&sort=oldest")))).toBe("/reports?sort=oldest");
     expect(isFiltered(view)).toBe(true);
+    expect(isFiltered(read(`/reports?about=${PERSON}`))).toBe(true);
     expect(isFiltered(read("/reports?sort=oldest"))).toBe(false);
   });
 });
