@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { type DateStyle, formatAgo, formatDate, formatLeft, HOUR, MINUTE } from "@/lib/time";
+import { type DateStyle, formatAgo, formatDate, formatLeft, formatUntil, HOUR, MINUTE } from "@/lib/time";
 
 /** Counts on from the server's time while the page stays open, so a deadline doesn't stand still on the screen. */
 const useNow = (serverNow: number) => {
@@ -28,6 +28,11 @@ type RelativeTimeProps = { /** The time in question, as the API sent it. */ at: 
 /** "39h ago". */
 export const TimeAgo = ({ at, now }: RelativeTimeProps) => (
   <time dateTime={at}>{formatAgo(Date.parse(at), useNow(now))}</time>
+);
+
+/** "in 7 days". */
+export const TimeUntil = ({ at, now }: RelativeTimeProps) => (
+  <time dateTime={at}>{formatUntil(Date.parse(at), useNow(now))}</time>
 );
 
 /** "9h Left" or "3h Over", to start a sentence about a deadline. Its color is that of the text around it. */

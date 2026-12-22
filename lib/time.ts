@@ -19,6 +19,12 @@ export const formatLeft = (until: number, now: number) => {
   return left < 0 ? `${inWords(-left)} over` : inWords(left);
 };
 
+/** "in 7 days", for something that is only good to know. */
+export const formatUntil = (at: number, now: number) => {
+  if (at <= now) return "now";
+  return at - now < MINUTE ? "in under 1 min" : `in ${inWords(at - now)}`;
+};
+
 export type DateStyle = "date" | "minute";
 
 /** "Dec 17, 2026", or "Dec 17, 2026, 5:12 AM". Always with the year: reports are kept for one, and longer on hold. */
