@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type {
+  AdminAuditLogControllerListData as ListAuditLog,
   PlatformModerationControllerGetReportData as GetReport,
   PlatformModerationControllerListReportsData as ListReports,
 } from "@/lib/api/generated";
@@ -25,5 +26,12 @@ describe("apiPath", () => {
       "/api/v2/admin/reports?status=OPEN&cursor=a%26b%3Dc",
     );
     expect(apiPath<ListReports>({ url, query: {} })).toBe(url);
+  });
+
+  it("adds a filter once for each of its values", () => {
+    const url = "/api/v2/admin/audit-log";
+    expect(apiPath<ListAuditLog>({ url, query: { action: ["EVENT_SUSPENDED", "EVENT_DELETED"] } })).toBe(
+      `${url}?action=EVENT_SUSPENDED&action=EVENT_DELETED`,
+    );
   });
 });
