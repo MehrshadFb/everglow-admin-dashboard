@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartTable } from "@/components/charts/chart-table";
 import { ColumnChart } from "@/components/charts/column-chart";
@@ -84,6 +84,16 @@ describe("ColumnChart", () => {
     const { rerender } = render(<ColumnChart label="New accounts" points={points} series={series} />);
     rerender(<ColumnChart label="New accounts" points={points.slice(0, 2)} series={series} />);
     expect(reading()).toBe("Dec 2: New accounts 12");
+  });
+
+  it("keeps its tooltip on a spot that exists when a shorter range arrives under the pointer", () => {
+    const { container, rerender } = render(<ColumnChart label="New accounts" points={points} series={series} />);
+    const plot = container.querySelector<HTMLElement>(".touch-pan-y")!;
+    vi.spyOn(plot, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
+    fireEvent.pointerMove(plot, { clientX: 90 });
+    expect(container.querySelector(".shadow-card")?.textContent).toContain("Dec 5");
+    rerender(<ColumnChart label="New accounts" points={points.slice(0, 2)} series={series} />);
+    expect(container.querySelector(".shadow-card")?.textContent).toContain("Dec 2");
   });
 });
 
