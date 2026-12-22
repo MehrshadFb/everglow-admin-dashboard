@@ -1,13 +1,22 @@
 import "server-only";
 import { cache } from "react";
-import type { z } from "zod";
+import { z } from "zod";
 import { ApiError } from "@/lib/api/api-error";
 import { apiGet } from "@/lib/api/client";
 import type {
   MetricsControllerEventsData as GetEventNumbers,
   MetricsControllerGrowthData as GetGrowth,
+  MetricsControllerPlansData as GetPlans,
 } from "@/lib/api/generated";
-import { zEventMetricsResponseDto, zGrowthMetricsResponseDto } from "@/lib/api/generated/zod.gen";
+import {
+  zClosedGalleriesDto,
+  zEventMetricsResponseDto,
+  zGrowthMetricsResponseDto,
+  zPlanDayDto,
+  zPlanMetricsResponseDto,
+  zStorageBySizeDto,
+  zStoredDto,
+} from "@/lib/api/generated/zod.gen";
 import { apiPath } from "@/lib/api/path";
 
 /** The days that numbers are about. */
@@ -64,3 +73,24 @@ export const getEventNumbers = rangeReader(
 );
 
 export type EventNumbers = z.infer<typeof zEventMetricsResponseDto>;
+
+/** Whole bytes, sent as text. A number holds them exactly up to 9 petabytes. */
+const bytes = z.string().regex(/^\d+$/).transform(Number);
+
+const storedSchema = zStoredDto.extend({ photoBytes: bytes });
+
+const plansSchema = zPlanMetricsResponseDto.extend({
+  storage: storedSchema.nullable(),
+  storageBefore: storedSchema.nullable(),
+  closedGalleries: zClosedGalleriesDto.extend({
+    averageBytes: bytes.nullable(),
+    medianBytes: bytes.nullable(),
+    bySize: z.array(zStorageBySizeDto.extend({ averageBytes: bytes.nullable() })),
+  }),
+  days: z.array(zPlanDayDto.extend({ freedBytes: bytes.nullable(), photoBytes: bytes.nullable() })),
+});
+
+/** `refusals` counts requests that were refused, not people: trying five times counts as five. */
+export const getPlans = rangeReader("/api/v2/admin/metrics/plans" satisfies GetPlans["url"], plansSchema);
+
+export type Plans = z.infer<typeof plansSchema>;

@@ -567,6 +567,85 @@ export const zEventMetricsResponseDto = z.object({
     days: z.array(zEventDayDto)
 });
 
+export const zPlanTermsDto = z.object({
+    maxActiveEvents: z.int().nullable(),
+    memberLimit: z.int().nullable(),
+    storageLimitBytes: z.string().nullable(),
+    galleryDayOptions: z.array(z.int())
+});
+
+export const zRefusalTotalsDto = z.object({
+    activeEvents: zPeriodTotalDto,
+    eventMembers: zPeriodTotalDto,
+    eventStorage: zPeriodTotalDto
+});
+
+export const zRefusedEventsDto = z.object({
+    eventMembers: z.int(),
+    eventStorage: z.int()
+});
+
+export const zStoredDto = z.object({
+    day: z.iso.date(),
+    photoBytes: z.string(),
+    openEvents: z.int()
+});
+
+export const zPeriodBytesDto = z.object({
+    value: z.string().nullable(),
+    previous: z.string().nullable()
+});
+
+export const zGalleriesByShareDto = z.object({
+    fromPercent: z.int(),
+    toPercent: z.int().nullable(),
+    galleries: z.int()
+});
+
+export const zStorageBySizeDto = z.object({
+    from: z.int(),
+    to: z.int().nullable(),
+    galleries: z.int(),
+    averageBytes: z.string().nullable()
+});
+
+export const zClosedGalleriesDto = z.object({
+    galleries: z.int(),
+    averageBytes: z.string().nullable(),
+    medianBytes: z.string().nullable(),
+    byShareOfLimit: z.array(zGalleriesByShareDto),
+    withoutLimit: z.int(),
+    bySize: z.array(zStorageBySizeDto)
+});
+
+export const zGalleryLengthDto = z.object({
+    days: z.int().nullable(),
+    events: z.int()
+});
+
+export const zPlanDayDto = z.object({
+    day: z.iso.date(),
+    status: zMetricsDayStatus,
+    activeEvents: z.int().nullable(),
+    eventMembers: z.int().nullable(),
+    eventStorage: z.int().nullable(),
+    freedBytes: z.string().nullable(),
+    photoBytes: z.string().nullable()
+});
+
+export const zPlanMetricsResponseDto = z.object({
+    range: zMetricsRangeDto,
+    plan: zPlanTermsDto,
+    refusals: zRefusalTotalsDto,
+    refusedEvents: zRefusedEventsDto,
+    storage: zStoredDto.nullable(),
+    storageBefore: zStoredDto.nullable(),
+    freedBytes: zPeriodBytesDto,
+    closedGalleries: zClosedGalleriesDto,
+    galleryLengths: z.array(zGalleryLengthDto),
+    days: z.array(zPlanDayDto)
+});
+
 export const zApiErrorDto = z.object({
     message: z.string(),
     code: z.enum([
