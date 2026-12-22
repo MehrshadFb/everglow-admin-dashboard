@@ -1,5 +1,6 @@
 /** What can go wrong in the tracker, in words a person or an agent can act on. */
 const MESSAGES = {
+  CHANGED_SINCE: "Someone changed this after you opened it. Read it again, then save your change.",
   INVALID_INPUT: "Some of the values aren't allowed.",
   NOT_FOUND: "There is no such issue.",
   NO_ACCESS: "This person can't use the issue tracker.",
