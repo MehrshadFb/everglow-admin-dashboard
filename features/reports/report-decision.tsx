@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { DecisionForm } from "@/features/reports/decision-form";
-import { describeClosing } from "@/features/reports/describe-report";
+import { describeCase, describeClosing } from "@/features/reports/describe-report";
 import { verdictsFor } from "@/features/reports/verdicts";
 import type { Report } from "@/lib/api/reports";
 
@@ -19,6 +19,7 @@ export const ReportDecision = ({ report, staffId, now }: ReportDecisionProps) =>
       <DecisionForm
         reportId={report.id}
         eventId={report.eventId}
+        about={describeCase(report)}
         verdicts={isOpen ? verdictsFor(report, now) : []}
         closing={isOpen ? null : describeClosing(report, staffId)}
       />
