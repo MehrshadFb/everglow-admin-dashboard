@@ -1,3 +1,5 @@
+import { formatEventDay } from "@/features/events/event-day";
+import { restoredGalleryOf } from "@/features/events/restored-gallery";
 import type { EventDetail, EventListItem } from "@/lib/api/events";
 import { formatCount } from "@/lib/format-count";
 
@@ -13,14 +15,17 @@ export type Moment = { at: string; title: string; description?: string };
 
 type Photos = "SHOWN" | "KEPT_BY_REVIEW" | "BEING_REMOVED" | "GONE";
 
+/** Whether anything is stored: a closed gallery shows no photos to anyone, so its count says nothing. */
+export const hasPhotos = ({ usage }: EventDetail) => usage.storageBytes !== "0";
+
 /**
- * What becomes of an event's photos. Everglow's hourly job removes those of a closed gallery, but a review keeps them
+ * What becomes of the photos of an event that isn't suspended. Everglow's hourly job removes those of a closed gallery, but a review keeps them
  * all until it ends. Don't read `galleryClosedAt` for this: the job sets it during a review too, and leaves the photos.
  */
-export const photosOf = ({ galleryState, underReviewAt, usage }: EventDetail): Photos => {
-  if (galleryState !== "CLOSED") return "SHOWN";
-  if (usage.storageBytes === "0") return "GONE";
-  return underReviewAt ? "KEPT_BY_REVIEW" : "BEING_REMOVED";
+export const photosOf = (event: EventDetail): Photos => {
+  if (event.galleryState !== "CLOSED") return "SHOWN";
+  if (!hasPhotos(event)) return "GONE";
+  return event.underReviewAt ? "KEPT_BY_REVIEW" : "BEING_REMOVED";
 };
 
 const removals: Record<Photos, string> = {
@@ -31,7 +36,34 @@ const removals: Record<Photos, string> = {
   GONE: "It has no photos any more.",
 };
 
-const removalOf = (event: EventDetail) => {
+/** A suspension keeps the photos as a review does, and only a restore ends it. */
+const keptPhotosOf = (event: EventDetail, now: number) => {
+  const { galleryState, underReviewAt, timezone } = event;
+  const isGone = galleryState === "CLOSED" && !hasPhotos(event);
+  const restored = restoredGalleryOf(event, now);
+
+  if (restored.state === "UNKNOWN") {
+    if (isGone) return removals.GONE;
+    if (underReviewAt) return "The review keeps its photos for as long as it lasts. They may be deleted after that.";
+    return galleryState === "CLOSED" ? "Its photos may be deleted." : "Its photos may be deleted then.";
+  }
+
+  const kept = underReviewAt
+    ? "The suspension and the review both keep its photos. If only the review ends, the suspension still keeps them. Restoring the event ends both."
+    : "The suspension keeps its photos for as long as it lasts.";
+  const texts = [isGone ? removals.GONE : kept];
+  if (restored.state === "STAYS_CLOSED" && !isGone) {
+    texts.push("Once it is restored they are deleted within an hour, except those an open report needs.");
+  }
+  if (restored.state === "CLOSES" && restored.getsDaysBack) {
+    const end = formatEventDay(restored.closesAt, timezone);
+    texts.push(`Restored now, the gallery ${restored.opensAgain ? "opens again and " : ""}closes on ${end}.`);
+  }
+  return texts.join(" ");
+};
+
+const removalOf = (event: EventDetail, now: number) => {
+  if (event.suspendedAt) return keptPhotosOf(event, now);
   const photos = photosOf(event);
   return photos === "SHOWN" && event.underReviewAt
     ? "The review keeps its photos for as long as it lasts. The event stays."
@@ -39,7 +71,7 @@ const removalOf = (event: EventDetail) => {
 };
 
 /** What has happened to an event and what comes next, in order. */
-export const scheduleOf = (event: EventDetail): Moment[] => {
+export const scheduleOf = (event: EventDetail, now: number): Moment[] => {
   const { createdAt, galleryOpensAt, galleryClosesAt, galleryState, galleryWindowDays, deactivatedAt } = event;
   // An event that was closed before its day came never opened.
   const opened = !deactivatedAt || deactivatedAt > galleryOpensAt;
@@ -58,7 +90,7 @@ export const scheduleOf = (event: EventDetail): Moment[] => {
           {
             at: galleryClosesAt,
             title: galleryState === "CLOSED" ? "Gallery closed" : "Gallery closes",
-            description: `${deactivatedAt ? "An organizer closed it early. " : ""}${removalOf(event)}`,
+            description: `${deactivatedAt ? "An organizer closed it early. " : ""}${removalOf(event, now)}`,
           },
         ]
       : []),
