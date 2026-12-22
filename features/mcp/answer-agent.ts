@@ -51,7 +51,6 @@ export const answerAgent = async (request: Request): Promise<Response> => {
   }
 
   const handler = createMcpHandler(() => makeServer(agent), {
-    responseMode: "json",
     maxRequestBodySize: MAX_BODY_BYTES,
     // Nothing here is announced later, and a stream that stays open would only cost.
     maxSubscriptions: 0,
