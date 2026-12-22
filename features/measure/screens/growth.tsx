@@ -17,7 +17,7 @@ import { changeOf, countOf, inPeriod, LEAST_PEOPLE, pointsBetween, share } from 
 
 type SectionProps = { period: Period };
 
-const tiles = ["New Accounts", "Invited by Someone", "New Accounts per Event"];
+const tiles = ["New Accounts", "Invited by Someone", "Invited Accounts per Event"];
 
 const cards = {
   weeks: {
@@ -56,7 +56,7 @@ const Tiles = async ({ period }: SectionProps) => {
         Their first event was someone else’s. {comparedWithBefore(firstSteps, previousFirstSteps, range.days)}
       </StatTile>
       <StatTile
-        label="New Accounts per Event"
+        label="Invited Accounts per Event"
         value={perEvent === null ? null : formatValue(perEvent, "decimal")}
         missing={range.daysCounted === range.days ? "No new events" : "Not enough days yet"}
       >
