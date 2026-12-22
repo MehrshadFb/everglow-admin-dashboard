@@ -51,7 +51,7 @@ export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
             label="Suspend Event"
             about={`“${report.eventTitle}”`}
             consequences={suspendEvent(report).consequences}
-            message="The event is suspended."
+            message={`“${report.eventTitle}” is suspended.`}
           />
         )}
       </div>

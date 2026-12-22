@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailsList } from "@/components/ui/details-list";
 import { TextField } from "@/components/ui/field";
-import { ChangeDone } from "@/features/changes/change-done";
+import { ChangeNote } from "@/features/changes/change-note";
 import { Consequences } from "@/features/changes/consequences";
 import { useChange } from "@/features/changes/use-change";
 import { editTitle, removeCover } from "@/features/events/actions";
@@ -16,11 +16,12 @@ type EventContentProps = { eventId: string; title: string; titleEdit: EventChang
 
 /** The two things of an event's own that moderators can change. */
 export const EventContent = ({ eventId, title, titleEdit, coverRemoval }: EventContentProps) => {
-  const { asking, done, result, ask, close, finish } = useChange<{ what: "title"; old: string } | { what: "cover" }>();
+  const { asking, note, place, ask, close, finish } = useChange<{ what: "title"; old: string } | { what: "cover" }>();
 
   return (
     <Card title="Title and Cover" description="Fix the title or cover without taking the event down.">
-      <ChangeDone done={done} result={result} />
+      {/* Everglow doesn't say whether an event has a cover, so nothing else here shows that it is gone. */}
+      <ChangeNote note={note} place={place} />
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => ask({ what: "title", old: title })}>Edit Title</Button>
         <Button onClick={() => ask({ what: "cover" })}>Remove Cover</Button>
@@ -35,7 +36,7 @@ export const EventContent = ({ eventId, title, titleEdit, coverRemoval }: EventC
             const next = String(fields.get("title")).trim();
             const problem = titleProblem(next, asking.old);
             if (problem) return { message: problem, next: "retry" };
-            return finish(editTitle({ eventId, title: next }), "The title is changed.");
+            return finish(editTitle({ eventId, title: next }), `The title is now “${next}”.`);
           }}
           onClose={close}
         >
@@ -51,7 +52,9 @@ export const EventContent = ({ eventId, title, titleEdit, coverRemoval }: EventC
           finalWord={coverRemoval.finalWord}
           action="Remove Cover"
           variant="error"
-          onConfirm={() => finish(removeCover({ eventId }), "The event has no cover now.")}
+          onConfirm={() =>
+            finish(removeCover({ eventId }), `“${title}” has no cover now.`, "The event has no cover now.")
+          }
           onClose={close}
         >
           <Consequences

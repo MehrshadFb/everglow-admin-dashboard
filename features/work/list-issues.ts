@@ -29,9 +29,16 @@ export type ListIssuesInput = z.input<typeof listSchema>;
 /** Prisma passes these through, and Postgres would read them as "anything". */
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
-/** Every word has to be in the title or the description. A key or a bare number also finds that issue. */
+/** Each word is looked for in every issue, so a search with a hundred of them would keep the database from the others. */
+const MAX_WORDS = 10;
+
+/**
+ * Every word has to be in the title or the description, up to the first ten different ones. A key or a bare number also
+ * finds that issue.
+ */
 const matchSearch = (search: string): Prisma.IssueWhereInput => {
-  const everyWord = search.split(/\s+/).map((word) => {
+  const words = [...new Set(search.toLowerCase().split(/\s+/))].slice(0, MAX_WORDS);
+  const everyWord = words.map((word) => {
     const contains = { contains: escapeLike(word), mode: "insensitive" } as const;
     return { OR: [{ title: contains }, { description: contains }] };
   });

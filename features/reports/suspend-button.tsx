@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { suspendAccount } from "@/features/accounts/actions";
-import { ChangeDone } from "@/features/changes/change-done";
+import { ChangeNote } from "@/features/changes/change-note";
 import { Consequences } from "@/features/changes/consequences";
 import { useChange } from "@/features/changes/use-change";
 import { suspendEvent } from "@/features/events/actions";
@@ -21,13 +21,13 @@ type SuspendButtonProps = {
 };
 
 export const SuspendButton = ({ target, label, about, warning, consequences, message }: SuspendButtonProps) => {
-  const { asking, done, result, ask, close, finish } = useChange<true>();
+  const { asking, note, place, ask, close, finish } = useChange<true>();
 
   return (
     <>
-      <ChangeDone done={done} result={result} />
+      <ChangeNote note={note} place={place} />
       {/* The report doesn't say what is suspended, so this lasts only as long as the page does. */}
-      {!done && (
+      {!note && (
         <Button isWide onClick={() => ask(true)}>
           {label}
         </Button>
@@ -39,7 +39,7 @@ export const SuspendButton = ({ target, label, about, warning, consequences, mes
           finalWord={null}
           action={label}
           variant="error"
-          onConfirm={() => finish("userId" in target ? suspendAccount(target) : suspendEvent(target), message)}
+          onConfirm={() => finish("userId" in target ? suspendAccount(target) : suspendEvent(target), message, message)}
           onClose={close}
         >
           <Consequences warning={warning ? { title: "Do This Last", text: warning } : undefined} texts={consequences} />

@@ -5,6 +5,8 @@ import { KeepAsEvidence } from "@/features/reports/keep-as-evidence";
 import { sampleReport } from "@/testing/sample-report";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/reports/actions", () => ({
   holdReport: vi.fn(),
@@ -38,11 +40,8 @@ describe("KeepAsEvidence", () => {
     await confirm("Set Hold");
     expect(holdReport).toHaveBeenCalledWith({ reportId, until: "2027-03-01T23:59:59.999Z", reason: "LEGAL" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    const done = screen.getByText("The hold is set.");
-    expect(document.activeElement?.contains(done)).toBe(true);
-
-    click("Record Authority Report");
-    expect(screen.queryByText("The hold is set.")).toBeNull();
+    expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "The report on the photo by @petra.lund is held." });
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Hold" }));
   });
 
   it("doesn't say it worked when it was refused, and keeps what was typed", async () => {
@@ -51,7 +50,7 @@ describe("KeepAsEvidence", () => {
     click("Set Hold");
     fireEvent.change(screen.getByLabelText("Hold Until"), { target: { value: "2027-03-01" } });
     await confirm("Set Hold");
-    expect(screen.queryByText("The hold is set.")).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe("Too many.");
     expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2027-03-01");
   });
