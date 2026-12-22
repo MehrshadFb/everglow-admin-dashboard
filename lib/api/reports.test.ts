@@ -45,7 +45,11 @@ describe("listReports", () => {
   it("asks with the filters and returns the page", async () => {
     const page = { items: [], aboutCaller: [], nextCursor: "next" };
     answer(page);
-    await expect(listReports({ queue: ["ORGANIZERS"], status: ["OPEN"], cursor: "abc" })).resolves.toEqual(page);
-    expect(asked()).toBe("https://api.example.com/api/v2/admin/reports?queue=ORGANIZERS&status=OPEN&cursor=abc");
+    await expect(
+      listReports({ queue: ["ORGANIZERS"], status: ["ACTIONED", "DISMISSED"], cursor: "abc" }),
+    ).resolves.toEqual(page);
+    expect(asked()).toBe(
+      "https://api.example.com/api/v2/admin/reports?queue=ORGANIZERS&status=ACTIONED&status=DISMISSED&cursor=abc",
+    );
   });
 });

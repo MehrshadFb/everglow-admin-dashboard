@@ -56,6 +56,11 @@ describe("highestWeek", () => {
     expect(highestWeek([week("Nov 30", 14, 0), week("Dec 7", 13, 1)])).toBe("The most in one week were 14.");
     expect(highestWeek([week("Nov 30", 0, 0)])).toBe("");
   });
+
+  it("speaks of a single report", () => {
+    expect(highestWeek([week("Nov 30", 1, 0), week("Dec 7", 0, 0)])).toBe("The most was 1, in the week of Nov 30.");
+    expect(highestWeek([week("Nov 30", 1, 0), week("Dec 7", 0, 1)])).toBe("The most in one week was 1.");
+  });
 });
 
 describe("reasonAdvice", () => {

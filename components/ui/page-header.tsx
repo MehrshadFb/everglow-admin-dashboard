@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 
 type PageHeaderProps = {
-  title: string;
+  /** Plain words, or a control that says and changes them. */
+  title: ReactNode;
   description: ReactNode;
   /** The list this page was opened from. */
   back?: { href: string; label: string };

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  deadlineOf,
   describeClosing,
   describeEscalations,
+  describeOverdue,
   describeTarget,
   reasonTone,
 } from "@/features/reports/describe-report";
@@ -75,18 +75,13 @@ describe("describeClosing", () => {
   });
 });
 
-describe("deadlineOf", () => {
-  const report = sampleReport({ createdAt: "2026-12-17T10:00:00.000Z", escalatedAt: "2026-12-18T10:00:00.000Z" });
-
-  it("is the legal limit when there is one", () => {
-    expect(deadlineOf(report)).toBe(report.removalDueAt);
-  });
-
-  it("is otherwise 24 hours in the queue it is in", () => {
-    expect(deadlineOf({ ...report, removalDueAt: null })).toBe("2026-12-19T10:00:00.000Z");
-    expect(deadlineOf({ ...report, removalDueAt: null, escalatedAt: null, queue: "ORGANIZERS" })).toBe(
-      "2026-12-18T10:00:00.000Z",
-    );
+describe("describeOverdue", () => {
+  it.each([
+    [{}, "Past Legal Limit"],
+    [{ removalDueAt: null }, "Overdue"],
+    [{ removalDueAt: null, queue: "ORGANIZERS" }, "Due to Move"],
+  ] as const)("%j: %s", (changes, label) => {
+    expect(describeOverdue(sampleReport(changes))).toBe(label);
   });
 });
 
