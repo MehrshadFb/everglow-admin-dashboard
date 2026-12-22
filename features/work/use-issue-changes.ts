@@ -25,7 +25,7 @@ const withChanges = (form: IssueForm, changes: Change[]): IssueForm =>
 const newerOf = (page: EditableIssue, answer: EditableIssue) => (answer.version > page.version ? answer : page);
 
 const changedFirst = (field: Field, issue: EditableIssue): Refusal => ({
-  message: `Someone else changed this first, so your choice wasn’t saved. ${describeNewer(field, issue)} Choose again if you still want to change it.`,
+  message: `Someone else changed this first, so yours wasn’t saved. ${describeNewer(field, issue)} Change it again if you still want to.`,
   next: "reload",
   fields: [],
 });
@@ -122,6 +122,9 @@ export const useIssueChanges = (page: EditableIssue) => {
         void sendAll();
       });
     },
+    /** For a change that can't even be tried, because the value is no longer the one on the page. */
+    refuse: (field: Field) =>
+      setRefused((earlier) => [...earlier, { fields: [field], refusal: changedFirst(field, newest.current) }]),
     /** One at a time. */
     refused: refused[0] ?? null,
     forgetRefused: () => setRefused((earlier) => earlier.slice(1)),
