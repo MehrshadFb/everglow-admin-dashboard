@@ -23,7 +23,7 @@ const about: Partial<Record<IssueStatus, string>> = {
   BACKLOG: "Planned, but nobody is starting yet.",
   DONE: "Closed issues stay here and stay searchable.",
   CANCELED: "Closed without being done.",
-  DUPLICATE: "Closed, because another issue covers them.",
+  DUPLICATE: "Closed, because the same work is in another issue.",
 };
 
 type GroupProps = { actor: Actor; view: IssueView; status: IssueStatus; count: number; now: number };
@@ -55,7 +55,7 @@ const OpenGroup = async ({ actor, view, status, count, now }: GroupProps) => {
 };
 
 const FoldedGroup = ({ view, status, count }: Omit<GroupProps, "actor" | "now">) => (
-  <section className="flex flex-wrap items-center gap-3 rounded-table p-3 ring-1 ring-gray-200">
+  <section className="flex flex-wrap items-center gap-3 rounded-table p-3 ring-1 ring-gray-400">
     <h2 className="flex">
       <StatusBadge status={status} />
     </h2>
