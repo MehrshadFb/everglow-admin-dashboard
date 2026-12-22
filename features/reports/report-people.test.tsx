@@ -55,25 +55,10 @@ describe("the people in a report's details", () => {
   });
 });
 
-describe("the people in the list of reports", () => {
-  const list = async (changes: Parameters<typeof sampleReport>[0]) => {
-    const reports = Promise.resolve({ items: [sampleReport(changes)], aboutCaller: [], nextCursor: null });
-    render(await ReportTable({ reports, view: readView({}), staffId: "someone-else" }));
-    return screen.getByRole("rowheader");
-  };
-
-  it.each([
-    ["a photo", {}, "Photo by @petra.lund"],
-    ["a member", { targetType: "MEMBER", photoId: null }, "Member @petra.lund"],
-  ] as const)("leads from %s to the report, and from the name to the account", async (_name, changes, text) => {
-    expect((await list(changes)).textContent).toContain(text);
-    expect(screen.getByRole("link", { name: text }).getAttribute("href")).toBe(`/reports/${sampleReport().id}`);
-    expect(screen.getByRole("link", { name: "@petra.lund" }).getAttribute("href")).toBe(reported);
-  });
-
-  it("only leads to the report once the account is deleted", async () => {
-    await list({ reportedUserId: null, evidence: { ...evidence!, subjectUsername: null } });
-    expect(screen.getByRole("link", { name: "Photo by a deleted account" })).toBeDefined();
-    expect(accounts()).toEqual([]);
-  });
+it("leads from a line in the list only to the report, so that nobody opens an account by accident", async () => {
+  const reports = Promise.resolve({ items: [sampleReport()], aboutCaller: [], nextCursor: null });
+  render(await ReportTable({ reports, view: readView({}), staffId: "someone-else" }));
+  const link = screen.getByRole("link", { name: "Photo by @petra.lund" });
+  expect(link.getAttribute("href")).toBe(`/reports/${sampleReport().id}`);
+  expect(accounts()).toEqual([]);
 });
