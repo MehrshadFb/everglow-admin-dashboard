@@ -1,6 +1,15 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 type DialogProps = {
   title: string;
@@ -22,12 +31,29 @@ const ignoreHeldEnter = (event: KeyboardEvent) => {
   if (event.key === "Enter" && event.repeat) event.preventDefault();
 };
 
+/** Whether there is more in it than fits, also after the window, the text or the zoom has changed. */
+const useScrolls = (ref: RefObject<HTMLElement | null>) => {
+  const [scrolls, setScrolls] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setScrolls(element.scrollHeight > element.clientHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+
+  return scrolls;
+};
+
 /**
  * Asks something before going on, over the page. Open while it is rendered. The browser's own dialog keeps the focus
  * inside, makes the page behind it inert and gives the focus back at the end.
  */
 export const Dialog = ({ title, about, children, step, footer, onClose, isBusy = false }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const scrolls = useScrolls(body);
   const titleId = useId();
   const contentId = useId();
 
@@ -56,14 +82,22 @@ export const Dialog = ({ title, about, children, step, footer, onClose, isBusy =
       }}
       className="m-auto max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-120 flex-col overflow-hidden rounded-card bg-background p-0 text-gray-1000 shadow-dialog backdrop:bg-overlay open:flex"
     >
-      <div id={contentId} className="flex min-h-0 flex-col gap-3 overflow-y-auto p-6">
-        <div className="flex flex-col gap-1">
-          <h2 id={titleId} className="text-xl leading-6.5 font-semibold tracking-[-0.02em]">
-            {title}
-          </h2>
-          <p className="text-sm wrap-anywhere text-gray-900">{about}</p>
+      {/* A stop for the keyboard only when there is something to scroll: not every browser makes one by itself. The
+          ring goes inside, because the dialog cuts off what sticks out. */}
+      <div
+        ref={body}
+        {...(scrolls && { role: "region", "aria-labelledby": titleId, tabIndex: 0 })}
+        className="min-h-0 overflow-y-auto rounded-t-card -outline-offset-2"
+      >
+        <div id={contentId} className="flex flex-col gap-3 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id={titleId} className="text-xl leading-6.5 font-semibold tracking-[-0.02em]">
+              {title}
+            </h2>
+            <p className="text-sm wrap-anywhere text-gray-900">{about}</p>
+          </div>
+          {children}
         </div>
-        {children}
       </div>
       <div className="flex flex-none flex-col gap-4 border-t border-gray-400 bg-background-subtle px-6 py-4">
         {step}
