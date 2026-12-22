@@ -30,6 +30,13 @@ export const TimeAgo = ({ at, now }: RelativeTimeProps) => (
   <time dateTime={at}>{formatAgo(Date.parse(at), useNow(now))}</time>
 );
 
+/** "9h Left" or "3h Over", to start a sentence about a deadline. Its color is that of the text around it. */
+export const DeadlineTitle = ({ at, now }: RelativeTimeProps) => {
+  const current = useNow(now);
+  const text = formatLeft(Date.parse(at), current);
+  return <time dateTime={at}>{Date.parse(at) < current ? text.replace("over", "Over") : `${text} Left`}</time>;
+};
+
 /** "9h", in red when it has passed or when `urgent` says it matters more than the rest. */
 export const TimeLeft = ({ at, now, urgent = false }: RelativeTimeProps & { urgent?: boolean }) => {
   const current = useNow(now);

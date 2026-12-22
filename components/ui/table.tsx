@@ -59,7 +59,12 @@ export const Cell = ({ muted, align, children }: { muted?: boolean; children: Re
 );
 
 /** The same table before its rows arrive. */
-export const TableSkeleton = ({ label, columns, minWidth }: Omit<TableProps, "children">) => (
+export const TableSkeleton = ({
+  label,
+  columns,
+  minWidth,
+  rows = 5,
+}: Omit<TableProps, "children"> & { rows?: number }) => (
   <Loading label={`Loading ${label}`}>
     <div className="overflow-hidden rounded-table ring-1 ring-gray-200">
       <table className={`w-full border-separate border-spacing-0 ${minWidth}`}>
@@ -73,7 +78,7 @@ export const TableSkeleton = ({ label, columns, minWidth }: Omit<TableProps, "ch
           </tr>
         </thead>
         <tbody>
-          {["first", "second", "third", "fourth", "fifth"].map((row) => (
+          {Array.from({ length: rows }, (_, row) => (
             <tr key={row} className="group/row">
               {columns.map(({ label: name }) => (
                 <td key={name} className={cell}>
