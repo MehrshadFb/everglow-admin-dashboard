@@ -1,12 +1,11 @@
 import type { Account } from "@/lib/api/accounts";
 import { formatCount } from "@/lib/format-count";
 
-type Named = Pick<Account, "name" | "username">;
-
-export const nameOf = ({ name }: Named) => name ?? "No Name Yet";
+export const nameOf = ({ name }: Pick<Account, "name">) => name ?? "No Name Yet";
 
 /** The line under the name. An account has neither until its owner has finished signing up. */
-export const usernameOf = ({ username }: Named) => (username ? `@${username}` : "Hasn’t finished signing up");
+export const usernameOf = ({ username }: Pick<Account, "username">) =>
+  username ? `@${username}` : "Hasn’t finished signing up";
 
 /** Whether it is the account of the person looking. The API tells everyone else how many blocked it. */
 export const isOwn = ({ blocksReceived }: Pick<Account, "blocksReceived">) => blocksReceived === null;

@@ -34,7 +34,7 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
           <>
             {organizer ? (
               <>
-                Organized by <AccountLink id={organizer.userId} name={organizer.name} username={organizer.username} />
+                Organized by <AccountLink id={organizer.userId} name={organizer.name} />
               </>
             ) : (
               "Nobody organizes it"

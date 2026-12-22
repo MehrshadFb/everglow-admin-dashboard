@@ -9,9 +9,9 @@ const MOST_ORGANIZERS = 5;
 const Organizers = ({ organizers }: Pick<EventDetail, "organizers">) => {
   return (
     <ul className="flex flex-col gap-1">
-      {organizers.slice(0, MOST_ORGANIZERS).map(({ userId, name, username }) => (
+      {organizers.slice(0, MOST_ORGANIZERS).map(({ userId, name }) => (
         <li key={userId}>
-          <AccountLink id={userId} name={name} username={username} />
+          <AccountLink id={userId} name={name} />
         </li>
       ))}
       {organizers.length > MOST_ORGANIZERS && <li className="text-gray-900">And more, among the members</li>}
