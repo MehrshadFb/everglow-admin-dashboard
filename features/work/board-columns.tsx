@@ -20,7 +20,7 @@ type BoardColumnProps = { status: IssueStatus; count: ReactNode } & Omit<Compone
 export const BoardColumn = ({ status, count, children, ...rest }: BoardColumnProps) => (
   <section
     {...rest}
-    className="flex min-w-0 flex-col gap-2 rounded-card bg-background-subtle p-2 data-[over=true]:bg-gray-100 data-[over=true]:outline-2 data-[over=true]:outline-blue-700"
+    className="flex min-w-0 flex-col gap-2 rounded-card bg-background-subtle p-2 data-[over=true]:bg-gray-100 data-[over=true]:outline-2 data-[over=true]:outline-focus"
   >
     <h2 className="flex items-center gap-2 p-1">
       <StatusBadge status={status} /> <span className="text-gray-900 tabular-nums">{count}</span>
