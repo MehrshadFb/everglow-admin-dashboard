@@ -6,6 +6,9 @@ import { getEnv } from "@/lib/env";
 
 const TIMEOUT_MS = 8_000;
 
+/** Removing a photo can mean removing its copies in other events too, so a change gets longer than a page does. */
+const CHANGE_TIMEOUT_MS = 30_000;
+
 /** Codes are capitals only, so nothing else a response says can end up in an error or a log. */
 const errorEnvelope = z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/) });
 
@@ -17,15 +20,23 @@ const noAnswer = (error: unknown) => {
   return new ApiError({ code: timedOut ? "TIMEOUT" : "UNREACHABLE", status: null });
 };
 
+type RequestOptions = { accept: string; signal: AbortSignal; method?: string; body?: unknown };
+
 /** Asks the Everglow API as the signed-in person. */
-const request = async (path: string, { accept, signal }: { accept: string; signal: AbortSignal }) => {
+const request = async (path: string, { accept, signal, method = "GET", body }: RequestOptions) => {
   const token = await getAccessToken();
   if (!token) throw new ApiError({ code: "UNAUTHORIZED", status: 401 });
 
   try {
     return await fetch(new URL(path, getEnv().EVERGLOW_API_URL), {
+      method,
       cache: "no-store",
-      headers: { Accept: accept, Authorization: `Bearer ${token}` },
+      headers: {
+        Accept: accept,
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
       // The API never redirects. Following one could carry the token somewhere else.
       redirect: "error",
       signal,
@@ -78,4 +89,18 @@ export const apiGetFile = async (path: string, signal: AbortSignal): Promise<Res
   const response = await request(path, { accept: "*/*", signal });
   if (!response.ok) throw refusal(await readAnswer(response));
   return response;
+};
+
+type Change = { method: "POST" | "PUT" | "PATCH" | "DELETE"; path: string; body?: unknown };
+
+/**
+ * Changes something through the Everglow API as the signed-in person. Throws an ApiError when it refused, or when it
+ * isn't known whether it happened. What it answers to a success isn't read: once the change is made, nothing about the
+ * answer may make it look as if it wasn't.
+ */
+export const apiSend = async ({ method, path, body }: Change): Promise<void> => {
+  const signal = AbortSignal.timeout(CHANGE_TIMEOUT_MS);
+  const response = await request(path, { accept: "application/json", signal, method, body });
+  if (!response.ok) throw refusal(await readAnswer(response));
+  await response.body?.cancel();
 };

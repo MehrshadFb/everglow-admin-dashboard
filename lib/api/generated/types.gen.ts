@@ -24,6 +24,16 @@ export type ReportStatus = 'OPEN' | 'ACTIONED' | 'DISMISSED' | 'TARGET_GONE';
 export type ReportQueue = 'ORGANIZERS' | 'PLATFORM';
 
 /**
+ * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. Every action closes all OPEN reports on the same target.
+ */
+export type ReportResolutionAction = 'REMOVE_PHOTO' | 'REMOVE_MEMBER' | 'DISMISS';
+
+/**
+ * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
+ */
+export type MemberPhotos = 'KEEP' | 'DELETE';
+
+/**
  * Why the report closed. Null while OPEN, and on reports closed before it was recorded.
  */
 export type ReportClosedReason = 'PHOTO_REMOVED' | 'MEMBER_REMOVED' | 'ACCOUNT_SUSPENDED' | 'EVENT_SUSPENDED' | 'EVENT_DELETED' | 'DISMISSED' | 'PHOTO_DELETED' | 'ACCOUNT_DELETED' | 'REPORTER_REMOVED';
@@ -224,6 +234,17 @@ export type PlatformReportResponseDto = {
     authorityReference: string | null;
 };
 
+export type ResolvePlatformReportDto = {
+    /**
+     * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. Every action closes all OPEN reports on the same target.
+     */
+    action: ReportResolutionAction;
+    /**
+     * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
+     */
+    photos?: MemberPhotos;
+};
+
 export type ApiErrorDto = {
     message: string;
     /**
@@ -322,6 +343,44 @@ export type PlatformModerationControllerGetReportResponses = {
 
 export type PlatformModerationControllerGetReportResponse = PlatformModerationControllerGetReportResponses[keyof PlatformModerationControllerGetReportResponses];
 
+export type PlatformModerationControllerResolveReportData = {
+    body: ResolvePlatformReportDto;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/reports/{reportId}';
+};
+
+export type PlatformModerationControllerResolveReportErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerResolveReportError = PlatformModerationControllerResolveReportErrors[keyof PlatformModerationControllerResolveReportErrors];
+
+export type PlatformModerationControllerResolveReportResponses = {
+    /**
+     * The resolved report
+     */
+    200: {
+        data: PlatformReportResponseDto;
+        meta: ResponseMetaDto;
+    };
+};
+
+export type PlatformModerationControllerResolveReportResponse = PlatformModerationControllerResolveReportResponses[keyof PlatformModerationControllerResolveReportResponses];
+
 export type PlatformModerationControllerEvidenceData = {
     body?: never;
     path: {
@@ -356,3 +415,38 @@ export type PlatformModerationControllerEvidenceResponses = {
 };
 
 export type PlatformModerationControllerEvidenceResponse = PlatformModerationControllerEvidenceResponses[keyof PlatformModerationControllerEvidenceResponses];
+
+export type PlatformModerationControllerSuspendEventData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/events/{eventId}/suspend';
+};
+
+export type PlatformModerationControllerSuspendEventErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerSuspendEventError = PlatformModerationControllerSuspendEventErrors[keyof PlatformModerationControllerSuspendEventErrors];
+
+export type PlatformModerationControllerSuspendEventResponses = {
+    /**
+     * Event suspended (empty data envelope at runtime)
+     */
+    204: void;
+};
+
+export type PlatformModerationControllerSuspendEventResponse = PlatformModerationControllerSuspendEventResponses[keyof PlatformModerationControllerSuspendEventResponses];
