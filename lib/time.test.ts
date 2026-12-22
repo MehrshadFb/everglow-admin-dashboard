@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY, formatAgo, formatDate, formatLeft, HOUR, MINUTE } from "@/lib/time";
+import { DAY, formatAgo, formatDate, formatLeft, formatUntil, HOUR, MINUTE } from "@/lib/time";
 
 const now = Date.parse("2026-12-18T19:12:00Z");
 
@@ -40,5 +40,17 @@ describe("formatDate", () => {
     expect(formatDate(at, { style: "minute", timeZone: "UTC" })).toBe("Dec 19, 2026, 3:12 AM");
     expect(formatDate(at, { style: "minute", timeZone: "America/Toronto" })).toBe("Dec 18, 2026, 10:12 PM");
     expect(formatDate(at, { style: "date", timeZone: "America/Toronto" })).toBe("Dec 18, 2026");
+  });
+});
+
+describe("formatUntil", () => {
+  it.each([
+    [7 * DAY + HOUR, "in 7 days"],
+    [47 * HOUR, "in 47h"],
+    [MINUTE / 2, "in under 1 min"],
+    [0, "now"],
+    [-DAY, "now"],
+  ])("%s ms ahead is %s", (ms, text) => {
+    expect(formatUntil(now + ms, now)).toBe(text);
   });
 });

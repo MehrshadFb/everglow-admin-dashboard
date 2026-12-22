@@ -14,6 +14,7 @@ import {
   reasonLabels,
   reasonTone,
 } from "@/features/reports/describe-report";
+import { ReportedEvent } from "@/features/reports/reported-event";
 import { ReportsAboutYou } from "@/features/reports/reports-about-you";
 import { columnsOf, MIN_WIDTH } from "@/features/reports/report-table-skeleton";
 import { type ReportView, type Tab, viewHref } from "@/features/reports/report-view";
@@ -37,7 +38,7 @@ const ReportRow = ({ report, staffId, now }: { report: ReportListItem; staffId: 
       </span>
     </RowHeader>
     <Cell>
-      <span className="wrap-anywhere">{report.eventTitle}</span>
+      <ReportedEvent report={report} />
     </Cell>
     <Cell muted>{why(report, staffId)}</Cell>
     {report.status === "OPEN" ? (

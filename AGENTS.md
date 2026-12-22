@@ -20,11 +20,11 @@ The rules for this repo, for people and for coding agents. This is the only plac
 
 ## Code
 
-- **Folders:** `app/` holds routes and stays thin. `features/<area>/` holds what an area needs (`reports`, `accounts`, `work`, `mcp`). `components/ui/` holds shared controls. `lib/` holds code with no screen. Create a folder when its first file needs it.
+- **Folders:** `app/` holds routes and stays thin. `features/<area>/` holds what an area needs (`reports`, `accounts`, `work`, `mcp`). `components/ui/` holds shared controls and `components/charts/` the charts. `lib/` holds code with no screen. Create a folder when its first file needs it.
 - **Names:** kebab-case files. A test sits next to its file, as `name.test.ts`, or `name.db.test.ts` when it needs a real Postgres.
 - **Style:** arrow functions, named exports except where Next.js needs a default one. Prettier and ESLint decide the rest.
 - **Shared controls:** look in `components/ui/` before making one. A new look for the same job is a variant there, not a copy in a screen.
-- **Colors and radii:** use the Geist names in `app/globals.css`, never a raw hex value.
+- **Colors and radii:** use the Geist names in `app/globals.css`, never a raw hex value. Charts have a few more in `components/charts/chart-colors.css`.
 - **Words on screen:** plain and short. Headings in Title Case, buttons as Verb + Noun ("Suspend Event").
 - **Comments** say why, not what.
 
