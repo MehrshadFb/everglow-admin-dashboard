@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveIssue } from "@/features/work/actions";
+import { nameIssue } from "@/features/work/describe-issue";
 import { catchUp, changedFields, type EditableIssue, type EditDraft, rebase } from "@/features/work/editable-issue";
 import { type IssueForm, pickInput } from "@/features/work/issue-form";
 import { useAnswer } from "@/features/work/use-answer";
@@ -72,6 +73,7 @@ export const useIssueEdit = ({ issue, draftKey, fields }: IssueEditOptions) => {
   };
 
   return {
+    about: nameIssue({ key: issue.key, title: issue.form.title }),
     form: current.mine,
     change: (part: Partial<IssueForm>) => setDraft({ ...current, mine: { ...current.mine, ...part } }),
     isOpen,
