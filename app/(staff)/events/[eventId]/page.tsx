@@ -3,8 +3,11 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { AccountLink } from "@/features/accounts/account-link";
+import { EventActions } from "@/features/events/event-actions";
 import { EventBadges } from "@/features/events/event-badges";
 import { EventCapacity } from "@/features/events/event-capacity";
+import { coverRemovalOf, restorationOf, reviewEndOf, suspensionOf, titleEditOf } from "@/features/events/event-changes";
+import { EventContent } from "@/features/events/event-content";
 import { EventDay } from "@/features/events/event-day";
 import { EventFacts } from "@/features/events/event-facts";
 import { EventMembers } from "@/features/events/event-members";
@@ -14,6 +17,9 @@ import { getEvent } from "@/lib/api/events";
 import { orNotFound } from "@/lib/api/or-not-found";
 import { requireStaff } from "@/lib/auth/staff";
 import { readId } from "@/lib/read-id";
+
+/** For the changes, which run as this page's own actions: the API gets 30 seconds to make one. */
+export const maxDuration = 60;
 
 // Not the event's title: a title stays in the browser's history.
 export const metadata: Metadata = { title: "Event" };
@@ -43,7 +49,20 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
             {event.plan === "FREE" && " · Free plan"}
           </>
         }
-        actions={<EventBadges {...event} />}
+        actions={
+          <EventActions
+            key={event.id}
+            eventId={event.id}
+            title={event.title}
+            isSuspended={event.suspendedAt !== null}
+            isUnderReview={event.underReviewAt !== null}
+            suspension={suspensionOf(event)}
+            restoration={restorationOf(event)}
+            reviewEnd={reviewEndOf(event)}
+          >
+            <EventBadges {...event} />
+          </EventActions>
+        }
       />
       <EventNotes event={event} />
       <div className="flex flex-wrap items-start gap-6">
@@ -52,6 +71,13 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
           <EventMembers event={event} />
         </div>
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
+          <EventContent
+            key={event.id}
+            eventId={event.id}
+            title={event.title}
+            titleEdit={titleEditOf(event)}
+            coverRemoval={coverRemovalOf(event)}
+          />
           <EventFacts event={event} />
           <EventSchedule event={event} />
           <Card title="Photos">
