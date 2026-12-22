@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { type Actor, requireWrite } from "@/features/work/access";
 import { type ActivityEntry, madeBy, recordActivity } from "@/features/work/activity";
+import { fingerprintOf, recordAgentChange, requireMayChange } from "@/features/work/agent-changes";
 import { inWorkTransaction, withWorkDatabase, type WorkTransaction } from "@/features/work/database";
 import { commentBodySchema, parseInput } from "@/features/work/input";
 import { requireIssueNumber } from "@/features/work/issue-key";
@@ -30,13 +31,16 @@ type CommentChange = {
   issueId: string;
   commentId: string;
   kind: "COMMENTED" | "COMMENT_EDITED" | "COMMENT_DELETED";
+  fingerprint?: string;
 };
 
 /** A comment moves its issue up the list, like any other change to it. */
-const recordCommentChange = async (tx: WorkTransaction, { actor, at, issueId, commentId, kind }: CommentChange) => {
+const recordCommentChange = async (tx: WorkTransaction, change: CommentChange) => {
+  const { actor, at, issueId, commentId, kind } = change;
   const entry: ActivityEntry = { kind, data: { commentId } };
   await tx.issue.update({ where: { id: issueId }, data: { updatedAt: at } });
   await recordActivity(tx, { actor, at, issueId, entries: [entry] });
+  await recordAgentChange(tx, change);
 };
 
 /** Newest first, like every list here. A screen that reads downwards turns the page over. */
@@ -63,15 +67,17 @@ export const listComments = async (_actor: Actor, key: string, input: PageInput 
 export const addComment = async (actor: Actor, key: string, input: z.input<typeof addSchema>) => {
   requireWrite(actor);
   const { body } = parseInput(addSchema, input);
+  const fingerprint = fingerprintOf("COMMENTED", [requireIssueNumber(key), body]);
 
   return inWorkTransaction(async (tx) => {
+    await requireMayChange(tx, actor, fingerprint);
     const issueId = await requireIssueId(tx, key);
     const at = new Date();
     const { actorId, actingForId } = madeBy(actor);
     const data = { issueId, body, authorId: actorId, actingForId, createdAt: at };
     const { id: commentId } = await tx.comment.create({ data, select: { id: true } });
     await saveMentions(tx, { issueId, commentId, markdown: body });
-    await recordCommentChange(tx, { actor, at, issueId, commentId, kind: "COMMENTED" });
+    await recordCommentChange(tx, { actor, at, issueId, commentId, kind: "COMMENTED", fingerprint });
     return readComment(tx, commentId);
   });
 };
@@ -106,6 +112,7 @@ export const editComment = async (actor: Actor, id: string, input: z.input<typeo
   const { version, body } = parseInput(editSchema, input);
 
   return inWorkTransaction(async (tx) => {
+    await requireMayChange(tx, actor);
     const { issueId } = await lockComment(tx, actor, commentId, version);
     const at = new Date();
     await tx.comment.update({ where: { id }, data: { body, version: { increment: 1 }, editedAt: at } });
