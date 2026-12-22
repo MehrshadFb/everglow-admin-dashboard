@@ -5,7 +5,6 @@ import type { Refusal } from "@/components/ui/confirm-dialog";
 import { runChange } from "@/features/changes/run-change";
 import { zReportHoldReason } from "@/lib/api/generated/zod.gen";
 import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
-import { suspendEvent } from "@/lib/api/suspensions";
 
 const verdictSchema = z.union([
   z.object({ reportId: z.uuid(), action: z.enum(["REMOVE_PHOTO", "DISMISS"]) }),
@@ -14,11 +13,6 @@ const verdictSchema = z.union([
 
 export const decideReport = async (input: z.infer<typeof verdictSchema>): Promise<Refusal | null> =>
   runChange(verdictSchema, input, ({ reportId, ...verdict }) => resolveReport(reportId, verdict));
-
-const eventSchema = z.object({ eventId: z.uuid() });
-
-export const suspendReportedEvent = async (input: z.infer<typeof eventSchema>): Promise<Refusal | null> =>
-  runChange(eventSchema, input, ({ eventId }) => suspendEvent(eventId));
 
 const holdSchema = z.object({ reportId: z.uuid(), until: z.iso.datetime(), reason: zReportHoldReason });
 

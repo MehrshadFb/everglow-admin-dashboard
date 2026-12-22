@@ -1,13 +1,15 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { decideReport, suspendReportedEvent } from "@/features/reports/actions";
+import { suspendEvent } from "@/features/events/actions";
+import { decideReport } from "@/features/reports/actions";
 import { DecisionForm } from "@/features/reports/decision-form";
 import { verdictsFor } from "@/features/reports/verdicts";
 import { sampleReport } from "@/testing/sample-report";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/features/reports/actions", () => ({ decideReport: vi.fn(), suspendReportedEvent: vi.fn() }));
+vi.mock("@/features/reports/actions", () => ({ decideReport: vi.fn() }));
+vi.mock("@/features/events/actions", () => ({ suspendEvent: vi.fn() }));
 
 const form = (changes: Parameters<typeof sampleReport>[0] = {}, closing: string | null = null) => {
   const report = sampleReport(changes);
@@ -61,11 +63,11 @@ describe("DecisionForm", () => {
   });
 
   it("suspends the event for a report about it", async () => {
-    vi.mocked(suspendReportedEvent).mockResolvedValue(null);
+    vi.mocked(suspendEvent).mockResolvedValue(null);
     render(form({ targetType: "EVENT", reason: "SPAM" }));
     click("Suspend Event");
     await confirm("Suspend Event");
-    expect(suspendReportedEvent).toHaveBeenCalledWith({ eventId: sampleReport().eventId });
+    expect(suspendEvent).toHaveBeenCalledWith({ eventId: sampleReport().eventId });
   });
 
   it("doesn't claim that nothing happened when the answer is lost", async () => {

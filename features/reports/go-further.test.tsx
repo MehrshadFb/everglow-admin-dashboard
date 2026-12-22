@@ -7,7 +7,7 @@ import { stubDialog } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/accounts/actions", () => ({ suspendAccount: vi.fn() }));
-vi.mock("@/features/reports/actions", () => ({ suspendReportedEvent: vi.fn() }));
+vi.mock("@/features/events/actions", () => ({ suspendEvent: vi.fn() }));
 
 const show = (changes: Parameters<typeof sampleReport>[0] = {}) =>
   render(<GoFurther report={sampleReport(changes)} now={0} />);

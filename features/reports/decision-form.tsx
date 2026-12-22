@@ -5,8 +5,9 @@ import { Button, PageLink } from "@/components/ui/button";
 import { ChoiceCards } from "@/components/ui/choice-cards";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
-import { decideReport, suspendReportedEvent } from "@/features/reports/actions";
 import { UNCERTAIN } from "@/features/changes/refusals";
+import { suspendEvent } from "@/features/events/actions";
+import { decideReport } from "@/features/reports/actions";
 import type { Verdict } from "@/features/reports/verdicts";
 
 type DecisionFormProps = {
@@ -22,7 +23,7 @@ type DecisionFormProps = {
 const send = (verdict: Verdict["value"], fields: FormData, { reportId, eventId }: DecisionFormProps) => {
   switch (verdict) {
     case "SUSPEND_EVENT":
-      return suspendReportedEvent({ eventId: eventId ?? "" });
+      return suspendEvent({ eventId: eventId ?? "" });
     case "REMOVE_MEMBER":
       return decideReport({
         reportId,

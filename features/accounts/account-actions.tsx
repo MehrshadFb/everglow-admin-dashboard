@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { liftSuspension, suspendAccount } from "@/features/accounts/actions";
 import { ChangeDone } from "@/features/changes/change-done";
+import { Consequences } from "@/features/changes/consequences";
 import { useChange } from "@/features/changes/use-change";
 
 type AccountActionsProps = {
@@ -44,9 +45,7 @@ export const AccountActions = ({ userId, isSuspended, person, suspension, liftin
           onConfirm={() => finish(suspendAccount({ userId }), "The account is suspended.")}
           onClose={close}
         >
-          {suspension.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
+          <Consequences texts={suspension} />
         </ConfirmDialog>
       )}
       {asking === "lift" && (
@@ -58,9 +57,7 @@ export const AccountActions = ({ userId, isSuspended, person, suspension, liftin
           onConfirm={() => finish(liftSuspension({ userId }), "The suspension is lifted.")}
           onClose={close}
         >
-          {lifting.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
+          <Consequences texts={lifting} />
         </ConfirmDialog>
       )}
     </>
