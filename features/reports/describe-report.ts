@@ -1,0 +1,124 @@
+import type { BadgeTone } from "@/components/ui/badge";
+import type { ReportListItem } from "@/lib/api/reports";
+import { HOUR } from "@/lib/time";
+
+type Reason = ReportListItem["reason"];
+type Escalation = ReportListItem["escalationReasons"][number];
+
+export const reasonLabels: Record<Reason, string> = {
+  CHILD_SAFETY: "Child Safety",
+  NON_CONSENSUAL_INTIMATE_IMAGE: "Intimate Image",
+  NUDITY_OR_SEXUAL: "Nudity or Sexual",
+  HARASSMENT: "Harassment",
+  VIOLENCE: "Violence",
+  SPAM: "Spam",
+  OTHER: "Other",
+};
+
+/** The two reasons organizers never see, with a legal procedure each. */
+export const isModeratorsOnly = (reason: Reason) =>
+  reason === "CHILD_SAFETY" || reason === "NON_CONSENSUAL_INTIMATE_IMAGE";
+
+export const reasonTone = ({
+  reason,
+  status,
+  escalationReasons,
+}: Pick<ReportListItem, "reason" | "status" | "escalationReasons">): BadgeTone => {
+  if (isModeratorsOnly(reason)) return "red";
+  return status === "OPEN" && escalationReasons.includes("EVENT_UNDER_REVIEW") ? "amber" : "gray";
+};
+
+/** Who the report is about, as they were called when it was filed. "@sam", or what is left to say without a name. */
+export const describeSubject = ({ reportedUserId, evidence }: Pick<ReportListItem, "reportedUserId" | "evidence">) => {
+  if (evidence?.subjectUsername) return `@${evidence.subjectUsername}`;
+  return reportedUserId === null ? "a deleted account" : "an account with no username";
+};
+
+/** "Photo by @sam". What a row and a page call the report. */
+export const describeTarget = (report: Pick<ReportListItem, "targetType" | "reportedUserId" | "evidence">) => {
+  if (report.targetType === "EVENT") return "The event itself";
+  return report.targetType === "PHOTO" ? `Photo by ${describeSubject(report)}` : `Member ${describeSubject(report)}`;
+};
+
+const hidden: Record<ReportListItem["targetType"], string> = {
+  PHOTO: " The photo is hidden from everyone.",
+  EVENT: " The cover is hidden from everyone.",
+  MEMBER: "",
+};
+
+/** Why a report is with the moderators, the reason that says the most first. */
+const escalations: [Escalation, (report: Pick<ReportListItem, "targetType">) => string][] = [
+  ["INTIMATE_IMAGE", ({ targetType }) => `Intimate image: only moderators handle these.${hidden[targetType]}`],
+  ["CHILD_SAFETY", ({ targetType }) => `Child safety: only moderators handle these.${hidden[targetType]}`],
+  ["EVENT_UNDER_REVIEW", () => "It put the event under review: no joins and no new photos until that is lifted."],
+  ["TARGET_IS_EVENT", () => "It’s about the event itself, which its organizers can’t judge."],
+  ["TARGET_IS_SOLE_ORGANIZER", () => "The person reported is the event’s only organizer and can’t judge it."],
+  ["TARGET_IS_ORGANIZER", () => "The person reported organizes the event and can’t judge it."],
+  ["TARGET_DELETED", () => "What it was about is deleted, but the report is too serious to close by itself."],
+  ["SEVERE_DISMISSED", () => "An organizer dismissed it, or removed who filed it. Moderators check the serious ones."],
+  ["GALLERY_CLOSED", () => "The gallery is closed, so organizers can’t see the photos any more."],
+  ["ORGANIZER_TIMEOUT", () => "Organizers left it open for 24 hours."],
+  ["HIDE_THRESHOLD_REACHED", () => "Enough members reported the photo to hide it."],
+  ["SEVERE_REASON", () => "Moderators hear about nudity and violence right away."],
+];
+
+/** Every reason it is here, the most telling first. */
+export const describeEscalations = (report: Pick<ReportListItem, "targetType" | "escalationReasons">): string[] => {
+  const reasons = new Set(report.escalationReasons);
+  // The only organizer is an organizer too, and hearing it once is enough.
+  if (reasons.has("TARGET_IS_SOLE_ORGANIZER")) reasons.delete("TARGET_IS_ORGANIZER");
+
+  const known = escalations.filter(([reason]) => reasons.has(reason)).map(([, text]) => text(report));
+  return known.length > 0 ? known : ["With the moderators, for a reason this dashboard doesn’t know yet."];
+};
+
+const outcomes = { ACTIONED: "Upheld", DISMISSED: "Dismissed", TARGET_GONE: "No Verdict" } as const;
+
+export const describeOutcome = (status: Exclude<ReportListItem["status"], "OPEN">) => outcomes[status];
+
+type Closed = Pick<ReportListItem, "targetType" | "closedReason" | "closedByRole" | "resolvedById">;
+
+/** How a report closed. The API says in which role someone closed it, and never who, so only "you" is a person. */
+export const describeClosing = ({ targetType, closedReason, closedByRole, resolvedById }: Closed, staffId: string) => {
+  const moderator = resolvedById === staffId ? "you" : "a moderator";
+  const by = closedByRole === "PLATFORM" ? ` by ${moderator}` : closedByRole === "ORGANIZER" ? " by an organizer" : "";
+
+  switch (closedReason) {
+    case "PHOTO_REMOVED":
+      return `${targetType === "EVENT" ? "Cover" : "Photo"} removed${by}.`;
+    case "MEMBER_REMOVED":
+      return `Member removed from the event${by}.`;
+    case "ACCOUNT_SUSPENDED":
+      return `Account suspended${by}.`;
+    case "EVENT_SUSPENDED":
+      return `Event suspended${by}.`;
+    case "EVENT_DELETED":
+      return closedByRole === "SYSTEM" ? "The event was deleted before anyone decided." : `Event deleted${by}.`;
+    case "DISMISSED":
+      return `Dismissed${by}.`;
+    case "REPORTER_REMOVED":
+      return `The person who filed it was removed from the event${by}.`;
+    case "PHOTO_DELETED":
+      return closedByRole === "SUBJECT"
+        ? "The person who added the photo deleted it before anyone decided."
+        : "The photo was deleted before anyone decided.";
+    case "ACCOUNT_DELETED":
+      return "The account was deleted before anyone decided.";
+    default:
+      return `Closed${by}. The reason isn’t known.`;
+  }
+};
+
+const later = (at: string, ms: number) => new Date(Date.parse(at) + ms).toISOString();
+
+/**
+ * When an open report has to be dealt with: the legal limit if it has one, or else 24 hours after it reached the queue
+ * it is in. For the organizers' queue that is when it moves to the moderators.
+ */
+export const deadlineOf = ({
+  queue,
+  createdAt,
+  escalatedAt,
+  removalDueAt,
+}: Pick<ReportListItem, "queue" | "createdAt" | "escalatedAt" | "removalDueAt">) =>
+  removalDueAt ?? later(queue === "PLATFORM" ? (escalatedAt ?? createdAt) : createdAt, 24 * HOUR);

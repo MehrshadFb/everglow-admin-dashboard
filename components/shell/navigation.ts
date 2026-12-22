@@ -9,7 +9,7 @@ export type NavGroup = { label: string | null; items: NavItem[] };
  */
 export const navigation: NavGroup[] = [
   { label: null, items: [{ label: "Overview", href: "/", icon: "overview" }] },
-  { label: "Review", items: [] },
+  { label: "Review", items: [{ label: "Reports", href: "/reports", icon: "reports" }] },
   { label: "Manage", items: [] },
   { label: "Measure", items: [] },
   { label: "Record", items: [] },
