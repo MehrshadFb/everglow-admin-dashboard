@@ -20,7 +20,7 @@ export const SearchField = ({ action, name, label, placeholder, defaultValue, er
 
   return (
     <Form action={action} prefetch={false} role="search" className="flex max-w-105 min-w-0 flex-col gap-1.5">
-      <label className="flex h-8 items-center gap-2 rounded-control border border-gray-200 px-2.5 text-gray-900 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700">
+      <label className="flex h-8 items-center gap-2 rounded-control border border-gray-400 px-2.5 text-gray-900 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
         <Icon name="search" />
         <span className="sr-only">{label}</span>
         <input

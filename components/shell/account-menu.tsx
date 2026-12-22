@@ -57,7 +57,7 @@ export const AccountMenu = ({ name, username, role }: Account) => {
   };
 
   return (
-    <div ref={container} onKeyDown={closeOnEscape} className="relative border-t border-gray-200 pt-2">
+    <div ref={container} onKeyDown={closeOnEscape} className="relative border-t border-gray-400 pt-2">
       <button
         ref={button}
         type="button"
