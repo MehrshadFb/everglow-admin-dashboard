@@ -27,9 +27,12 @@ export const ChartCard = ({ title, description, table, howToRead, whatToDo, chil
           <p className="text-pretty text-gray-900">{description}</p>
         </div>
         {table && (
-          <Button variant="tertiary" onClick={() => setAsTable(!asTable)}>
-            {asTable ? "View as Chart" : "View as Table"}
-          </Button>
+          // Its label lines up with the title when it wraps under it.
+          <div className="-ml-3">
+            <Button variant="tertiary" onClick={() => setAsTable(!asTable)}>
+              {asTable ? "View as Chart" : "View as Table"}
+            </Button>
+          </div>
         )}
       </div>
       {asTable && table ? table : children}
