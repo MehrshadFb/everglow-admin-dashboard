@@ -11,6 +11,8 @@ type PaginationProps = {
   count: number;
   /** What they are, for one and for more: ["report", "reports"]. */
   nouns: [one: string, many: string];
+  /** What the two links say, for a list where "previous" and "next" could mean either way. */
+  steps?: [previous: string, next: string];
   /** The address of a page of this list, with its filters. */
   hrefOf: (page: ListPage) => string;
 };
@@ -38,7 +40,15 @@ export const PageStatus = ({ page }: { page: ListPage }) => (
  * Under a list that pages with a cursor, also when the page is empty. A list that fits on one page only says how many it
  * shows.
  */
-export const Pagination = ({ label, page, nextCursor, count, nouns, hrefOf }: PaginationProps) => {
+export const Pagination = ({
+  label,
+  page,
+  nextCursor,
+  count,
+  nouns,
+  steps = ["Previous", "Next"],
+  hrefOf,
+}: PaginationProps) => {
   const shown = `${count} ${nouns[count === 1 ? 0 : 1]}`;
   if (page.number === 1 && nextCursor === null) {
     return count > 0 && <p className="text-[13px] text-gray-900 tabular-nums">{shown}</p>;
@@ -52,8 +62,8 @@ export const Pagination = ({ label, page, nextCursor, count, nouns, hrefOf }: Pa
       </p>
       <div className="flex flex-wrap gap-2">
         {page.number > 2 && <PageLink href={hrefOf(firstPage)}>First Page</PageLink>}
-        <Step label="Previous" rel="prev" href={previous && hrefOf(previous)} />
-        <Step label="Next" rel="next" href={nextCursor === null ? null : hrefOf(nextPage(page, nextCursor))} />
+        <Step label={steps[0]} rel="prev" href={previous && hrefOf(previous)} />
+        <Step label={steps[1]} rel="next" href={nextCursor === null ? null : hrefOf(nextPage(page, nextCursor))} />
       </div>
     </nav>
   );
