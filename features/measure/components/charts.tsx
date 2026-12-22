@@ -1,11 +1,12 @@
 import { type ReactNode, Suspense } from "react";
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ChartError, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
+import { ChartEmpty, ChartError, ChartSkeleton, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
 import { ChartTable } from "@/components/charts/chart-table";
 import { ColumnChart } from "@/components/charts/column-chart";
 import type { ValueFormat } from "@/components/charts/format";
 import { LineChart } from "@/components/charts/line-chart";
 import { hasNumbers, type Point, type Series } from "@/components/charts/points";
+import { Steady } from "@/components/charts/steady";
 import { LoadBoundary } from "@/components/ui/load-boundary";
 import type { Period } from "@/features/measure/period";
 
@@ -14,22 +15,39 @@ export type CardText = { title: string; question: string };
 
 type LoadingCardProps = {
   title: string;
-  /** How many lines the answer in words takes on a laptop. */
-  lines?: number;
-  /** How many lines the hints under the chart take, for a card that has them. */
-  hintLines?: number;
+  /** Of the longest answer in words, in letters. */
+  answer: number;
+  /** The same for How to Read It, and for What to Do when the card can have one. */
+  hints?: [howToRead: number, whatToDo?: number];
   /** The shape of what is coming. */
   children: ReactNode;
 };
 
 /** A card in its real size, with the name it will have, while its numbers are on their way. */
-export const LoadingCard = ({ title, lines = 1, hintLines = 0, children }: LoadingCardProps) => (
+export const LoadingCard = ({ title, answer, hints = [0], children }: LoadingCardProps) => (
+  <ChartCard title={title} description={<TextSkeleton length={answer} />} {...hintsOf(hints)}>
+    {children}
+  </ChartCard>
+);
+
+const hintsOf = ([howToRead, whatToDo = 0]: NonNullable<LoadingCardProps["hints"]>) => ({
+  howToRead: howToRead > 0 && <TextSkeleton length={howToRead} />,
+  whatToDo: whatToDo > 0 && <TextSkeleton length={whatToDo} />,
+});
+
+type LoadingChartProps = Omit<LoadingCardProps, "children"> & { height?: number; hasLegend?: boolean };
+
+/** The same for a ColumnCard or a LineCard, which also have a button for the table. */
+export const LoadingChart = ({ title, answer, hints = [0], height, hasLegend }: LoadingChartProps) => (
   <ChartCard
     title={title}
-    description={<TextSkeleton lines={lines} />}
-    howToRead={hintLines > 0 && <TextSkeleton lines={hintLines} isSmall />}
+    description={<TextSkeleton length={answer} />}
+    buttonSkeleton={
+      <span aria-hidden="true" className="h-8 w-26 rounded-control bg-gray-200 motion-safe:animate-pulse" />
+    }
+    {...hintsOf(hints)}
   >
-    {children}
+    <ChartSkeleton label={title} height={height} hasLegend={hasLegend} />
   </ChartCard>
 );
 
@@ -52,21 +70,25 @@ type PartProps = {
   period: Period | null;
   /** For numbers that don't follow the period, so another one doesn't make them load again. */
   isFixed?: boolean;
+  /** For tiles and buttons: the row they are in keeps the room for them. */
+  isInRow?: boolean;
   skeleton: ReactNode;
   children: (period: Period) => ReactNode;
 };
 
-/** One part of a screen that loads and fails by itself. */
-export const Part = ({ period, isFixed = false, skeleton, children }: PartProps) =>
-  period ? (
-    // A new key for each period, so old numbers never stand under the new one while it loads. A card says by itself that
-    // Everglow didn't answer; the boundary is for what nobody expected.
+/** One part of a screen that loads and fails by itself, and never moves what is below it. */
+export const Part = ({ period, isFixed = false, isInRow = false, skeleton, children }: PartProps) => {
+  // A new key for each period, so old numbers never stand under the new one while it loads. A card says by itself that
+  // Everglow didn't answer; the boundary is for what nobody expected.
+  const part = period ? (
     <LoadBoundary key={isFixed ? "fixed" : period.days} what="This part">
       <Suspense fallback={skeleton}>{children(period)}</Suspense>
     </LoadBoundary>
   ) : (
     skeleton
   );
+  return isInRow ? part : <Steady placeholder={skeleton}>{part}</Steady>;
+};
 
 /** For numbers that are counted every night, before the first night. */
 export const NothingCounted = () => (

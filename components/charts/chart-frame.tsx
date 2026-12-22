@@ -18,8 +18,6 @@ type ChartFrameProps = {
   series: Series[];
   scale: Scale;
   format: ValueFormat;
-  /** Of the plot, in pixels. The labels under it come on top. */
-  height: number;
   /** A line at the spot being read, or a light band behind the whole column. */
   cursor: "line" | "band";
   /** Whether the numbers of one spot add up to something, as the parts of a column do. */
@@ -28,14 +26,13 @@ type ChartFrameProps = {
   children: ReactNode;
 };
 
-/** The axes, the grid, the gaps and the tooltip that every chart with a time axis shares. */
+/** The axes, the grid, the gaps and the tooltip that every chart with a time axis shares. As tall as there is room for. */
 export const ChartFrame = ({
   label,
   points,
   series,
   scale,
   format,
-  height,
   cursor,
   hasTotal = false,
   children,
@@ -58,8 +55,8 @@ export const ChartFrame = ({
   };
 
   return (
-    <div className="@container flex gap-2.5">
-      <div aria-hidden="true" className="relative w-10 flex-none" style={{ height }}>
+    <div className="@container flex flex-1 gap-2.5">
+      <div aria-hidden="true" className="relative mb-7 w-10 flex-none">
         {scale.ticks.map((tick) => (
           <span
             key={tick}
@@ -70,11 +67,10 @@ export const ChartFrame = ({
           </span>
         ))}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* The slider below does the same for a keyboard, so the pointer handlers here need no role. */}
         <div
-          className="relative touch-pan-y rounded-control outline-offset-6 outline-focus has-[:focus-visible]:outline-2"
-          style={{ height }}
+          className="relative min-h-24 flex-1 touch-pan-y rounded-control outline-offset-6 outline-focus has-[:focus-visible]:outline-2"
           onPointerMove={(event) => setHovered(spotAt(event))}
           onPointerLeave={() => setHovered(null)}
           onPointerUp={(event) => {

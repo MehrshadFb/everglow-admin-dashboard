@@ -30,6 +30,14 @@ export const scaleFor = ({ up, down = 0, format = "count" }: ScaleOptions): Scal
   return { low: ticks[0]!, high: ticks.at(-1)!, ticks };
 };
 
+/** The labels under the plot, with the space above them. */
+const AXIS = 28;
+/** One line of the legend, with the space under it. */
+const LEGEND = 34;
+
+/** Of a whole chart, plot, axis and legend. A longer legend or a note about gaps takes its room from the plot. */
+export const chartHeight = (plot: number, hasLegend: boolean) => plot + AXIS + (hasLegend ? LEGEND : 0);
+
 /** How far up the plot a value sits, in percent. */
 export const heightOf = (value: number, { low, high }: Scale) => ((value - low) / (high - low)) * 100;
 
