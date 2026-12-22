@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DoneStatus } from "@/components/ui/done-status";
-import { EditButtons } from "@/features/work/edit-buttons";
+import { EditForm } from "@/features/work/edit-form";
 import { EditRefusal } from "@/features/work/newer-version";
 import { useFocusOnRefusal } from "@/features/work/use-answer";
 import type { useIssueEdit } from "@/features/work/use-issue-edit";
@@ -69,11 +69,17 @@ export const EditCard = ({ title, what, edit, view, children }: EditCardProps) =
       }
     >
       {isOpen ? (
-        <form ref={form} onSubmit={submit} className="flex flex-col gap-5">
+        <EditForm
+          ref={form}
+          className="flex flex-col gap-5"
+          isBusy={isBusy}
+          hasDraft={hasDraft}
+          onSubmit={submit}
+          onCancel={edit.close}
+        >
           {children}
           <EditRefusal refusal={refusal} newer={newer} />
-          <EditButtons isBusy={isBusy} hasDraft={hasDraft} onCancel={edit.close} />
-        </form>
+        </EditForm>
       ) : (
         view
       )}
