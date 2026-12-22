@@ -31,12 +31,12 @@ claude mcp add --scope user --transport http everglow-work <APP_BASE_URL>/mcp \
 1. **`Host` is ours, and `Origin` is ours or missing** (403). Agents aren't browsers and send none.
 2. **There is a key, and this dashboard made it** (401). The key itself shows that, so made-up ones never reach the database. Cookies count for nothing.
 3. **At most 120 requests a minute for one key** (429).
-4. **The body is at most 512 KB** (413) **and one message in JSON** (400). Older versions of the protocol allow a list of a hundred, which would get around the counts. The official clients never send one.
-5. **At most two requests at a time for one key.** The rest wait in line, because agents and people share five database connections. When ten wait already, the next one is refused (429).
+4. **At most two requests at a time for one key.** The rest wait in line, because agents and people share five database connections. When ten wait already, the next one is refused (429). A message is read only when it is its turn: 512 KB of JSON can take up many times that in memory, and a few keys could bring the server down.
+5. **The body is at most 512 KB** (413) **and one message in JSON** (400). Older versions of the protocol allow a list of a hundred, which would get around the counts. The official clients never send one.
 6. **The key still works** (401), or the tracker is down (503). This is asked after the wait, so a revoked key that stood in line gets nothing.
 7. **At most 60 uses of a tool a minute** for one connection. The tool answers this one, and says to wait. Refused uses count too.
 
-The counts in 3, 5 and 7 are in the memory of each server, so with several they are roughly that. The limit of 60 changes an hour is exact, because the database counts it.
+The counts in 3, 4 and 7 are in the memory of each server, so with several they are roughly that. The limit of 60 changes an hour is exact, because the database counts it.
 
 There are no sessions, so revoking works in the middle of a conversation. Nothing stays open, and nothing asks the database on a timer. The server speaks the 2026-07-28 version of the protocol, and the older ones that start with `initialize`.
 
