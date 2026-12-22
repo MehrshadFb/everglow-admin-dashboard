@@ -16,6 +16,8 @@
   /* Borders. The same as 200 in the light theme, but not in the dark one. */
   --color-gray-400: light-dark(#ebebeb, #2e2e2e);
   --color-gray-500: light-dark(#c9c9c9, #454545);
+  /* The border of a field, which has to stand out 3:1 from the page to be found. */
+  --color-gray-700: light-dark(#8f8f8f, #8f8f8f);
   --color-gray-900: light-dark(#4d4d4d, #a1a1a1);
   --color-gray-1000: light-dark(#171717, #ededed);
   --color-blue-700: light-dark(#006bff, #006efe);
