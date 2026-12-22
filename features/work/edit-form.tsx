@@ -4,6 +4,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type EditFormProps = {
   ref?: Ref<HTMLFormElement>;
+  /** What is being edited, for the dialog that asks before a change is thrown away. */
+  about: string;
   /** Between the fields. */
   className: string;
   isBusy: boolean;
@@ -15,7 +17,8 @@ type EditFormProps = {
 };
 
 /** A form that edits something, with its buttons. Cancel asks first when there is something to lose. */
-export const EditForm = ({ ref, className, isBusy, hasDraft, onSubmit, onCancel, children }: EditFormProps) => {
+export const EditForm = (props: EditFormProps) => {
+  const { ref, about, className, isBusy, hasDraft, onSubmit, onCancel, children } = props;
   const [isAsking, setIsAsking] = useState(false);
 
   return (
@@ -35,6 +38,8 @@ export const EditForm = ({ ref, className, isBusy, hasDraft, onSubmit, onCancel,
       {isAsking && (
         <ConfirmDialog
           title="Discard Changes"
+          about={about}
+          finalWord={null}
           action="Discard Changes"
           variant="error"
           onConfirm={async () => {

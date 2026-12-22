@@ -23,6 +23,9 @@ export const statusLabels: Record<IssueStatus, string> = {
   DUPLICATE: "Duplicate",
 };
 
+/** "EV-12 Fix the upload", as a dialog names the issue it is about. */
+export const nameIssue = ({ key, title }: { key: string; title: string }) => `${key} ${title}`;
+
 export const statusTones: Record<IssueStatus, BadgeTone> = {
   BACKLOG: "gray",
   TODO: "gray",
