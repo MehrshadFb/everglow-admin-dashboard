@@ -2,6 +2,10 @@
 const MESSAGES = {
   CHANGED_SINCE: "Someone changed this after you opened it. Read it again, then save your change.",
   INVALID_INPUT: "Some of the values aren't allowed.",
+  KEY_EXPIRED: "This agent's key has expired. Make a new one on the Agents page.",
+  KEY_REVOKED: "This agent was revoked. Make a new key on the Agents page if it should come back.",
+  KEY_UNKNOWN: "There is no agent with this key. Make one on the Agents page.",
+  NOT_CONFIRMED: "The person this agent acts for has to open the issue tracker once.",
   NOT_FOUND: "There is no such issue or comment.",
   NOT_YOURS: "Only the person who wrote a comment can change or delete it.",
   NO_ACCESS: "This person can't use the issue tracker.",

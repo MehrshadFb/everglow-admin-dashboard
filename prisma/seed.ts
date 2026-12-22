@@ -1,4 +1,5 @@
 import type { Actor } from "@/features/work/access";
+import { connectAgent, findAgent } from "@/features/work/agent-connections";
 import { listChoices } from "@/features/work/choices";
 import { addComment } from "@/features/work/comments";
 import { createIssue, type CreateIssueInput } from "@/features/work/create-issue";
@@ -23,16 +24,20 @@ const addPerson = async (name: string, handle: string, access: MemberAccess) => 
   return { kind: "PERSON", id } satisfies Actor;
 };
 
+/** Its key is thrown away, so nobody can use it. Make one of your own on the Agents page. */
+const connect = async (person: Actor) => {
+  await withWorkDatabase((db) => db.member.update({ where: { id: person.id }, data: { confirmedAt: new Date() } }));
+  const { key } = await connectAgent(person, { agent: "CLAUDE", label: "Made-up laptop", canWrite: true, days: 90 });
+  return (await findAgent(key)).actor;
+};
+
 const seed = async () => {
   await requireEmptyLocalTracker();
 
   const dana = await addPerson("Dana Okafor", "dana", "WHOLE_DASHBOARD");
   const sam = await addPerson("Sam Reyes", "sam.r", "WHOLE_DASHBOARD");
   const lena = await addPerson("Lena Moreau", "lena", "WORK_ONLY");
-  const claudeId = (
-    await withWorkDatabase((db) => db.member.create({ data: { kind: "AGENT", name: "Claude", handle: "claude" } }))
-  ).id;
-  const claude = { kind: "AGENT", id: claudeId, actingForId: sam.id, canWrite: true } satisfies Actor;
+  const claude = await connect(sam);
 
   const addProject = async (name: string, lead: Actor) =>
     (await withWorkDatabase((db) => db.project.create({ data: { name, leadId: lead.id } }))).id;

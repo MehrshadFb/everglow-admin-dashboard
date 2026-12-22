@@ -36,11 +36,18 @@ export const NOT_NOW = {
   ),
 };
 
+/** Only an agent gets these, and it reads the WorkError's own words. */
+const AGENT_STOPPED = refuse("This agent can’t use the issue tracker any more, so nothing was saved.");
+
 const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
   CHANGED_SINCE: refuse(
     "Someone changed this after you opened it, so nothing was saved. Reload to see what it says now.",
     "reload",
   ),
+  KEY_EXPIRED: AGENT_STOPPED,
+  KEY_REVOKED: AGENT_STOPPED,
+  KEY_UNKNOWN: AGENT_STOPPED,
+  NOT_CONFIRMED: AGENT_STOPPED,
   NOT_FOUND: { ...refuse("It isn’t there any more, so nothing was saved.", "reload"), isGone: true },
   NOT_YOURS: refuse("Only the person who wrote a comment can change or delete it."),
   NO_ACCESS: NOT_NOW["no-access"],
