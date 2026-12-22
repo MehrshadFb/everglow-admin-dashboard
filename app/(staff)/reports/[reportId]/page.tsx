@@ -12,6 +12,7 @@ import { describeOutcome, reasonLabels } from "@/features/reports/describe-repor
 import { openReport } from "@/features/reports/open-report";
 import { OtherReports } from "@/features/reports/other-reports";
 import { ReportDetails } from "@/features/reports/report-details";
+import { ReportEvidence } from "@/features/reports/report-evidence";
 import { ChildSafetySteps, DeadlineNote } from "@/features/reports/report-guidance";
 import { historyOf } from "@/features/reports/report-history";
 import { readReportId } from "@/features/reports/report-view";
@@ -75,6 +76,7 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
       />
       <DeadlineNote report={report} now={now} />
       {report.reason === "CHILD_SAFETY" && report.status === "OPEN" && <ChildSafetySteps />}
+      <ReportEvidence key={report.id} report={report} now={now} />
       <ReportDetails report={report} />
       {report.eventId && <OtherReports report={report} eventId={report.eventId} />}
       <Card title="History">
