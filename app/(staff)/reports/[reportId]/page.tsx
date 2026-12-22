@@ -87,7 +87,7 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
           {report.reason === "CHILD_SAFETY" && report.status === "OPEN" && <ChildSafetySteps />}
           <ReportEvidence key={report.id} report={report} now={now} />
-          <ReportDetails report={report} />
+          <ReportDetails report={report} staffId={staffId} />
           {report.eventId && <OtherReports report={report} eventId={report.eventId} />}
           <Card title="History">
             <Timeline entries={historyOf(report, staffId)} />
