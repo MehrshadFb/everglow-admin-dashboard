@@ -10,7 +10,7 @@ import { Note } from "@/components/ui/note";
 import { changeComment, removeComment } from "@/features/work/actions";
 import { MAX_COMMENT, newCommentDraft } from "@/features/work/comment-form";
 import { useSayDone } from "@/features/work/comments-card";
-import { EditButtons } from "@/features/work/edit-buttons";
+import { EditForm } from "@/features/work/edit-form";
 import { helpFor, UNCERTAIN } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
 import { useDraft } from "@/lib/use-draft";
@@ -106,7 +106,14 @@ export const OwnComment = ({ comment, issueKey, people, memberId, header, childr
         )}
       </div>
       {isOpen ? (
-        <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
+        <EditForm
+          ref={form}
+          className="flex flex-col gap-3"
+          isBusy={isBusy}
+          hasDraft={hasDraft}
+          onSubmit={submit}
+          onCancel={close}
+        >
           <MarkdownEditor
             label="Your Comment"
             isLabelHidden
@@ -138,8 +145,7 @@ export const OwnComment = ({ comment, issueKey, people, memberId, header, childr
               />
             </div>
           )}
-          <EditButtons isBusy={isBusy} hasDraft={hasDraft} onCancel={close} />
-        </form>
+        </EditForm>
       ) : (
         <div className="sm:pl-8">{children}</div>
       )}
