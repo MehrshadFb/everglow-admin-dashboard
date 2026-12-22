@@ -32,7 +32,7 @@ claude mcp add --scope user --transport http everglow-work <APP_BASE_URL>/mcp \
 2. **There is a key, and this dashboard made it** (401). The key itself shows that, so made-up ones never reach the database. Cookies count for nothing.
 3. **At most 120 requests a minute for one key** (429).
 4. **The body is at most 512 KB** (413) **and one message in JSON** (400). Older versions of the protocol allow a list of a hundred, which would get around the counts. The official clients never send one.
-5. **At most two requests at a time for one key.** The rest wait in line, because agents and people share five database connections.
+5. **At most two requests at a time for one key.** The rest wait in line, because agents and people share five database connections. When ten wait already, the next one is refused (429).
 6. **The key still works** (401), or the tracker is down (503). This is asked after the wait, so a revoked key that stood in line gets nothing.
 7. **At most 60 uses of a tool a minute** for one connection. The tool answers this one, and says to wait. Refused uses count too, such as a new issue that sounds like another.
 
