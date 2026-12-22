@@ -20,7 +20,11 @@ export const getAccess = cache(async (): Promise<Access> => {
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     if (error.status === 401) return { status: "signed-out" };
-    if (error.code === "PLATFORM_MODERATOR_ONLY") return { status: "no-access", reason: "not-staff" };
+    // The API's one answer for an account without a role and for no Everglow account at all. The tracker lets some of
+    // these people in, so nothing vaguer may pass for it.
+    if (error.status === 403 && error.code === "PLATFORM_MODERATOR_ONLY") {
+      return { status: "no-access", reason: "not-staff" };
+    }
     if (error.code === "ACCOUNT_SUSPENDED") return { status: "no-access", reason: "suspended" };
     throw error;
   }

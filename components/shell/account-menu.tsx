@@ -5,7 +5,12 @@ import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LOGOUT_PATH } from "@/lib/auth/paths";
 
-export type Account = { name: string | null; username: string | null; role: "MODERATOR" | "ADMIN" };
+export type Account = {
+  name: string | null;
+  username: string | null;
+  /** Null for someone who isn't staff and may use only the issue tracker. */
+  role: "MODERATOR" | "ADMIN" | null;
+};
 
 const roles = { MODERATOR: "Moderator", ADMIN: "Admin" };
 
@@ -70,7 +75,7 @@ export const AccountMenu = ({ name, username, role }: Account) => {
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="sr-only">Account: </span>
           <span className="truncate font-medium">{title}</span>
-          <span className="text-[13px] leading-4.5 text-gray-900">{roles[role]}</span>
+          <span className="text-[13px] leading-4.5 text-gray-900">{role ? roles[role] : "Work Only"}</span>
         </span>
         <Icon name="chevron" />
       </button>

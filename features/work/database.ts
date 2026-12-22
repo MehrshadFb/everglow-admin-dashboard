@@ -22,6 +22,9 @@ const createClient = (connectionString: string) =>
 // On globalThis because `next dev` loads this file again after each change, and every copy would keep its connections.
 const store = globalThis as typeof globalThis & { workDatabase?: PrismaClient };
 
+/** Whether this dashboard has a tracker at all. It says nothing about whether the database answers. */
+export const hasWorkDatabase = () => getEnv().WORK_DATABASE_URL !== undefined;
+
 /** Connects on first use, never when the server starts: the rest of the dashboard doesn't need the tracker. */
 const getClient = () => {
   const url = getEnv().WORK_DATABASE_URL;
