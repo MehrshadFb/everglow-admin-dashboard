@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageLink } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageStatus } from "@/components/ui/pagination";
 import { SearchField } from "@/components/ui/search-field";
 import { FilterLinks, TabLinks } from "@/components/ui/tab-links";
 import { ReportTable, ReportTableSkeleton } from "@/features/reports/report-table";
@@ -80,6 +81,7 @@ const ReportsPage = async ({ searchParams }: PageProps<"/reports">) => {
             Only reports from one event.
           </Note>
         )}
+        <PageStatus page={view.page} />
         {/* A new key for each view, so the old rows never stand under the new tab while it loads. */}
         <Suspense key={viewHref(view)} fallback={<ReportTableSkeleton tab={view.tab} />}>
           <ReportTable view={view} staffId={staffId} />

@@ -25,6 +25,16 @@ const Step = ({ label, rel, href }: { label: string; rel: "prev" | "next"; href:
   );
 
 /**
+ * Reads the page out loud when it changes, for a screen reader. It goes outside the Suspense around the list: it has to
+ * be there already when the page changes.
+ */
+export const PageStatus = ({ page }: { page: ListPage }) => (
+  <p role="status" className="sr-only">
+    Page {page.number}
+  </p>
+);
+
+/**
  * Under a list that pages with a cursor, also when the page is empty. A list that fits on one page only says how many it
  * shows.
  */
