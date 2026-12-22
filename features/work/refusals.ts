@@ -5,6 +5,8 @@ export type Refusal = {
   message: string;
   /** "retry" when trying again can help, "reload" when the page shows something that is no longer so. */
   next: "retry" | "reload" | "stop";
+  /** What it was about was deleted meanwhile. */
+  isGone?: boolean;
   /** The values that were refused, by the tracker's own names. */
   fields: string[];
 };
@@ -39,7 +41,7 @@ const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
     "Someone changed this after you opened it, so nothing was saved. Reload to see what it says now.",
     "reload",
   ),
-  NOT_FOUND: refuse("It isn’t there any more, so nothing was saved.", "reload"),
+  NOT_FOUND: { ...refuse("It isn’t there any more, so nothing was saved.", "reload"), isGone: true },
   NOT_YOURS: refuse("Only the person who wrote a comment can change or delete it."),
   NO_ACCESS: NOT_NOW["no-access"],
   OPEN_SUB_ISSUES: refuse("It still has open sub-issues. Close those first, then close this one.", "reload"),
