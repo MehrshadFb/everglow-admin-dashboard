@@ -4,6 +4,7 @@ import { formatIssueKey, KEY_IN_TEXT, readIssueKey } from "@/features/work/issue
 import type { toComment } from "@/features/work/issue-shape";
 import { issuesHref } from "@/features/work/issue-view";
 import { HANDLE_IN_TEXT } from "@/features/work/mentions";
+import { findBox, isTicked } from "@/features/work/tick";
 
 /** Who and what a text names, as the tracker sends them with it. */
 export type Mentions = ReturnType<typeof toComment>["mentions"];
@@ -13,7 +14,10 @@ export type MarkdownNode = {
   type: string;
   value?: string;
   children?: MarkdownNode[];
-  data?: { hName: string; hProperties: Record<string, string> };
+  data?: { hName?: string; hProperties: Record<string, string> };
+  /** Only of a list item with a box. */
+  checked?: boolean | null;
+  position?: { start: { offset?: number } };
 };
 
 /** Far more than anyone writes, and far less than would exhaust the server while it is drawn. */
@@ -80,6 +84,31 @@ export const linkMentions = (mentions: Mentions) => {
     });
   };
   return () => visit;
+};
+
+const wordsIn = ({ value = "", children = [] }: MarkdownNode): string => value + children.map(wordsIn).join("");
+
+/**
+ * Gives each item of a checklist its box, and says where that stands in the text, so that it can be ticked there. One
+ * that isn't found, or that says something else there, has no place and stays a picture.
+ */
+export const markBoxes = (text: string) => () => {
+  const visit = (node: MarkdownNode) => {
+    node.children?.forEach(visit);
+    const { checked, position, children: [first] = [] } = node;
+    if (typeof checked !== "boolean") return;
+    const [from, to] = [position?.start.offset, first?.position?.start.offset];
+    const at = from === undefined || to === undefined ? null : findBox(text, from, to);
+    const isFound = at !== null && isTicked(text, at) === checked;
+    node.data = {
+      hProperties: {
+        dataBox: checked ? "x" : "",
+        dataBoxAt: isFound ? String(at) : "",
+        dataBoxLabel: (first ? wordsIn(first).trim().slice(0, 200) : "") || "Box",
+      },
+    };
+  };
+  return visit;
 };
 
 /** A new line in a comment is meant as one. Markdown by itself would join the two lines. */

@@ -14,7 +14,7 @@ type LinkMenuProps = {
   items: LinkChoice[];
 };
 
-/** FilterLinks for a list too long to have in sight. Each choice is a link, so the view stays in the address. */
+/** Narrows what a page shows. Each choice is a link, so the view stays in the address. */
 export const LinkMenu = ({ label, value, items }: LinkMenuProps) => (
   <Popover
     accessibleName={`${label}: ${value}`}

@@ -50,7 +50,13 @@ export const useIssueEdit = ({ issue, draftKey, fields }: IssueEditOptions) => {
       return false;
     }
     const { version, base, mine } = current;
-    const answer = await send(() => saveIssue(issue.key, { version, ...pickInput(mine, changed) }));
+    const answer = await send(async () => {
+      const input = pickInput(mine, changed);
+      const first = await saveIssue(issue.key, { version, ...input });
+      // They changed something else, so both can stay. Only once: after that it is better to say so.
+      const isApart = first.refusal && first.newer && !changedFields(pick(base), first.newer.form).length;
+      return isApart ? saveIssue(issue.key, { version: first.newer!.version, ...input }) : first;
+    });
     if (!answer) return false;
     // Someone can go on typing until the answer is here, and that is in neither version.
     const typed = readDraft()?.mine ?? mine;
