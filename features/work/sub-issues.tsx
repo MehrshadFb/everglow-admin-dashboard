@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { PageLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Cell, type Column, RowHeader, Table, TableRow } from "@/components/ui/table";
-import { isClosed, issueHref, newIssueHref } from "@/features/work/describe-issue";
-import { IssueKey, MemberName, StatusBadge } from "@/features/work/issue-marks";
+import { Cell, type Column, RowHeader, Table } from "@/components/ui/table";
+import { isClosed, newIssueHref } from "@/features/work/describe-issue";
+import { IssueName, IssueRow } from "@/features/work/issue-row";
 import type { IssueDetails } from "@/features/work/issue-shape";
+import { RowValue } from "@/features/work/row-value";
 
 const columns: Column[] = [
   { label: "Issue", width: "w-[56%]" },
@@ -45,21 +45,18 @@ export const SubIssues = ({ issue }: { issue: IssueDetails }) => (
     {issue.subIssueProgress.total > 0 && <Progress {...issue.subIssueProgress} />}
     {issue.subIssues.length > 0 && (
       <Table label="Sub-Issues" columns={columns} minWidth="min-w-140">
-        {issue.subIssues.map(({ key, title, status, assignee }) => (
-          <TableRow key={key}>
+        {issue.subIssues.map((subIssue) => (
+          <IssueRow key={subIssue.key} issue={subIssue}>
             <RowHeader>
-              <IssueKey>{key}</IssueKey>{" "}
-              <Link href={issueHref(key)} prefetch={false} className="ml-1 font-medium wrap-anywhere hover:underline">
-                {title}
-              </Link>
+              <IssueName issue={subIssue} />
             </RowHeader>
             <Cell>
-              <StatusBadge status={status} />
+              <RowValue name="status" />
             </Cell>
             <Cell>
-              <MemberName member={assignee} />
+              <RowValue name="assignee" />
             </Cell>
-          </TableRow>
+          </IssueRow>
         ))}
       </Table>
     )}
