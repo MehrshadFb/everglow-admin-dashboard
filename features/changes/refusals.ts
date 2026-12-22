@@ -29,7 +29,8 @@ const refusals: Record<string, Refusal> = {
     next: "stop",
   },
   CANNOT_DECIDE_OWN_CASE: {
-    message: "You are part of this case. Another moderator has to decide it: send them the report’s ID.",
+    message:
+      "You are part of this case: you organize the event, or there is a report between you and them. Another moderator has to do this.",
     next: "stop",
   },
   CANNOT_SUSPEND_MODERATOR: {

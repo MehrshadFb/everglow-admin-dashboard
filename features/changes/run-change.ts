@@ -1,0 +1,33 @@
+import "server-only";
+import { refresh } from "next/cache";
+import type { z } from "zod";
+import type { Refusal } from "@/components/ui/confirm-dialog";
+import { describeRefusal } from "@/features/changes/refusals";
+import { ApiError } from "@/lib/api/api-error";
+
+/**
+ * What every server action does. Anyone can call one with anything: a browser sends the values. So this checks their
+ * shape, and the API decides whether this person may do it. The guard has already refused a request from another site
+ * or without a session.
+ */
+export const runChange = async <T>(
+  schema: z.ZodType<T>,
+  input: unknown,
+  change: (values: T) => Promise<void>,
+): Promise<Refusal | null> => {
+  const values = schema.safeParse(input);
+  if (!values.success) return describeRefusal({ code: "INVALID", status: 400 });
+
+  try {
+    await change(values.data);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const refusal = describeRefusal(error);
+    // A refusal is an everyday answer. An outage belongs in the log: the message has a code and a status only.
+    if (error.status === null || error.status >= 500) console.error(error.message);
+    return refusal;
+  }
+  // Shows the page as it is now, together with the answer.
+  refresh();
+  return null;
+};
