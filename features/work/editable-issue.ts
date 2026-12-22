@@ -8,7 +8,7 @@ export type EditableIssue = {
   version: number;
   form: IssueForm;
   /** The names of what it has. The lists to choose from leave out an archived project or a former teammate. */
-  names: Pick<IssueDetails, "type" | "area" | "project" | "assignee" | "labels">;
+  names: Pick<IssueDetails, "type" | "area" | "project" | "assignee" | "labels" | "parent" | "blockedBy">;
 };
 
 const named = ({ id, name }: { id: string; name: string }) => ({ id, name });
@@ -23,6 +23,8 @@ export const toEditable = (issue: IssueDetails): EditableIssue => ({
     project: issue.project && named(issue.project),
     assignee: issue.assignee && { ...issue.assignee },
     labels: issue.labels.map(named),
+    parent: issue.parent && { ...issue.parent },
+    blockedBy: issue.blockedBy.map((blocker) => ({ ...blocker })),
   },
 });
 
@@ -40,9 +42,9 @@ export const choicesFor = ({ names }: EditableIssue, choices: FormChoices): Form
   labels: withCurrent(choices.labels, names.labels),
 });
 
-type Field = keyof IssueForm;
+export type Field = keyof IssueForm;
 
-const isSame = (a: IssueForm[Field], b: IssueForm[Field]) =>
+export const isSame = (a: IssueForm[Field], b: IssueForm[Field]) =>
   Array.isArray(a) && Array.isArray(b) ? a.toSorted().join() === b.toSorted().join() : a === b;
 
 /** The fields in which two versions differ. */

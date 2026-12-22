@@ -78,7 +78,7 @@ export const NothingCounted = () => (
 type TimeCardProps = CardText & {
   /** The answer in words. Shown in the place of the question once there are numbers. */
   answer: ReactNode;
-  step: "Day" | "Week";
+  step: "Day" | "Week" | "Time";
   points: Point[];
   series: Series[];
   format?: ValueFormat;

@@ -49,8 +49,8 @@ export const viewHref = ({ tab, outcome, closedIn, eventId, page }: ReportView) 
 
 /** What to ask the API for. A filter it gains later is added here and in ReportView. */
 export const viewFilters = ({ tab, outcome, closedIn, eventId, page }: ReportView): ReportFilters => ({
-  queue: queues[tab === "closed" ? closedIn : tab],
-  status: tab === "closed" ? outcomes[outcome] : "OPEN",
+  queue: [queues[tab === "closed" ? closedIn : tab]],
+  status: [tab === "closed" ? outcomes[outcome] : "OPEN"],
   eventId: eventId ?? undefined,
   cursor: cursorOf(page) ?? undefined,
 });

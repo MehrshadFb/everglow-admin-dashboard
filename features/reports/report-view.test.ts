@@ -7,12 +7,12 @@ const read = (address: string) =>
 
 describe("the address of a view", () => {
   it.each([
-    ["/reports", { queue: "PLATFORM", status: "OPEN" }],
-    ["/reports?tab=organizers", { queue: "ORGANIZERS", status: "OPEN" }],
-    ["/reports?tab=closed&outcome=no-verdict&queue=organizers", { queue: "ORGANIZERS", status: "TARGET_GONE" }],
+    ["/reports", { queue: ["PLATFORM"], status: ["OPEN"] }],
+    ["/reports?tab=organizers", { queue: ["ORGANIZERS"], status: ["OPEN"] }],
+    ["/reports?tab=closed&outcome=no-verdict&queue=organizers", { queue: ["ORGANIZERS"], status: ["TARGET_GONE"] }],
     [
       `/reports?event=${EVENT}&page=2&after=abc%3D`,
-      { queue: "PLATFORM", status: "OPEN", eventId: EVENT, cursor: "abc=" },
+      { queue: ["PLATFORM"], status: ["OPEN"], eventId: EVENT, cursor: "abc=" },
     ],
   ])("%s asks the API for that, and leads back to itself", (address, filters) => {
     expect(viewFilters(read(address))).toEqual({ eventId: undefined, cursor: undefined, ...filters });
