@@ -133,6 +133,7 @@ model Issue {
   areaId       String        @db.Uuid
   projectId    String?       @db.Uuid
   assigneeId   String?       @db.Uuid
+  parentId     String?       @db.Uuid
   createdById  String        @db.Uuid
   /// The person an agent was acting for when it made the issue.
   createdForId String?       @db.Uuid
@@ -154,8 +155,25 @@ model Issue {
   mentions    Mention[]    @relation("writtenIn")
   mentionedIn Mention[]    @relation("target")
 
+  parent    Issue?       @relation("subIssues", fields: [parentId], references: [id], onDelete: Restrict)
+  subIssues Issue[]      @relation("subIssues")
+  blockedBy IssueBlock[] @relation("waiting")
+  blocks    IssueBlock[] @relation("blocker")
+
   /// The list and the board read one status at a time, newest first.
   @@index([status, updatedAt(sort: Desc), id(sort: Desc)])
+  @@index([parentId])
+}
+
+/// One issue that has to wait for another.
+model IssueBlock {
+  issueId     String @db.Uuid
+  blockedById String @db.Uuid
+
+  issue     Issue @relation("waiting", fields: [issueId], references: [id], onDelete: Cascade)
+  blockedBy Issue @relation("blocker", fields: [blockedById], references: [id], onDelete: Cascade)
+
+  @@id([issueId, blockedById])
 }
 
 enum ActivityKind {
@@ -164,6 +182,10 @@ enum ActivityKind {
   COMMENTED
   COMMENT_EDITED
   COMMENT_DELETED
+  SUB_ISSUE_ADDED
+  SUB_ISSUE_REMOVED
+  SUB_ISSUE_CLOSED
+  SUB_ISSUE_REOPENED
 }
 
 /// Who did what to an issue, and when. Saved in the same transaction as the change, and never edited.
