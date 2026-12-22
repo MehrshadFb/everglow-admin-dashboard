@@ -49,6 +49,9 @@ const pageHref = (path: string, page: ListPage) => {
   return params.size ? `${path}?${params}` : path;
 };
 
+/** The form for a new issue, as a part of another one or by itself. */
+export const newIssueHref = (parentKey?: string) => `/issues/new${parentKey ? `?parent=${parentKey}` : ""}`;
+
 /** A page of an issue's comments, with the comments in view. */
 export const commentsHref = (key: string, page = firstPage) => `${pageHref(issueHref(key), page)}#comments`;
 
