@@ -4,11 +4,13 @@ import { Suspense } from "react";
 import { PageLink } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageStatus } from "@/components/ui/pagination";
 import { SearchField } from "@/components/ui/search-field";
 import { FilterLinks, TabLinks } from "@/components/ui/tab-links";
 import { ReportTable, ReportTableSkeleton } from "@/features/reports/report-table";
 import { readReportId, readView, type ReportView, type Tab, viewHref } from "@/features/reports/report-view";
 import { requireStaff } from "@/lib/auth/staff";
+import { firstPage } from "@/lib/list-page";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -30,7 +32,7 @@ const ReportsPage = async ({ searchParams }: PageProps<"/reports">) => {
   if (reportId) redirect(`/reports/${reportId}`);
 
   const view = readView(params);
-  const href = (change: Partial<ReportView>) => viewHref({ ...view, cursor: null, ...change });
+  const href = (change: Partial<ReportView>) => viewHref({ ...view, page: firstPage, ...change });
   const choice = <K extends keyof ReportView>(key: K, value: ReportView[K], label: string) => ({
     label,
     href: href({ [key]: value }),
@@ -79,6 +81,7 @@ const ReportsPage = async ({ searchParams }: PageProps<"/reports">) => {
             Only reports from one event.
           </Note>
         )}
+        <PageStatus page={view.page} />
         {/* A new key for each view, so the old rows never stand under the new tab while it loads. */}
         <Suspense key={viewHref(view)} fallback={<ReportTableSkeleton tab={view.tab} />}>
           <ReportTable view={view} staffId={staffId} />

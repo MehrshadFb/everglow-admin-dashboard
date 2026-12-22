@@ -10,7 +10,10 @@ describe("the address of a view", () => {
     ["/reports", { queue: "PLATFORM", status: "OPEN" }],
     ["/reports?tab=organizers", { queue: "ORGANIZERS", status: "OPEN" }],
     ["/reports?tab=closed&outcome=no-verdict&queue=organizers", { queue: "ORGANIZERS", status: "TARGET_GONE" }],
-    [`/reports?event=${EVENT}&after=abc%3D`, { queue: "PLATFORM", status: "OPEN", eventId: EVENT, cursor: "abc=" }],
+    [
+      `/reports?event=${EVENT}&page=2&after=abc%3D`,
+      { queue: "PLATFORM", status: "OPEN", eventId: EVENT, cursor: "abc=" },
+    ],
   ])("%s asks the API for that, and leads back to itself", (address, filters) => {
     expect(viewFilters(read(address))).toEqual({ eventId: undefined, cursor: undefined, ...filters });
     expect(viewHref(read(address))).toBe(address);
