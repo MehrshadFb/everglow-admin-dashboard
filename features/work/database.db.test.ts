@@ -70,6 +70,19 @@ describe("a transaction", () => {
     expect(await countMembers()).toBe(0);
   });
 
+  it("gives each of several queries sent together its own answer, also when the last one fails", async () => {
+    await inWorkTransaction(async (tx) => {
+      const [slow, quick, wrong] = await Promise.allSettled([
+        tx.$queryRaw`SELECT 1 AS place, pg_sleep(0.05)::text`,
+        tx.$queryRaw`SELECT 2 AS place`,
+        tx.$queryRaw`SELECT 1 / 0`,
+      ]);
+      expect(slow).toMatchObject({ status: "fulfilled", value: [{ place: 1 }] });
+      expect(quick).toMatchObject({ status: "fulfilled", value: [{ place: 2 }] });
+      expect(wrong).toMatchObject({ status: "rejected", reason: { message: expect.stringContaining("division") } });
+    });
+  });
+
   it("stops waiting for a lock someone else holds", async () => {
     const lock = (tx: Prisma.TransactionClient) => tx.$executeRaw`SELECT pg_advisory_xact_lock(1)`;
     const waiting = inWorkTransaction(async (holder) => {
