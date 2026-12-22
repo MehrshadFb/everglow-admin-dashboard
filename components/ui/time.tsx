@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { type DateStyle, formatAgo, formatDate, formatLeft, HOUR, MINUTE } from "@/lib/time";
+
+/** Counts on from the server's time while the page stays open, so a deadline doesn't stand still on the screen. */
+const useNow = (serverNow: number) => {
+  const [now, setNow] = useState(serverNow);
+
+  useEffect(() => {
+    // Only the time that has passed comes from this computer, so it doesn't matter if its clock is wrong.
+    const startedAt = Date.now();
+    const tick = () => setNow(serverNow + Date.now() - startedAt);
+    const timer = setInterval(tick, MINUTE / 2);
+    // A sleeping computer runs no timers, so catch up when someone looks again.
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [serverNow]);
+
+  return now;
+};
+
+type RelativeTimeProps = { /** The time in question, as the API sent it. */ at: string; now: number };
+
+/** "39h ago". */
+export const TimeAgo = ({ at, now }: RelativeTimeProps) => (
+  <time dateTime={at}>{formatAgo(Date.parse(at), useNow(now))}</time>
+);
+
+/** "9h", in red when it has passed or when `urgent` says it matters more than the rest. */
+export const TimeLeft = ({ at, now, urgent = false }: RelativeTimeProps & { urgent?: boolean }) => {
+  const current = useNow(now);
+  const left = Date.parse(at) - current;
+  const color = urgent || left < 0 ? "text-red-900" : left < 6 * HOUR ? "text-amber-900" : "";
+
+  return (
+    <time dateTime={at} className={`font-medium whitespace-nowrap tabular-nums ${color}`}>
+      {formatLeft(Date.parse(at), current)}
+    </time>
+  );
+};
+
+const subscribeToNothing = () => () => {};
+
+/**
+ * A date in the reader's own time zone. The server doesn't know it, so until the page has started this shows UTC and
+ * says so: a legal deadline must never be read in the wrong zone.
+ */
+export const DateTime = ({ at, style = "minute" }: { at: string; style?: DateStyle }) => {
+  const isBrowser = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  const text = isBrowser
+    ? formatDate(Date.parse(at), { style })
+    : `${formatDate(Date.parse(at), { style, timeZone: "UTC" })} UTC`;
+
+  return <time dateTime={at}>{text}</time>;
+};
