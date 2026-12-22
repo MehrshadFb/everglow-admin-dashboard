@@ -31,7 +31,7 @@ export const IssueMenus = ({ view, actor, choices }: IssueFiltersProps & { choic
     const items = [link(null, `Any ${name}`), ...options.map(({ value, label }) => link(value, label))];
     // The address may name one that is no longer on the list, such as a former teammate.
     const value = items.find(({ current }) => current)?.label ?? `Other ${name}`;
-    return <LinkMenu label={name} value={value} items={items} />;
+    return <LinkMenu label={name} value={value} items={items} isNarrowing={view[key] !== null} />;
   };
 
   return (
@@ -69,7 +69,7 @@ const MenusSkeleton = () => (
 /** Before the address is known. */
 export const IssueFiltersSkeleton = () => (
   <div className="flex flex-wrap gap-2">
-    <span className="h-9 min-w-0 flex-[1_1_260px] rounded-control border border-gray-200" />
+    <span className="h-9 min-w-0 flex-[1_1_260px] rounded-control border border-gray-700" />
     <MenusSkeleton />
   </div>
 );

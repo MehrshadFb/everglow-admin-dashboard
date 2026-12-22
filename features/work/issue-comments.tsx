@@ -12,7 +12,7 @@ const PER_PAGE = 20;
 type Comment = Awaited<ReturnType<typeof listComments>>["comments"][number];
 
 const CommentItem = ({ comment }: { comment: Comment }) => (
-  <li className="flex flex-col gap-2 border-b border-gray-200 pb-5 last:border-b-0 last:pb-0">
+  <li className="flex flex-col gap-2 border-b border-gray-400 pb-5 last:border-b-0 last:pb-0">
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <strong className="font-medium">
         <MemberName member={comment.author} />
