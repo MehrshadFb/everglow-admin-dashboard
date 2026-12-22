@@ -24,6 +24,7 @@ describe("inPeriod", () => {
     expect(inPeriod({ ...range, collectedFrom: "2026-12-01", daysCounted: 18 })).toBe(
       "on the 18 of 30 days that were counted",
     );
+    expect(inPeriod({ ...range, daysCounted: 1 })).toBe("on the 1 of 30 days that was counted");
   });
 });
 

@@ -41,7 +41,6 @@ export const AccountsFrame = ({ view, loadedAt, children }: AccountsFrameProps) 
           label="Search accounts"
           placeholder="Username or account ID"
           defaultValue={view.search ?? undefined}
-          isFilter
           keep={view.status ? { status: view.status } : {}}
         />
         <LinkMenu
