@@ -1,5 +1,6 @@
 import type { BadgeTone } from "@/components/ui/badge";
 import type { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
+import { firstPage, type ListPage, writePage } from "@/lib/list-page";
 
 /** Where the work starts first. The board has its columns in the order of the work instead. */
 export const STATUSES_BY_URGENCY = [
@@ -42,5 +43,20 @@ export const priorityLabels: Record<IssuePriority, string> = {
 
 export const issueHref = (key: string) => `/issues/${key}`;
 
+const pageHref = (path: string, page: ListPage) => {
+  const params = new URLSearchParams();
+  writePage(params, page);
+  return params.size ? `${path}?${params}` : path;
+};
+
+/** A page of an issue's comments, with the comments in view. */
+export const commentsHref = (key: string, page = firstPage) => `${pageHref(issueHref(key), page)}#comments`;
+
+export const activityHref = (key: string, page = firstPage) => pageHref(`${issueHref(key)}/activity`, page);
+
 /** "1 issue", "3 issues". */
 export const countOf = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+
+/** An agent never acts by itself, so the person it acted for is always named too. */
+export const describeActor = (actor: { name: string }, actingFor: { name: string } | null) =>
+  actingFor ? `${actor.name}, for ${actingFor.name}` : actor.name;
