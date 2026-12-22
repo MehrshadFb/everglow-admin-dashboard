@@ -67,6 +67,8 @@ export const describeEscalations = (report: Pick<ReportListItem, "targetType" | 
   const reasons = new Set(report.escalationReasons);
   // The only organizer is an organizer too, and hearing it once is enough.
   if (reasons.has("TARGET_IS_SOLE_ORGANIZER")) reasons.delete("TARGET_IS_ORGANIZER");
+  // The API gives both of these for the two gravest reasons, and only the first says something about them.
+  if (reasons.has("INTIMATE_IMAGE") || reasons.has("CHILD_SAFETY")) reasons.delete("SEVERE_REASON");
 
   const known = escalations.filter(([reason]) => reasons.has(reason)).map(([, text]) => text(report));
   return known.length > 0 ? known : ["With the moderators, for a reason this dashboard doesn’t know yet."];
