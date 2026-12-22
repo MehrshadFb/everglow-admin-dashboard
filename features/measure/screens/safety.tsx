@@ -1,5 +1,5 @@
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ChartSkeleton, ReloadButton } from "@/components/charts/chart-states";
+import { ChartEmpty, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
 import { StatTileSkeleton } from "@/components/charts/figure-skeletons";
 import { formatValue } from "@/components/charts/format";
 import type { Point, Series } from "@/components/charts/points";
@@ -9,7 +9,15 @@ import { Note } from "@/components/ui/note";
 import { Loading } from "@/components/ui/skeleton";
 import { Cell, type Column, RowHeader, Table, TableRow, TableSkeleton } from "@/components/ui/table";
 import { getSafetyNumbers, type SafetyNumbers } from "@/features/measure/api";
-import { ColumnCard, FailedCard, FailedTile, LineCard, LoadingCard, Part } from "@/features/measure/components/charts";
+import {
+  ColumnCard,
+  FailedCard,
+  FailedTile,
+  LineCard,
+  LoadingCard,
+  LoadingChart,
+  Part,
+} from "@/features/measure/components/charts";
 import { ExportButton, ExportSkeleton } from "@/features/measure/components/export-button";
 import { Freshness } from "@/features/measure/components/freshness";
 import { ScreenHeader } from "@/features/measure/components/screen-header";
@@ -381,6 +389,8 @@ type ScreenProps = {
   /** Null while the page itself is loading, which shows the same screen without its numbers. */ period: Period | null;
 };
 
+const loadingTiles = tiles.map((label) => <StatTileSkeleton key={label} label={label} length={74} />);
+
 export const SafetyScreen = ({ period }: ScreenProps) => (
   <>
     <ScreenHeader
@@ -389,7 +399,7 @@ export const SafetyScreen = ({ period }: ScreenProps) => (
       period={period}
       freshness={({ from, to }) => <Freshness counted={getSafetyNumbers(from, to)} />}
     >
-      <Part period={period} skeleton={<ExportSkeleton />}>
+      <Part period={period} isInRow skeleton={<ExportSkeleton />}>
         {(current) => <SafetyExport period={current} />}
       </Part>
     </ScreenHeader>
@@ -397,52 +407,33 @@ export const SafetyScreen = ({ period }: ScreenProps) => (
       period={period}
       skeleton={
         <Loading label="Loading the legal deadline">
-          <div className="h-31.5 rounded-control bg-gray-200 motion-safe:animate-pulse sm:h-15.5 xl:h-13.5" />
+          <Note action={<span className="h-8 w-28.5" />}>
+            <TextSkeleton length={125} />
+          </Note>
         </Loading>
       }
     >
       {(current) => <DeadlineNote period={current} />}
     </Part>
-    <StatRow>
-      <Part
-        period={period}
-        skeleton={tiles.map((label) => (
-          <StatTileSkeleton key={label} label={label} />
-        ))}
-      >
+    <StatRow placeholder={loadingTiles}>
+      <Part period={period} isInRow skeleton={loadingTiles}>
         {(current) => <Tiles period={current} />}
       </Part>
     </StatRow>
     <Part
       period={period}
       isFixed
-      skeleton={
-        <LoadingCard title={cards.weeks.title} hintLines={1}>
-          <ChartSkeleton label={cards.weeks.title} hasLegend />
-        </LoadingCard>
-      }
+      skeleton={<LoadingChart title={cards.weeks.title} answer={80} hints={[150, 110]} hasLegend />}
     >
       {() => <WeeksCard />}
     </Part>
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-4">
-      <Part
-        period={period}
-        isFixed
-        skeleton={
-          <LoadingCard title={cards.rate.title} lines={2} hintLines={1}>
-            <ChartSkeleton label={cards.rate.title} />
-          </LoadingCard>
-        }
-      >
+      <Part period={period} isFixed skeleton={<LoadingChart title={cards.rate.title} answer={90} hints={[75]} />}>
         {() => <RateCard />}
       </Part>
       <Part
         period={period}
-        skeleton={
-          <LoadingCard title={cards.time.title} lines={2} hintLines={2}>
-            <ChartSkeleton label={cards.time.title} height={180} />
-          </LoadingCard>
-        }
+        skeleton={<LoadingChart title={cards.time.title} answer={80} hints={[76, 80]} height={180} />}
       >
         {(current) => <TimeCard period={current} />}
       </Part>
@@ -450,7 +441,7 @@ export const SafetyScreen = ({ period }: ScreenProps) => (
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.reasons.title} hintLines={2}>
+        <LoadingCard title={cards.reasons.title} answer={140} hints={[200, 75]}>
           <TableSkeleton
             label={cards.reasons.title}
             columns={reasonColumns}

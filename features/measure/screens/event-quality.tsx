@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { BarList } from "@/components/charts/bar-list";
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ChartSkeleton } from "@/components/charts/chart-states";
-import { BarsSkeleton, StatTileSkeleton } from "@/components/charts/figure-skeletons";
+import { ChartEmpty } from "@/components/charts/chart-states";
+import { BarsSkeleton, StatTileSkeleton, StepsSkeleton } from "@/components/charts/figure-skeletons";
 import { formatValue } from "@/components/charts/format";
 import type { Point } from "@/components/charts/points";
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
@@ -14,6 +14,7 @@ import {
   FailedCard,
   FailedTile,
   LoadingCard,
+  LoadingChart,
   NothingCounted,
   Part,
 } from "@/features/measure/components/charts";
@@ -286,6 +287,8 @@ type ScreenProps = {
   /** Null while the page itself is loading, which shows the same screen without its numbers. */ period: Period | null;
 };
 
+const loadingTiles = tiles.map((label) => <StatTileSkeleton key={label} label={label} length={75} />);
+
 export const EventQualityScreen = ({ period }: ScreenProps) => (
   <>
     <ScreenHeader
@@ -294,25 +297,20 @@ export const EventQualityScreen = ({ period }: ScreenProps) => (
       period={period}
       freshness={({ from, to }) => <Freshness counted={getEventNumbers(from, to)} />}
     >
-      <Part period={period} skeleton={<ExportSkeleton />}>
+      <Part period={period} isInRow skeleton={<ExportSkeleton />}>
         {(current) => <EventQualityExport period={current} />}
       </Part>
     </ScreenHeader>
-    <StatRow>
-      <Part
-        period={period}
-        skeleton={tiles.map((label) => (
-          <StatTileSkeleton key={label} label={label} />
-        ))}
-      >
+    <StatRow placeholder={loadingTiles}>
+      <Part period={period} isInRow skeleton={loadingTiles}>
         {(current) => <Tiles period={current} />}
       </Part>
     </StatRow>
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.steps.title} hintLines={2}>
-          <BarsSkeleton label={cards.steps.title} rows={4} />
+        <LoadingCard title={cards.steps.title} answer={85} hints={[170, 110]}>
+          <StepsSkeleton label={cards.steps.title} rows={4} />
         </LoadingCard>
       }
     >
@@ -322,7 +320,7 @@ export const EventQualityScreen = ({ period }: ScreenProps) => (
       <Part
         period={period}
         skeleton={
-          <LoadingCard title={cards.invites.title} hintLines={3}>
+          <LoadingCard title={cards.invites.title} answer={70} hints={[180, 130]}>
             <BarsSkeleton label={cards.invites.title} rows={3} />
           </LoadingCard>
         }
@@ -332,7 +330,7 @@ export const EventQualityScreen = ({ period }: ScreenProps) => (
       <Part
         period={period}
         skeleton={
-          <LoadingCard title={cards.size.title} hintLines={2}>
+          <LoadingCard title={cards.size.title} answer={60} hints={[115]}>
             <BarsSkeleton label={cards.size.title} rows={5} />
           </LoadingCard>
         }
@@ -342,11 +340,7 @@ export const EventQualityScreen = ({ period }: ScreenProps) => (
     </div>
     <Part
       period={period}
-      skeleton={
-        <LoadingCard title={cards.arrival.title} hintLines={1}>
-          <ChartSkeleton label={cards.arrival.title} height={190} />
-        </LoadingCard>
-      }
+      skeleton={<LoadingChart title={cards.arrival.title} answer={145} hints={[55, 75]} height={190} />}
     >
       {(current) => <ArrivalCard period={current} />}
     </Part>
