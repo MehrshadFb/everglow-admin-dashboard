@@ -69,7 +69,7 @@ const MenusSkeleton = () => (
 /** Before the address is known. */
 export const IssueFiltersSkeleton = () => (
   <div className="flex flex-wrap gap-2">
-    <span className="h-9 min-w-0 flex-[1_1_260px] rounded-control border border-gray-200" />
+    <span className="h-9 min-w-0 flex-[1_1_260px] rounded-control border border-gray-700" />
     <MenusSkeleton />
   </div>
 );
