@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
+import { PageLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CopyId } from "@/components/ui/copy-id";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { TimeAgo } from "@/components/ui/time";
+import { Timeline } from "@/components/ui/timeline";
+import { describeOutcome, reasonLabels } from "@/features/reports/describe-report";
+import { openReport } from "@/features/reports/open-report";
+import { OtherReports } from "@/features/reports/other-reports";
+import { ReportDetails } from "@/features/reports/report-details";
+import { ChildSafetySteps, DeadlineNote } from "@/features/reports/report-guidance";
+import { historyOf } from "@/features/reports/report-history";
+import { readReportId } from "@/features/reports/report-view";
+import type { Report } from "@/lib/api/reports";
+import { requireStaff } from "@/lib/auth/staff";
+import { serverNow } from "@/lib/time";
+
+// Not the report's reason: a title stays in the browser's history.
+export const metadata: Metadata = { title: "Report" };
+
+const reported = { PHOTO: "A photo in", MEMBER: "A member of", EVENT: "The event" };
+
+const StatusBadge = ({ status }: Pick<Report, "status">) =>
+  status === "OPEN" ? (
+    <Badge tone="amber">Open</Badge>
+  ) : (
+    <Badge tone={status === "ACTIONED" ? "green" : "gray"}>{describeOutcome(status)}</Badge>
+  );
+
+const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
+  const { id: staffId } = await requireStaff();
+  const reportId = readReportId((await params).reportId);
+  if (!reportId) notFound();
+
+  const opened = await openReport(reportId);
+  if (opened.status === "not-found") notFound();
+  if (opened.status === "about-you") {
+    return (
+      <EmptyState
+        heading="h1"
+        title="This Report Is About You"
+        description={
+          <>
+            Another moderator has to handle it. Send them its ID today: <CopyId id={reportId} of="Report" />
+          </>
+        }
+      >
+        <PageLink href="/reports">View Reports</PageLink>
+      </EmptyState>
+    );
+  }
+
+  const { report } = opened;
+  const now = serverNow();
+
+  return (
+    <>
+      <PageHeader
+        back={{ href: "/reports", label: "Reports" }}
+        title={`${reasonLabels[report.reason]} Report`}
+        description={
+          <>
+            {reported[report.targetType]} “{report.eventTitle}”, filed{" "}
+            <span className="lowercase">
+              <TimeAgo at={report.createdAt} now={now} />
+            </span>
+            .
+          </>
+        }
+        actions={<StatusBadge status={report.status} />}
+      />
+      <DeadlineNote report={report} now={now} />
+      {report.reason === "CHILD_SAFETY" && report.status === "OPEN" && <ChildSafetySteps />}
+      <ReportDetails report={report} />
+      {report.eventId && <OtherReports report={report} eventId={report.eventId} />}
+      <Card title="History">
+        <Timeline entries={historyOf(report, staffId)} />
+      </Card>
+    </>
+  );
+};
+
+export default ReportPage;
