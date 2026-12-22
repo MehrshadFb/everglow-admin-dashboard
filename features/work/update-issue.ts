@@ -10,6 +10,7 @@ import { parseInput } from "@/features/work/input";
 import { requireIssueNumber } from "@/features/work/issue-key";
 import { type IssueDetails, requireIssue } from "@/features/work/issue-shape";
 import { saveMentions } from "@/features/work/mentions";
+import { findRelated, lockRelations, recordOnParent, requireSoundRelations } from "@/features/work/relations";
 import { WorkError } from "@/features/work/work-error";
 
 const updateIssueSchema = z.strictObject({
@@ -42,7 +43,12 @@ const valuesOf = (issue: IssueDetails): Required<IssueValues> => ({
   projectId: issue.project?.id ?? null,
   assigneeId: issue.assignee?.id ?? null,
   labelIds: issue.labels.map(({ id }) => id),
+  parentKey: issue.parent?.key ?? null,
+  blockedByKeys: issue.blockedBy.map(({ key }) => key),
 });
+
+const changesRelations = ({ status, parentKey, blockedByKeys }: IssueValues) =>
+  status !== undefined || parentKey !== undefined || blockedByKeys !== undefined;
 
 /** Forms send every field, so only the ones that are really different count. */
 const pickChanged = (current: Required<IssueValues>, wanted: IssueValues): IssueValues => {
@@ -55,6 +61,8 @@ const pickChanged = (current: Required<IssueValues>, wanted: IssueValues): Issue
 };
 
 const named = (thing: { id: string; name: string }) => ({ id: thing.id, name: thing.name });
+
+const titled = (issue: { key: string; title: string }) => ({ key: issue.key, title: issue.title });
 
 const describeChanges = (before: IssueDetails, after: IssueDetails, changed: IssueValues): FieldChange[] => {
   const changes: FieldChange[] = [];
@@ -70,6 +78,13 @@ const describeChanges = (before: IssueDetails, after: IssueDetails, changed: Iss
     changes.push({ field: "assignee", from: from ?? null, to: to ?? null });
   }
   if ("labelIds" in changed) changes.push({ field: "labels", from: before.labels, to: after.labels });
+  if ("parentKey" in changed) {
+    const [from, to] = [before.parent, after.parent].map((parent) => parent && titled(parent));
+    changes.push({ field: "parent", from: from ?? null, to: to ?? null });
+  }
+  if ("blockedByKeys" in changed) {
+    changes.push({ field: "blockedBy", from: before.blockedBy.map(titled), to: after.blockedBy.map(titled) });
+  }
   return changes;
 };
 
@@ -83,6 +98,7 @@ export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueI
   const { version, ...wanted } = parseInput(updateIssueSchema, input);
 
   return inWorkTransaction(async (tx) => {
+    if (changesRelations(wanted)) await lockRelations(tx);
     const id = await lockIssue(tx, number);
     const before = await requireIssue(tx, id);
     if (before.version !== version) throw new WorkError("CHANGED_SINCE");
@@ -94,18 +110,27 @@ export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueI
     await requireChoices(tx, { ...changed, labelIds: addedLabelIds });
 
     const at = new Date();
-    const { labelIds, ...values } = changed;
-    const labels = labelIds && { deleteMany: {}, create: labelIds.map((labelId) => ({ labelId })) };
+    const { labelIds, parentKey, blockedByKeys, ...values } = changed;
+    const { parentId, blockedByIds } = await findRelated(tx, before.key, { parentKey, blockedByKeys });
     await tx.issue.update({
       where: { id },
-      data: { ...values, labels, version: { increment: 1 }, updatedAt: at },
+      data: {
+        ...values,
+        parentId,
+        labels: labelIds && { deleteMany: {}, create: labelIds.map((labelId) => ({ labelId })) },
+        blockedBy: blockedByIds && { deleteMany: {}, create: blockedByIds.map((blockedById) => ({ blockedById })) },
+        version: { increment: 1 },
+        updatedAt: at,
+      },
     });
     if (values.description !== undefined) {
       await saveMentions(tx, { issueId: id, commentId: null, markdown: values.description });
     }
     const after = await requireIssue(tx, id);
+    if (changesRelations(changed)) await requireSoundRelations(tx, id, after);
     const entries = describeChanges(before, after, changed).map((data) => ({ kind: "CHANGED", data }) as const);
     await recordActivity(tx, { actor, at, issueId: id, entries });
+    await recordOnParent(tx, { actor, at, before, after });
     return after;
   });
 };

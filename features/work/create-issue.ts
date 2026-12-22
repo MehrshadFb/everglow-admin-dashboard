@@ -5,9 +5,10 @@ import { madeBy, recordActivity } from "@/features/work/activity";
 import { requireChoices } from "@/features/work/choices";
 import { inWorkTransaction } from "@/features/work/database";
 import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
-import { markdownSchema, parseInput, titleSchema } from "@/features/work/input";
+import { issueKeySchema, markdownSchema, parseInput, titleSchema } from "@/features/work/input";
 import { requireIssue } from "@/features/work/issue-shape";
 import { saveMentions } from "@/features/work/mentions";
+import { findRelated, lockRelations, recordOnParent, requireSoundRelations } from "@/features/work/relations";
 
 /** The values an issue holds, checked one by one. Editing uses the same ones. */
 export const issueFields = {
@@ -20,6 +21,11 @@ export const issueFields = {
   projectId: z.uuid().nullable(),
   assigneeId: z.uuid().nullable(),
   labelIds: z.array(z.uuid()).transform((ids) => [...new Set(ids)]),
+  parentKey: issueKeySchema.nullable(),
+  blockedByKeys: z
+    .array(issueKeySchema)
+    .max(50)
+    .transform((keys) => [...new Set(keys)]),
 };
 
 const createIssueSchema = z.strictObject({
@@ -30,23 +36,29 @@ const createIssueSchema = z.strictObject({
   projectId: issueFields.projectId.default(null),
   assigneeId: issueFields.assigneeId.default(null),
   labelIds: issueFields.labelIds.default([]),
+  parentKey: issueFields.parentKey.default(null),
+  blockedByKeys: issueFields.blockedByKeys.default([]),
 });
 
 export type CreateIssueInput = z.input<typeof createIssueSchema>;
 
 export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
   requireWrite(actor);
-  const { labelIds, ...values } = parseInput(createIssueSchema, input);
+  const { labelIds, parentKey, blockedByKeys, ...values } = parseInput(createIssueSchema, input);
 
   return inWorkTransaction(async (tx) => {
+    if (parentKey || blockedByKeys.length) await lockRelations(tx);
     await requireChoices(tx, { ...values, labelIds });
+    const { parentId, blockedByIds = [] } = await findRelated(tx, null, { parentKey, blockedByKeys });
 
     const at = new Date();
     const { actorId, actingForId } = madeBy(actor);
     const { id } = await tx.issue.create({
       data: {
         ...values,
+        parentId,
         labels: { create: labelIds.map((labelId) => ({ labelId })) },
+        blockedBy: { create: blockedByIds.map((blockedById) => ({ blockedById })) },
         createdById: actorId,
         createdForId: actingForId,
         createdAt: at,
@@ -56,6 +68,10 @@ export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
     });
     await saveMentions(tx, { issueId: id, commentId: null, markdown: values.description });
     await recordActivity(tx, { actor, at, issueId: id, entries: [{ kind: "CREATED", data: {} }] });
-    return requireIssue(tx, id);
+
+    const issue = await requireIssue(tx, id);
+    if (parentKey || blockedByKeys.length) await requireSoundRelations(tx, id, issue);
+    await recordOnParent(tx, { actor, at, before: null, after: issue });
+    return issue;
   });
 };

@@ -6,7 +6,7 @@ import type { Prisma } from "@/features/work/generated/client";
 import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
 import { parseInput } from "@/features/work/input";
 import { readIssueKey } from "@/features/work/issue-key";
-import { issueSummarySelect, toIssue } from "@/features/work/issue-shape";
+import { issueSummarySelect, progressOf, toIssue } from "@/features/work/issue-shape";
 import { pageSchema, readCursor, toPage } from "@/features/work/page";
 
 /** In a list of choices, null is "Unassigned" or "No Project". Choices in one list add up; the lists narrow. */
@@ -76,12 +76,18 @@ export const listIssues = async (_actor: Actor, input: ListIssuesInput = {}) => 
       },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       take: limit + 1,
-      select: { id: true, ...issueSummarySelect },
+      select: { id: true, ...issueSummarySelect, subIssues: { select: { status: true } } },
     }),
   );
   const { page, nextCursor } = toPage(rows, limit, ({ updatedAt, id }) => ({ at: updatedAt, id }));
-  return { issues: page.map(({ id: _, ...row }) => toIssue(row)), nextCursor };
+  const issues = page.map(({ id: _, subIssues, ...row }) => ({
+    ...toIssue(row),
+    subIssueProgress: progressOf(subIssues),
+  }));
+  return { issues, nextCursor };
 };
+
+export type IssueSummary = Awaited<ReturnType<typeof listIssues>>["issues"][number];
 
 /** How many issues each status has under a filter: the numbers beside the list's headings and the board's columns. */
 export const countIssues = async (_actor: Actor, input: IssueFilter = {}) => {
