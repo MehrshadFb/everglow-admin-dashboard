@@ -3,7 +3,7 @@ import "server-only";
 /** The agents share five database connections with the people, so one of them never uses more than this. */
 const AT_ONCE = 2;
 
-/** Each one that waits keeps what it was sent in memory. No tool we know of asks for this many things at once. */
+/** Each one that waits still takes up memory. No tool we know of asks for this many things at once. */
 export const MOST_WAITING = 10;
 
 type Line = { running: number; waiting: (() => void)[] };

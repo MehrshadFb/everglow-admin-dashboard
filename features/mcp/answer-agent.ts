@@ -29,8 +29,11 @@ const makeServer = (agent: Agent) => {
   return server;
 };
 
-/** Looks the key up and lets the agent do the one thing it asks for. */
-const answerMessage = async (request: Request, message: unknown, key: string): Promise<Response> => {
+/** Reads the message, looks the key up and lets the agent do the one thing it asks for. */
+const answerMessage = async (request: Request, key: string): Promise<Response> => {
+  const sent = await readMessage(request);
+  if (sent instanceof Response) return sent;
+
   let agent: Agent;
   try {
     agent = await findAgent(key);
@@ -47,7 +50,7 @@ const answerMessage = async (request: Request, message: unknown, key: string): P
     // What it would say can hold what was sent.
     onerror: () => {},
   });
-  const response = await handler.fetch(request, { parsedBody: message });
+  const response = await handler.fetch(request, { parsedBody: sent.message });
   // An older client gets a stream that opens before the tool is done. Waiting for its end keeps the turn until then.
   return response.body ? new Response(await response.arrayBuffer(), response) : response;
 };
@@ -66,11 +69,9 @@ export const answerAgent = async (request: Request): Promise<Response> => {
   if (isTooFast(key)) {
     return refuseRequest(429, "Too many requests. Wait a minute, then go on more slowly.", { "Retry-After": "60" });
   }
-  const sent = await readMessage(request);
-  if (sent instanceof Response) return sent;
-
-  // The key is looked up when it is this request's turn, so one that waited still notices that it was revoked.
-  const response = await takeTurn(hashAgentKey(key), () => answerMessage(request, sent.message, key));
+  // The message is read only when it is this request's turn, because it can take up many times its size in memory. The
+  // key is looked up then too, so a request that waited still notices that it was revoked.
+  const response = await takeTurn(hashAgentKey(key), () => answerMessage(request, key));
   return (
     response ??
     refuseRequest(429, "Too many requests at once. Wait for the answers, then go on.", { "Retry-After": "5" })
