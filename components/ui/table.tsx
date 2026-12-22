@@ -13,35 +13,49 @@ const alignment = ({ align }: Pick<Column, "align">) => (align === "right" ? "te
 
 const cell = "border-b border-gray-200 p-3 align-middle font-normal group-last/row:border-b-0";
 
+/**
+ * On a wide screen the page scrolls and the header stays at its top. A table the screen is too narrow for has to scroll
+ * sideways, and then its header can only stay at the top of the table, so the table scrolls both ways by itself.
+ */
+const region =
+  "max-h-[calc(100dvh-2rem)] overflow-auto rounded-table ring-1 ring-gray-200 @min-[60rem]:max-h-none @min-[60rem]:overflow-visible";
+
+const HeaderRow = ({ columns }: { columns: Column[] }) => (
+  <thead>
+    <tr>
+      {columns.map(({ label, width, align }) => (
+        <th
+          key={label}
+          scope="col"
+          className={`sticky top-0 z-1 border-b border-gray-200 bg-background-subtle px-3 py-2.5 text-[13px] font-medium text-gray-900 first:rounded-tl-table last:rounded-tr-table ${width} ${alignment({ align })}`}
+        >
+          {label}
+        </th>
+      ))}
+    </tr>
+  </thead>
+);
+
 type TableProps = {
   /** Names the table for a screen reader. */
   label: string;
   columns: Column[];
-  /** The narrowest it gets before it scrolls sideways, such as "min-w-235". */
+  /** The narrowest it gets before it scrolls sideways, such as "min-w-235". At most "min-w-240". */
   minWidth: string;
   children: ReactNode;
 };
 
 /** Rows are TableRow, each with one RowHeader and then Cells, in the order of the columns. */
 export const Table = ({ label, columns, minWidth, children }: TableProps) => (
-  // Focusable, so the arrow keys can scroll it when it is wider than the screen.
-  <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto rounded-table ring-1 ring-gray-200">
-    <table className={`w-full border-separate border-spacing-0 ${minWidth}`}>
-      <thead>
-        <tr>
-          {columns.map(({ label: name, width, align }) => (
-            <th
-              key={name}
-              scope="col"
-              className={`border-b border-gray-200 bg-background-subtle px-3 py-2.5 text-[13px] font-medium text-gray-900 ${width} ${alignment({ align })}`}
-            >
-              {name}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </table>
+  <div className="@container">
+    {/* Focusable, so the arrow keys can scroll it when it is wider than the screen. */}
+    <div role="region" aria-label={label} tabIndex={0} className={region}>
+      <table className={`w-full border-separate border-spacing-0 tabular-nums ${minWidth}`}>
+        <HeaderRow columns={columns} />
+        {/* The margin keeps a link that gets the focus from ending up under the header. */}
+        <tbody className="[&_a]:scroll-mt-14">{children}</tbody>
+      </table>
+    </div>
   </div>
 );
 
@@ -58,36 +72,29 @@ export const Cell = ({ muted, align, children }: { muted?: boolean; children: Re
   <td className={`${cell} ${alignment({ align })} ${muted ? "text-gray-900" : ""}`}>{children}</td>
 );
 
+type TableSkeletonProps = Omit<TableProps, "children"> & {
+  rows?: number;
+  /** The height of what a row holds, so that nothing moves when the rows arrive. */
+  rowHeight?: string;
+};
+
 /** The same table before its rows arrive. */
-export const TableSkeleton = ({
-  label,
-  columns,
-  minWidth,
-  rows = 5,
-}: Omit<TableProps, "children"> & { rows?: number }) => (
+export const TableSkeleton = ({ label, columns, minWidth, rows = 5, rowHeight = "h-12" }: TableSkeletonProps) => (
   <Loading label={`Loading ${label}`}>
     <div className="overflow-hidden rounded-table ring-1 ring-gray-200">
       <table className={`w-full border-separate border-spacing-0 ${minWidth}`}>
-        <thead>
-          <tr>
-            {columns.map(({ label: name, width }) => (
-              <th key={name} className={`border-b border-gray-200 bg-background-subtle p-3 ${width}`}>
-                <Skeleton className="w-20" />
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <HeaderRow columns={columns} />
         <tbody>
           {Array.from({ length: rows }, (_, row) => (
-            <tr key={row} className="group/row">
-              {columns.map(({ label: name }) => (
-                <td key={name} className={cell}>
-                  <span className="flex h-12 items-center">
-                    <Skeleton className="w-3/4" />
+            <TableRow key={row}>
+              {columns.map(({ label: name, align }) => (
+                <Cell key={name}>
+                  <span className={`flex items-center ${rowHeight} ${align === "right" ? "justify-end" : ""}`}>
+                    <Skeleton className={align === "right" ? "w-1/3" : "w-3/4"} />
                   </span>
-                </td>
+                </Cell>
               ))}
-            </tr>
+            </TableRow>
           ))}
         </tbody>
       </table>

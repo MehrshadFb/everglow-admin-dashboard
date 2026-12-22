@@ -27,9 +27,10 @@ describe("Table", () => {
     expect(within(row).getByRole("rowheader").textContent).toBe("Photo by @sam");
   });
 
-  it("only says that it is loading while it does", () => {
+  it("shows its columns while it loads, but only says that it is loading", () => {
     render(<TableSkeleton label="Reports" columns={columns} minWidth="min-w-100" />);
-    expect(screen.getByRole("status").textContent).toBe("Loading Reports");
+    expect(within(screen.getByRole("status")).getByText("Loading Reports")).toBeTruthy();
+    expect(screen.getByText("Time Left").closest("[aria-hidden=true]")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 });
