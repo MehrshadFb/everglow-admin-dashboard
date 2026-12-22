@@ -1,3 +1,4 @@
+import { deletionOf, isEmpty } from "@/features/events/empty-event";
 import { formatEventDay } from "@/features/events/event-day";
 import { restoredGalleryOf } from "@/features/events/restored-gallery";
 import type { EventDetail, EventListItem } from "@/lib/api/events";
@@ -19,8 +20,8 @@ type Photos = "SHOWN" | "KEPT_BY_REVIEW" | "BEING_REMOVED" | "GONE";
 export const hasPhotos = ({ usage }: EventDetail) => usage.storageBytes !== "0";
 
 /**
- * What becomes of the photos of an event that isn't suspended. Everglow's hourly job removes those of a closed gallery, but a review keeps them
- * all until it ends. Don't read `galleryClosedAt` for this: the job sets it during a review too, and leaves the photos.
+ * What becomes of the photos of an event that isn't suspended. Everglow's hourly job removes those of a closed gallery,
+ * but a review keeps them all until it ends. Don't read `galleryClosedAt` for this: the job sets it during a review too, and leaves the photos.
  */
 export const photosOf = (event: EventDetail): Photos => {
   if (event.galleryState !== "CLOSED") return "SHOWN";
@@ -29,7 +30,7 @@ export const photosOf = (event: EventDetail): Photos => {
 };
 
 const removals: Record<Photos, string> = {
-  SHOWN: "Photos are removed within an hour. The event stays.",
+  SHOWN: "Photos are removed within an hour.",
   KEPT_BY_REVIEW:
     "The review keeps its photos. They are deleted within an hour of it ending, except those an open report needs.",
   BEING_REMOVED: "Its photos are deleted within an hour, except those an open report needs.",
@@ -57,11 +58,15 @@ const keptPhotosOf = (event: EventDetail, now: number) => {
 };
 
 const removalOf = (event: EventDetail, now: number) => {
-  if (event.suspendedAt) return keptPhotosOf(event, now);
+  // Without anyone in it a suspension keeps nothing.
+  if (event.suspendedAt) return isEmpty(event) ? deletionOf(event) : keptPhotosOf(event, now);
   const photos = photosOf(event);
-  return photos === "SHOWN" && event.underReviewAt
-    ? "The review keeps its photos for as long as it lasts. The event stays."
-    : removals[photos];
+  const removal =
+    photos === "SHOWN" && event.underReviewAt
+      ? "The review keeps its photos for as long as it lasts."
+      : removals[photos];
+  if (isEmpty(event)) return `${removal} ${deletionOf(event)}`;
+  return photos === "SHOWN" ? `${removal} The event stays.` : removal;
 };
 
 /** What has happened to an event and what comes next, in order. */
