@@ -18,6 +18,7 @@ import { ReportDetails } from "@/features/reports/report-details";
 import { ReportEvidence } from "@/features/reports/report-evidence";
 import { ChildSafetySteps, DeadlineNote } from "@/features/reports/report-guidance";
 import { historyOf } from "@/features/reports/report-history";
+import { ReportedEvent } from "@/features/reports/reported-event";
 import type { Report } from "@/lib/api/reports";
 import { requireStaff } from "@/lib/auth/staff";
 import { readId } from "@/lib/read-id";
@@ -71,7 +72,8 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         title={`${reasonLabels[report.reason]} Report`}
         description={
           <>
-            {reported[report.targetType]} “{report.eventTitle}”, filed{" "}
+            {reported[report.targetType]} “<ReportedEvent report={report} />
+            ”, filed{" "}
             <span className="lowercase">
               <TimeAgo at={report.createdAt} now={now} />
             </span>

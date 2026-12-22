@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { CopyId } from "@/components/ui/copy-id";
 import { DetailsList } from "@/components/ui/details-list";
 import { describeSubject } from "@/features/reports/describe-report";
+import { ReportedEvent } from "@/features/reports/reported-event";
 import type { Report } from "@/lib/api/reports";
 
 const kinds = { PHOTO: "Photo", MEMBER: "Member", EVENT: "Event" };
@@ -28,7 +29,7 @@ export const ReportDetails = ({ report }: { report: Report }) => {
       <DetailsList
         details={[
           { label: "Reported", value: describeFile(report) },
-          { label: "Event", value: report.eventId ? report.eventTitle : `${report.eventTitle} (deleted)` },
+          { label: "Event", value: <ReportedEvent report={report} /> },
           ...(hasSubject ? [{ label: subjects[report.targetType], value: capitalized(describeSubject(report)) }] : []),
           ...(subjectId ? [{ label: "Their Account ID", value: <CopyId id={subjectId} of="Account" /> }] : []),
           {
