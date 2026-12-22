@@ -4,14 +4,14 @@ import type { Actor } from "@/features/work/access";
 import { withWorkDatabase } from "@/features/work/database";
 import type { Prisma } from "@/features/work/generated/client";
 import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
-import { parseInput } from "@/features/work/input";
+import { parseInput, storable } from "@/features/work/input";
 import { readIssueKey } from "@/features/work/issue-key";
 import { issueSummarySelect, progressOf, toIssue } from "@/features/work/issue-shape";
 import { pageSchema, readCursor, toPage } from "@/features/work/page";
 
 /** In a list of choices, null is "Unassigned" or "No Project". Choices in one list add up; the lists narrow. */
 const filterSchema = z.strictObject({
-  search: z.string().trim().max(200).optional(),
+  search: z.string().trim().max(200).refine(storable).optional(),
   statuses: z.array(z.enum(IssueStatus)).optional(),
   priorities: z.array(z.enum(IssuePriority)).optional(),
   typeIds: z.array(z.uuid()).optional(),
