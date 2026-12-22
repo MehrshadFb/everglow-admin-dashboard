@@ -1,0 +1,26 @@
+import { RefreshButton } from "@/components/ui/refresh-button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TimeAgo } from "@/components/ui/time";
+
+/**
+ * How old the data on a page is, with a button to load it again. Only on a click: the API logs who was shown what, so a
+ * page that refreshed itself would write down that someone looked when nobody did.
+ */
+export const LoadedAt = ({ now }: { /** The server's clock when it loaded. */ now: number }) => (
+  <div className="flex min-h-8 flex-wrap items-center gap-3">
+    <p className="text-[13px] text-gray-900 tabular-nums">
+      Loaded{" "}
+      <span className="lowercase">
+        <TimeAgo at={new Date(now).toISOString()} now={now} />
+      </span>
+    </p>
+    <RefreshButton />
+  </div>
+);
+
+/** Keeps its place while the data is on its way. */
+export const LoadedAtSkeleton = () => (
+  <div aria-hidden="true" className="flex h-8 items-center">
+    <Skeleton className="w-52" />
+  </div>
+);
