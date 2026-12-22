@@ -35,6 +35,11 @@ describe("getReport", () => {
     });
   });
 
+  it("doesn't take a missing number of photos for none", async () => {
+    answer({ ...sampleReport(), photosDeletedIfDismissed: undefined });
+    await expect(getReport(sampleReport().id)).resolves.toMatchObject({ photosDeletedIfDismissed: null });
+  });
+
   it.each(["reason", "status", "targetType", "queue"])("refuses a %s it doesn't know", async (field) => {
     answer({ ...sampleReport(), [field]: "SOMETHING_NEW" });
     await expect(getReport(sampleReport().id)).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });

@@ -28,7 +28,12 @@ const explanations = {
   closedReason: orUnknown(zReportClosedReason).nullable(),
 };
 
-const reportSchema = zPlatformReportResponseDto.extend(explanations);
+const reportSchema = zPlatformReportResponseDto.extend({
+  ...explanations,
+  // Written by hand until the API's main has it, and an API without it doesn't know either. Then it comes with the
+  // generated client.
+  photosDeletedIfDismissed: z.int().min(0).nullable().default(null),
+});
 const reportPageSchema = zPlatformReportListResponseDto.extend({
   items: z.array(zPlatformReportListItemDto.extend(explanations)),
 });
