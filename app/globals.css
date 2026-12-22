@@ -20,7 +20,9 @@
   --color-gray-700: light-dark(#8f8f8f, #8f8f8f);
   --color-gray-900: light-dark(#4d4d4d, #a1a1a1);
   --color-gray-1000: light-dark(#171717, #ededed);
+  --color-blue-200: light-dark(#e9f4ff, #022248);
   --color-blue-700: light-dark(#006bff, #006efe);
+  --color-blue-900: light-dark(#005ff2, #47a8ff);
   --color-red-100: light-dark(#ffeeef, #330a11);
   --color-red-200: light-dark(#ffe8ea, #440d13);
   --color-red-400: light-dark(#ffd7d6, #6f101b);
@@ -33,6 +35,8 @@
   --color-green-200: light-dark(#e5fce7, #00320b);
   --color-green-400: light-dark(#b9f5bc, #004615);
   --color-green-900: light-dark(#107d32, #00ca50);
+  --color-purple-100: light-dark(#faf0ff, #290c33);
+  --color-purple-900: light-dark(#7d00cc, #c472fb);
 
   /* Named for what they do, because Geist uses another step for it in each theme. */
   --color-focus: light-dark(#006bff, #47a8ff);

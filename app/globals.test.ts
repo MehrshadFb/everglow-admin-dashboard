@@ -40,7 +40,7 @@ describe("the two themes", () => {
 
   it("know every color a component names", () => {
     const used = find(
-      /(?<![\w-])(?:bg|text|border|ring|outline|accent|fill|stroke)-((?:background|overlay|white|black|focus|error|on|gray|red|amber|green|blue)(?:-[a-z\d]+)*)(?![\w-])/g,
+      /(?<![\w-])(?:bg|text|border|ring|outline|accent|fill|stroke)-((?:background|overlay|white|black|focus|error|on|gray|red|amber|green|blue|purple)(?:-[a-z\d]+)*)(?![\w-])/g,
     );
     expect(used.length).toBeGreaterThan(50);
     expect(used.filter(({ found }) => !names.has(found))).toEqual([]);
