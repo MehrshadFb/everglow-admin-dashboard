@@ -7,6 +7,11 @@ export const zResponseMetaDto = z.object({
     path: z.string()
 });
 
+/**
+ * The plan a new event is created on.
+ */
+export const zEventPlan = z.enum(['FREE']);
+
 export const zReportTargetType = z.enum([
     'PHOTO',
     'MEMBER',
@@ -78,6 +83,16 @@ export const zGalleryState = z.enum([
     'OPEN',
     'CLOSED'
 ]);
+
+export const zEventLimitsResponseDto = z.object({
+    members: z.number().nullable(),
+    storageBytes: z.string().nullable()
+});
+
+export const zEventUsageResponseDto = z.object({
+    members: z.number(),
+    storageBytes: z.string()
+});
 
 /**
  * An ADMIN can do everything a MODERATOR can.
@@ -156,6 +171,35 @@ export const zAccountDetailResponseDto = z.object({
     eventBanCount: z.number(),
     eventBans: z.array(zAccountEventBanDto),
     events: zAccountEventListResponseDto
+});
+
+export const zEventPersonDto = z.object({
+    userId: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable()
+});
+
+export const zEventListItemDto = z.object({
+    id: z.uuid(),
+    title: z.string().max(100),
+    createdAt: z.iso.datetime(),
+    status: zEventStatus,
+    underReviewAt: z.iso.datetime().nullable(),
+    suspendedAt: z.iso.datetime().nullable(),
+    galleryState: zGalleryState,
+    galleryOpensAt: z.iso.datetime(),
+    galleryClosesAt: z.iso.datetime().nullable(),
+    timezone: z.string().max(64),
+    plan: zEventPlan,
+    limits: zEventLimitsResponseDto,
+    usage: zEventUsageResponseDto,
+    organizer: zEventPersonDto.nullable(),
+    openReportCount: z.number()
+});
+
+export const zEventListResponseDto = z.object({
+    items: z.array(zEventListItemDto),
+    nextCursor: z.string().nullable()
 });
 
 /**
