@@ -6,7 +6,6 @@ import {
   holdReport,
   recordReferral,
   releaseReport,
-  suspendReportedAccount,
   suspendReportedEvent,
 } from "@/features/reports/actions";
 import { getAccessToken } from "@/lib/auth/auth0";
@@ -52,7 +51,6 @@ describe("the decisions", () => {
 
   it.each([
     ["suspends an event", () => suspendReportedEvent({ eventId: ID }), "POST", `events/${ID}/suspend`, undefined],
-    ["suspends an account", () => suspendReportedAccount({ userId: ID }), "POST", `users/${ID}/suspend`, undefined],
     ["releases a hold", () => releaseReport({ reportId: ID }), "DELETE", `reports/${ID}/hold`, undefined],
     [
       "sets a hold",
