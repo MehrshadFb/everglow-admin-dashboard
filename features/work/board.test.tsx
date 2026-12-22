@@ -103,6 +103,7 @@ describe("Board", () => {
     render(boardWith(issueIn("TODO")));
     await choose("Done");
     expect(screen.getByRole("dialog").textContent).toContain("open sub-issues");
+    expect(screen.getByText("EV-9 Save photos")).toBeDefined();
     expect(column("TODO").getByText("Save photos")).toBeDefined();
   });
 

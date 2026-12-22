@@ -15,8 +15,17 @@ import { helpFor, UNCERTAIN } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
 import { useDraft } from "@/lib/use-draft";
 
+/** How a comment begins, to tell it from the others. */
+const beginningOf = (body: string) => {
+  const text = body.trim();
+  const start = [...(text.split(/[\r\n]/, 1)[0] ?? "")].slice(0, 80).join("");
+  return start === text ? text : `${start}…`;
+};
+
 type OwnCommentProps = {
   comment: { id: string; version: number; body: string };
+  /** "Your comment", or "Claude’s comment for you". */
+  whose: string;
   issueKey: string;
   people: Suggestion[];
   /** Whose draft it is. */
@@ -28,7 +37,7 @@ type OwnCommentProps = {
 };
 
 /** A comment this person may change: one they wrote, or one an agent wrote for them. */
-export const OwnComment = ({ comment, issueKey, people, memberId, header, children }: OwnCommentProps) => {
+export const OwnComment = ({ comment, whose, issueKey, people, memberId, header, children }: OwnCommentProps) => {
   const router = useRouter();
   const theirsId = useId();
   const [draft, setDraft, readDraft] = useDraft(`${memberId}:edit-comment:${comment.id}`, { version: 1, body: "" });
@@ -41,6 +50,7 @@ export const OwnComment = ({ comment, issueKey, people, memberId, header, childr
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
+  const about = `${whose} on ${issueKey}: “${beginningOf(comment.body)}”`;
   const body = draft?.body ?? comment.body;
   const hasDraft = draft !== null && draft.body !== comment.body;
   const editLabel = hasDraft ? "Continue Editing" : "Edit";
@@ -115,6 +125,7 @@ export const OwnComment = ({ comment, issueKey, people, memberId, header, childr
       {isOpen ? (
         <EditForm
           ref={form}
+          about={about}
           className="flex flex-col gap-3"
           isBusy={isBusy}
           hasDraft={hasDraft}
@@ -159,6 +170,8 @@ export const OwnComment = ({ comment, issueKey, people, memberId, header, childr
       {isDeleting && (
         <ConfirmDialog
           title="Delete Comment"
+          about={about}
+          finalWord={null}
           action="Delete Comment"
           variant="error"
           onConfirm={remove}
