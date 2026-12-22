@@ -3,7 +3,7 @@ import { ChartFrame } from "@/components/charts/chart-frame";
 import { formatValue, type ValueFormat } from "@/components/charts/format";
 import { Legend } from "@/components/charts/legend";
 import { largestOf, type Point, type Series, valueOf } from "@/components/charts/points";
-import { heightOf, type Scale, scaleFor } from "@/components/charts/scale";
+import { chartHeight, heightOf, type Scale, scaleFor } from "@/components/charts/scale";
 import { StateKey } from "@/components/charts/state-key";
 
 type LineChartProps = {
@@ -13,6 +13,7 @@ type LineChartProps = {
   /** Three at most. Two lines can cross, and more than three can't be told apart. */
   series: Series[];
   format?: ValueFormat;
+  /** Of the plot, in pixels, as long as the legend and the note about gaps fit in one line. */
   height?: number;
 };
 
@@ -25,19 +26,14 @@ export const LineChart = ({ label, points, series, format = "count", height = 20
   const lastNumber = series.length === 1 ? dotsOf(points, series[0]!).find(({ isLast }) => isLast) : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" style={{ minHeight: chartHeight(height, series.length > 1) }}>
       {series.length > 1 && <Legend series={series} mark="line" />}
       {/* The room on the right is for the last number, which stands beside its dot. */}
-      <div style={{ paddingRight: lastNumber && `${formatValue(lastNumber.value, format).length}ch` }}>
-        <ChartFrame
-          label={label}
-          points={points}
-          series={series}
-          scale={scale}
-          format={format}
-          height={height}
-          cursor="line"
-        >
+      <div
+        className="flex flex-1 flex-col"
+        style={{ paddingRight: lastNumber && `${formatValue(lastNumber.value, format).length}ch` }}
+      >
+        <ChartFrame label={label} points={points} series={series} scale={scale} format={format} cursor="line">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
             {series.map((one) =>
               stretchesOf(points, one).map((stretch) => (

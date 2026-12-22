@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BarList } from "@/components/charts/bar-list";
 import { Sparkline } from "@/components/charts/sparkline";
 import { StatTile } from "@/components/charts/stat-tile";
+import { Steady } from "@/components/charts/steady";
 import { StepBars, worstStep } from "@/components/charts/step-bars";
 
 afterEach(cleanup);
@@ -104,5 +105,16 @@ describe("Sparkline", () => {
   it("doesn’t call two numbers a trend", () => {
     render(<Sparkline values={[null, 2, 3]} />);
     expect(screen.queryByText("Too early")).not.toBeNull();
+  });
+});
+
+describe("Steady", () => {
+  it("keeps its placeholder under the content, out of sight and unread", () => {
+    render(
+      <Steady placeholder={<h2>New Accounts</h2>}>
+        <h2>New Accounts</h2>
+      </Steady>,
+    );
+    expect(screen.getAllByRole("heading", { name: "New Accounts" })).toHaveLength(1);
   });
 });

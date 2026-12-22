@@ -1,0 +1,73 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConnectForm } from "@/features/mcp/connect-form";
+import { connectOwnAgent } from "@/features/work/actions";
+import { describeRefusal } from "@/features/work/refusals";
+
+vi.mock("@/features/work/actions", () => ({ connectOwnAgent: vi.fn() }));
+
+const KEY = "everglow_agent_made-up";
+const ADDRESS = "https://admin.example.com/mcp";
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(connectOwnAgent).mockResolvedValue({ saved: KEY });
+});
+afterEach(cleanup);
+
+const connect = async (label = "Work laptop") => {
+  fireEvent.change(screen.getByLabelText("Where It Runs"), { target: { value: label } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Connect Agent" })));
+};
+const isShown = (text: string) => (document.body.textContent ?? "").includes(text);
+
+describe("connecting an agent", () => {
+  it("gives as little as possible unless someone chooses more", async () => {
+    render(<ConnectForm address={ADDRESS} />);
+    await connect();
+    expect(connectOwnAgent).toHaveBeenCalledExactlyOnceWith({
+      agent: "CLAUDE",
+      label: "Work laptop",
+      canWrite: false,
+      days: 30,
+    });
+  });
+
+  it.each([
+    ["Claude Code", "claude mcp add"],
+    ["Cursor", '"mcpServers"'],
+    ["Another Tool", ADDRESS],
+  ])("shows the key once, with the steps for %s", async (agent, step) => {
+    render(<ConnectForm address={ADDRESS} />);
+    fireEvent.click(screen.getByLabelText(agent));
+    fireEvent.click(screen.getByLabelText(/^Read and Write/));
+    await connect();
+    expect(connectOwnAgent).toHaveBeenCalledWith(expect.objectContaining({ canWrite: true }));
+    expect(isShown(`export EVERGLOW_WORK_KEY=${KEY}`)).toBe(true);
+    expect(isShown(step)).toBe(true);
+    expect(isShown("Never put the key in a project’s files")).toBe(true);
+    // Only the line for the shell has the key.
+    expect(document.body.textContent?.split(KEY)).toHaveLength(2);
+    expect(screen.queryByLabelText("Where It Runs")).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Copy the key now");
+  });
+
+  it("says what is wrong, and keeps what was typed", async () => {
+    vi.mocked(connectOwnAgent).mockResolvedValue({
+      refusal: describeRefusal({ code: "INVALID_INPUT", fields: ["label"] }),
+    });
+    render(<ConnectForm address={ADDRESS} />);
+    await connect("   ");
+    const field = screen.getByLabelText<HTMLInputElement>("Where It Runs");
+    expect(field.value).toBe("   ");
+    expect(document.activeElement).toBe(field);
+    expect(isShown("in 1 to 60 characters")).toBe(true);
+  });
+
+  it("says so when the answer is lost, because the agent may be connected without anyone having its key", async () => {
+    vi.mocked(connectOwnAgent).mockRejectedValue(new Error("lost"));
+    render(<ConnectForm address={ADDRESS} />);
+    await connect();
+    expect(screen.getByRole("alert").textContent).toContain("may or may not have happened");
+  });
+});

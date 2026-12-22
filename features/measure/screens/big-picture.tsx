@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ChartSkeleton, TextSkeleton, ReloadButton } from "@/components/charts/chart-states";
+import { ChartEmpty, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
 import { formatValue, type ValueFormat } from "@/components/charts/format";
 import { Sparkline } from "@/components/charts/sparkline";
 import { PageLink } from "@/components/ui/button";
@@ -18,7 +18,14 @@ import {
   type Overview,
   type Plans,
 } from "@/features/measure/api";
-import { FailedCard, LineCard, LoadingCard, NothingCounted, Part } from "@/features/measure/components/charts";
+import {
+  FailedCard,
+  LineCard,
+  LoadingCard,
+  LoadingChart,
+  NothingCounted,
+  Part,
+} from "@/features/measure/components/charts";
 import { Freshness } from "@/features/measure/components/freshness";
 import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { WEEK_DAYS, weekPoints, WEEKS } from "@/features/measure/days";
@@ -43,9 +50,11 @@ const cards = {
 
 type Insight = { title: string; text: string };
 
+type InsightCardProps = { title: ReactNode; text: ReactNode; action: ReactNode };
+
 /** One finding in words, with where to look for more. */
-const InsightCard = ({ title, text, action }: Insight & { action: ReactNode }) => (
-  <section className="flex min-w-0 flex-col items-start gap-3 rounded-card bg-background p-5 shadow-card">
+const InsightCard = ({ title, text, action }: InsightCardProps) => (
+  <section className="flex min-w-0 flex-1 flex-col items-start gap-3 rounded-card bg-background p-5 shadow-card">
     <h3 className="text-base font-semibold tracking-[-0.02em]">{title}</h3>
     <p className="text-pretty text-gray-900">{text}</p>
     <div className="mt-auto pt-1">{action}</div>
@@ -53,17 +62,13 @@ const InsightCard = ({ title, text, action }: Insight & { action: ReactNode }) =
 );
 
 const InsightSkeleton = ({ label }: { label: string }) => (
-  <section className="rounded-card bg-background p-5 shadow-card">
-    <Loading label={`Loading ${label}`}>
-      <div className="flex flex-col gap-3">
-        <span className="flex h-6 items-center">
-          <Skeleton className="w-64 max-w-full" />
-        </span>
-        <TextSkeleton />
-        <span className="mt-1 h-8 w-36 rounded-control bg-gray-200 motion-safe:animate-pulse" />
-      </div>
-    </Loading>
-  </section>
+  <Loading label={`Loading ${label}`}>
+    <InsightCard
+      title={<TextSkeleton length={40} />}
+      text={<TextSkeleton length={90} />}
+      action={<span className="block h-8 w-40 rounded-control bg-gray-200 motion-safe:animate-pulse" />}
+    />
+  </Loading>
 );
 
 /** How many events came alive, and whether the others had a guest. */
@@ -90,7 +95,14 @@ export const aliveInsight = ({ totals, steps, liveContributors }: EventNumbers):
 
 const AliveCard = async ({ period }: SectionProps) => {
   const events = await getEventNumbers(period.from, period.to);
-  if (!events) return <FailedCard {...cards.alive} />;
+  if (!events)
+    return (
+      <InsightCard
+        title={cards.alive.title}
+        text="These numbers didn’t load. Everglow didn’t answer the way it should."
+        action={<ReloadButton />}
+      />
+    );
   return (
     <InsightCard {...aliveInsight(events)} action={<PageLink href="/event-quality">View Event Quality</PageLink>} />
   );
@@ -127,10 +139,10 @@ type RelatedNumber = {
 };
 
 const numberColumns: Column[] = [
-  { label: "Number", width: "w-[38%]" },
-  { label: "This Period", width: "w-[15%]", align: "right" },
-  { label: "Change", width: "w-[15%]", align: "right" },
-  { label: `${WEEKS}-Week Trend`, width: "w-[20%]" },
+  { label: "Number", width: "w-[42%]" },
+  { label: "This Period", width: "w-[14%]", align: "right" },
+  { label: "Change", width: "w-[14%]", align: "right" },
+  { label: `${WEEKS}-Week Trend`, width: "w-[18%]" },
   { label: "Page", width: "w-[12%]" },
 ];
 
@@ -224,7 +236,7 @@ const RelatedCard = async ({ period }: SectionProps) => {
 
   return (
     <ChartCard title={cards.related.title} description={cards.related.question}>
-      <Table label={cards.related.title} columns={numberColumns} minWidth="min-w-180">
+      <Table label={cards.related.title} columns={numberColumns} minWidth="min-w-240">
         {numbers.map(({ name, text, value, change, trend, page }) => (
           <TableRow key={name}>
             <RowHeader>
@@ -295,41 +307,54 @@ const LoopCard = async ({ period }: SectionProps) => {
       description={cards.loop.question}
       howToRead="Guests Join counts everyone who joined in these days, whenever their event was created. So it differs from Guests per Event above, which looks at galleries that closed."
     >
-      <div className="@container">
-        <ol className="flex flex-col gap-2 @2xl:flex-row @2xl:items-stretch @2xl:gap-0">
-          <LoopStep name="Events Created" value={events}>
-            {inPeriod(overview.range)}
-          </LoopStep>
-          <LoopStep name="Guests Join" value={joins} arrow={`${formatValue(joins / events, "decimal")} for each event`}>
-            through an invite link
-          </LoopStep>
-          <LoopStep
-            name="Invited New Accounts"
-            value={invited}
-            // Someone can join, delete the account and be missing on one side. Then the share says nothing.
-            arrow={areNew !== null && areNew <= 1 ? `${formatValue(areNew, "percent")} are new here` : ""}
-          >
-            {formatValue(invited / events, "decimal")} for each event
-          </LoopStep>
-        </ol>
-      </div>
+      <LoopSteps>
+        <LoopStep name="Events Created" value={formatValue(events)}>
+          {inPeriod(overview.range)}
+        </LoopStep>
+        <LoopStep
+          name="Guests Join"
+          value={formatValue(joins)}
+          arrow={`${formatValue(joins / events, "decimal")} for each event`}
+        >
+          through an invite link
+        </LoopStep>
+        <LoopStep
+          name="Invited New Accounts"
+          value={formatValue(invited)}
+          // Someone can join, delete the account and be missing on one side. Then the share says nothing.
+          arrow={areNew !== null && areNew <= 1 ? `${formatValue(areNew, "percent")} are new here` : ""}
+        >
+          {formatValue(invited / events, "decimal")} for each event
+        </LoopStep>
+      </LoopSteps>
     </ChartCard>
   );
 };
 
 const LoopSkeleton = ({ label }: { label: string }) => (
   <Loading label={`Loading ${label}`}>
-    <div className="@container">
-      <div className="flex flex-col gap-7 @2xl:flex-row @2xl:gap-32">
-        {["events", "guests", "accounts"].map((step) => (
-          <div key={step} className="h-27 flex-1 rounded-control bg-gray-200 motion-safe:animate-pulse" />
-        ))}
-      </div>
-    </div>
+    <LoopSteps>
+      {["Events Created", "Guests Join", "Invited New Accounts"].map((name, index) => (
+        <LoopStep
+          key={name}
+          name={name}
+          value={<Skeleton className="my-2 w-16" />}
+          arrow={index === 0 ? undefined : <TextSkeleton length={18} />}
+        >
+          <TextSkeleton length={35} />
+        </LoopStep>
+      ))}
+    </LoopSteps>
   </Loading>
 );
 
-type LoopStepProps = { name: string; value: number; /** How it follows from the step before. */ arrow?: string };
+const LoopSteps = ({ children }: { children: ReactNode }) => (
+  <div className="@container">
+    <ol className="flex flex-col gap-2 @2xl:flex-row @2xl:items-stretch @2xl:gap-0">{children}</ol>
+  </div>
+);
+
+type LoopStepProps = { name: string; value: ReactNode; /** How it follows from the step before. */ arrow?: ReactNode };
 
 const LoopStep = ({ name, value, arrow, children }: LoopStepProps & { children: ReactNode }) => (
   // Its two parts sit in the row themselves, so that every box gets the same width.
@@ -342,7 +367,7 @@ const LoopStep = ({ name, value, arrow, children }: LoopStepProps & { children: 
     )}
     <span className="flex min-w-0 flex-1 flex-col gap-1 rounded-control bg-(--chart-box) p-4">
       <span className="font-medium">{name}</span>
-      <span className="text-2xl font-semibold tracking-[-0.04em]">{formatValue(value)}</span>
+      <span className="text-2xl font-semibold tracking-[-0.04em]">{value}</span>
       <span className="text-[13px] leading-4.5 text-pretty text-gray-900">{children}</span>
     </span>
   </li>
@@ -384,26 +409,19 @@ export const BigPictureScreen = ({ period }: ScreenProps) => (
         {(current) => <AliveCard period={current} />}
       </Part>
     </section>
-    <Part
-      period={period}
-      skeleton={
-        <LoadingCard title={cards.live.title} lines={2} hintLines={1}>
-          <ChartSkeleton label={cards.live.title} />
-        </LoadingCard>
-      }
-    >
+    <Part period={period} skeleton={<LoadingChart title={cards.live.title} answer={200} hints={[60]} />}>
       {(current) => <LiveCard period={current} />}
     </Part>
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.related.title}>
+        <LoadingCard title={cards.related.title} answer={105}>
           <TableSkeleton
             label={cards.related.title}
             columns={numberColumns}
-            minWidth="min-w-180"
+            minWidth="min-w-240"
             rows={4}
-            rowHeight="h-9.5"
+            rowHeight="h-10"
           />
         </LoadingCard>
       }
@@ -413,7 +431,7 @@ export const BigPictureScreen = ({ period }: ScreenProps) => (
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.loop.title} hintLines={1}>
+        <LoadingCard title={cards.loop.title} answer={85} hints={[175]}>
           <LoopSkeleton label={cards.loop.title} />
         </LoadingCard>
       }
