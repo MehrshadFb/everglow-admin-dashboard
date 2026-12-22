@@ -124,5 +124,5 @@ export const ReportTable = async ({ view, staffId }: ReportTableProps) => {
 };
 
 export const ReportTableSkeleton = ({ tab }: { tab: Tab }) => (
-  <TableSkeleton label="Reports" columns={columnsOf[tab]} minWidth={MIN_WIDTH} />
+  <TableSkeleton label="Reports" columns={columnsOf[tab]} minWidth={MIN_WIDTH} rowHeight="h-12.5" />
 );

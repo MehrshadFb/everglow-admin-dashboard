@@ -79,7 +79,9 @@ export const OtherReports = ({ report, eventId }: { report: Report; eventId: str
     description={report.status === "OPEN" ? "Look for a pattern before you decide." : undefined}
     action={<PageLink href={`/reports?event=${eventId}`}>View Event’s Reports</PageLink>}
   >
-    <Suspense fallback={<TableSkeleton label="Other Reports" columns={columns} minWidth={MIN_WIDTH} rows={2} />}>
+    <Suspense
+      fallback={<TableSkeleton label="Other Reports" columns={columns} minWidth={MIN_WIDTH} rows={2} rowHeight="h-5" />}
+    >
       <OthersTable report={report} eventId={eventId} />
     </Suspense>
   </Card>
