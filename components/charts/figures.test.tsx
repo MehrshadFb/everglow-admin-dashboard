@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BarList } from "@/components/charts/bar-list";
+import { Sparkline } from "@/components/charts/sparkline";
 import { StatTile } from "@/components/charts/stat-tile";
 import { StepBars, worstStep } from "@/components/charts/step-bars";
 
@@ -78,5 +79,30 @@ describe("StatTile", () => {
     );
     expect(screen.getByText("Not counted yet")).toBeDefined();
     expect(screen.queryByText("286 GB")).toBeNull();
+  });
+});
+
+describe("Sparkline", () => {
+  const pathOf = (values: (number | null)[]) =>
+    render(<Sparkline values={values} />)
+      .container.querySelector("path")
+      ?.getAttribute("d");
+
+  it("says where it starts and ends", () => {
+    render(<Sparkline values={[0.4, 0.5, 0.55]} format="percent" />);
+    expect(screen.queryByText("From 40% to 55%")).not.toBeNull();
+  });
+
+  it("leaves a gap where a number is missing", () => {
+    expect(pathOf([0, 5, null, 10, 0])).toBe("M0 100L25 50M75 0L100 100");
+  });
+
+  it("draws a number that never moved through the middle", () => {
+    expect(pathOf([3, 3, 3])).toBe("M0 50L50 50L100 50");
+  });
+
+  it("doesn’t call two numbers a trend", () => {
+    render(<Sparkline values={[null, 2, 3]} />);
+    expect(screen.queryByText("Too early")).not.toBeNull();
   });
 });

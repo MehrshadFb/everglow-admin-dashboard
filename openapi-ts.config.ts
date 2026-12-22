@@ -13,6 +13,7 @@ const routes = [
   "GET /api/v2/admin/events",
   "GET /api/v2/admin/events/{eventId}",
   "GET /api/v2/admin/events/{eventId}/members",
+  "GET /api/v2/admin/metrics/overview",
   "GET /api/v2/admin/metrics/growth",
   "GET /api/v2/admin/metrics/events",
   "GET /api/v2/admin/metrics/plans",
@@ -23,8 +24,13 @@ const routes = [
   "PUT /api/v2/admin/reports/{reportId}/hold",
   "DELETE /api/v2/admin/reports/{reportId}/hold",
   "PUT /api/v2/admin/reports/{reportId}/authority-report",
+  "PATCH /api/v2/admin/events/{eventId}",
+  "DELETE /api/v2/admin/events/{eventId}/cover",
   "POST /api/v2/admin/events/{eventId}/suspend",
+  "POST /api/v2/admin/events/{eventId}/restore",
+  "POST /api/v2/admin/events/{eventId}/lift-review",
   "POST /api/v2/admin/users/{userId}/suspend",
+  "POST /api/v2/admin/users/{userId}/unsuspend",
 ];
 
 export default defineConfig({

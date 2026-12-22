@@ -33,7 +33,7 @@ This page explains the whole design, including the parts that come later. `prism
 - **One at a time.** Changes to a status, a parent or a blocker queue behind one lock, because those rules look at several issues at once. Other edits don't wait.
 - **Activity.** Each entry is saved in the same transaction as its change. A changed field keeps its old and new value; a changed description keeps the old text. So **a secret pasted into a description stays in the activity**: replace the secret. A deleted comment's text is really gone.
 - **Updated** means the last time anything happened to the issue, a comment included.
-- **Search** looks for every word in the title and description, and for a key or number. It reads all issues, which is quick for some thousands. Past that, add a `pg_trgm` index.
+- **Search** looks for every word in the title and description, up to the first ten different ones, and for a key or number. It reads all issues, which is quick for some thousands. Past that, add a `pg_trgm` index.
 
 ## Who may come in
 
