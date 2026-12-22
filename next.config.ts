@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   poweredByHeader: false,
+  rewrites: async () => ({
+    beforeFiles: [],
+    afterFiles: [],
+    // An address that nothing else answers keeps its sidebar. Not a missing script or icon: those need no page, and
+    // finding out whose sidebar it is asks the API. They get app/not-found.tsx.
+    fallback: [{ source: "/:path((?!_next/|.*\\.[a-z]+$).*)", destination: "/page-not-found" }],
+  }),
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   turbopack: { root: import.meta.dirname },
 };

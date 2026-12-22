@@ -6,14 +6,17 @@ import { apiGet } from "@/lib/api/client";
 import type {
   MetricsControllerEventsData as GetEventNumbers,
   MetricsControllerGrowthData as GetGrowth,
+  MetricsControllerOverviewData as GetOverview,
   MetricsControllerPlansData as GetPlans,
 } from "@/lib/api/generated";
 import {
   zClosedGalleriesDto,
   zEventMetricsResponseDto,
   zGrowthMetricsResponseDto,
+  zOverviewMetricsResponseDto,
   zPlanDayDto,
   zPlanMetricsResponseDto,
+  zStandingDto,
   zStorageBySizeDto,
   zStoredDto,
 } from "@/lib/api/generated/zod.gen";
@@ -55,6 +58,21 @@ const read = async <T>(answer: Promise<T>): Promise<T | null> => {
 export const rangeReader = <T>(url: string, schema: z.ZodType<T>) =>
   cache((from: string, to: string) => read(apiGet(apiPath({ url, query: { from, to } }), schema)));
 
+/** Whole bytes, sent as text. A number holds them exactly up to 9 petabytes. */
+const bytes = z.string().regex(/^\d+$/).transform(Number);
+
+const standingSchema = zStandingDto.extend({ photoBytes: bytes });
+
+const overviewSchema = zOverviewMetricsResponseDto.extend({
+  standing: standingSchema.nullable(),
+  standingBefore: standingSchema.nullable(),
+});
+
+/** Counted every night. `standing` is how things stood at the end of a day, not now. */
+export const getOverview = rangeReader("/api/v2/admin/metrics/overview" satisfies GetOverview["url"], overviewSchema);
+
+export type Overview = z.infer<typeof overviewSchema>;
+
 /** Read from the accounts that still exist, so it has no gaps and also covers the days before counting started. */
 export const getGrowth = rangeReader(
   "/api/v2/admin/metrics/growth" satisfies GetGrowth["url"],
@@ -73,9 +91,6 @@ export const getEventNumbers = rangeReader(
 );
 
 export type EventNumbers = z.infer<typeof zEventMetricsResponseDto>;
-
-/** Whole bytes, sent as text. A number holds them exactly up to 9 petabytes. */
-const bytes = z.string().regex(/^\d+$/).transform(Number);
 
 const storedSchema = zStoredDto.extend({ photoBytes: bytes });
 
