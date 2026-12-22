@@ -1,4 +1,5 @@
 import { describeSubject, isModeratorsOnly } from "@/features/reports/describe-report";
+import { isHeld } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
 
 export type Verdict = {
@@ -33,21 +34,21 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 const NOT_TOLD_WHY = "is told, but not why.";
 
 const removePhoto = (report: Decided, now: number): Verdict => {
-  const { targetType, photoId, eventTitle, reason, holdUntil } = report;
+  const { targetType, photoId, eventTitle, reason } = report;
   const thing = targetType === "EVENT" ? "cover" : "photo";
   const label = `Remove ${capitalized(thing)}`;
-  const isHeld = holdUntil !== null && Date.parse(holdUntil) > now;
+  const isKept = isHeld(report, now);
 
   if (reason === "NON_CONSENSUAL_INTIMATE_IMAGE") {
     return {
       value: "REMOVE_PHOTO",
       label,
       description: `Takes it out of the event, with every identical photo elsewhere. ${
-        isHeld ? "Our own copy stays while it is held" : "Our own copy is deleted too"
+        isKept ? "Our own copy stays while it is held" : "Our own copy is deleted too"
       }, and the same file can’t be uploaded again.`,
       consequences: [
         `The ${thing} and every identical photo in other events are deleted for everyone. Only a fingerprint is kept${
-          isHeld ? ", and our own copy until the hold ends," : ""
+          isKept ? ", and our own copy until the hold ends," : ""
         } to refuse the file next time.`,
         "This can’t be undone.",
       ],
@@ -107,7 +108,7 @@ const removeMember = (report: Decided): Verdict => {
   };
 };
 
-const suspendEvent = ({ eventTitle }: Decided): Verdict => ({
+export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdict => ({
   value: "SUSPEND_EVENT",
   label: "Suspend Event",
   description: "Hides its photos, cover and description from everyone in it, and stops all changes.",
