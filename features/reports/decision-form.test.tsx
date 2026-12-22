@@ -7,6 +7,8 @@ import { verdictsFor } from "@/features/reports/verdicts";
 import { sampleReport } from "@/testing/sample-report";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/reports/actions", () => ({ decideReport: vi.fn() }));
 vi.mock("@/features/events/actions", () => ({ suspendEvent: vi.fn() }));
@@ -42,6 +44,9 @@ describe("DecisionForm", () => {
     expect(decideReport).not.toHaveBeenCalled();
     await confirm("Dismiss Report");
     expect(decideReport).toHaveBeenCalledWith({ reportId: sampleReport().id, action: "DISMISS" });
+    expect(toast).toHaveBeenCalledExactlyOnceWith({
+      message: "The report on the photo by @petra.lund is dismissed.",
+    });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -77,6 +82,7 @@ describe("DecisionForm", () => {
     typeWord("petra.lund");
     await confirm("Remove Photo");
     expect(screen.getByRole("alert").textContent).toContain("may or may not");
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("still says why nothing happened when the page behind it shows the report as closed", async () => {

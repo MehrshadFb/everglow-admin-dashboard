@@ -7,6 +7,10 @@ export const describePerson = ({ name, username }: Pick<Account, "name" | "usern
   return name ? `${name} (@${username})` : `@${username}`;
 };
 
+/** "@petra.lund", to start a sentence about what was done. */
+export const shortName = ({ name, username }: Pick<Account, "name" | "username">) =>
+  username ? `@${username}` : (name ?? "The account");
+
 /** How many running events they organize, or null when the page doesn't have all of their events. */
 const organizedCount = ({ events: { items, nextCursor } }: Account) =>
   nextCursor === null

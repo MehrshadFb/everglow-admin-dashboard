@@ -1,3 +1,4 @@
+import { photosOf } from "@/features/events/describe-event";
 import { formatEventDay } from "@/features/events/event-day";
 import type { EventDetail } from "@/lib/api/events";
 import { confirmWord } from "@/lib/confirm-word";
@@ -9,13 +10,8 @@ export type EventChange = { warning?: string; consequences: string[]; finalWord:
 const peopleIn = ({ usage: { members } }: EventDetail) =>
   members === 1 ? "the only person in it" : `the ${formatCount(members)} people in it`;
 
-/**
- * A review keeps the photos of a gallery that closed. Ending it lets Everglow's hourly job delete them. A suspension
- * alone keeps nothing. `galleryClosedAt` says nothing about this: the job sets it during a review too, and leaves the
- * photos.
- */
-const losesPhotos = ({ underReviewAt, galleryState, usage }: EventDetail) =>
-  underReviewAt !== null && galleryState === "CLOSED" && usage.storageBytes !== "0";
+/** Ending the review lets Everglow delete the photos. A suspension alone keeps nothing. */
+const losesPhotos = (event: EventDetail) => photosOf(event) === "KEPT_BY_REVIEW";
 
 const PHOTO_LOSS =
   "Only the review still keeps its photos. Without it they are deleted within an hour, except those an open report needs.";
@@ -26,7 +22,11 @@ export const suspensionOf = (event: EventDetail): EventChange => ({
     "Open reports about the event itself close as upheld, except those about an intimate image.",
     ...(event.galleryClosesAt && event.galleryState !== "CLOSED"
       ? [
-          `Its gallery still closes on ${formatEventDay(event.galleryClosesAt, event.timezone)}, and its photos are deleted then, except those an open report needs.`,
+          `Its gallery still closes on ${formatEventDay(event.galleryClosesAt, event.timezone)}, ${
+            event.underReviewAt
+              ? "but the review keeps its photos for as long as it lasts."
+              : "and its photos are deleted then, except those an open report needs."
+          }`,
         ]
       : []),
     "Nobody is notified. You can restore the event here.",

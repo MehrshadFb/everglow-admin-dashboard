@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
+import { DraftKept } from "@/components/ui/draft-kept";
 
 const words = {
   NOT_CONFIGURED: {
@@ -14,11 +15,14 @@ const words = {
 
 /** In the place of a tracker page, while the tracker can't answer. */
 export const TrackerDown = ({ reason, path }: { reason: keyof typeof words; /** This page. */ path: string }) => (
-  <EmptyState heading="h1" {...words[reason]}>
-    {reason === "UNAVAILABLE" && (
-      <ButtonLink variant="primary" href={path}>
-        Try Again
-      </ButtonLink>
-    )}
-  </EmptyState>
+  <>
+    <EmptyState heading="h1" {...words[reason]}>
+      {reason === "UNAVAILABLE" && (
+        <ButtonLink variant="primary" href={path}>
+          Try Again
+        </ButtonLink>
+      )}
+    </EmptyState>
+    <DraftKept />
+  </>
 );

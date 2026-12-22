@@ -1,13 +1,5 @@
-import { PageHeader } from "@/components/ui/page-header";
-import { IssueFiltersSkeleton } from "@/features/work/issue-filters";
-import { IssueListSkeleton } from "@/features/work/issue-list";
+import { IssuesLoading } from "@/features/work/issues-loading";
 
-const IssuesLoading = () => (
-  <>
-    <PageHeader title="Issues" description="Everything the team is working on." />
-    <IssueFiltersSkeleton />
-    <IssueListSkeleton />
-  </>
-);
+const ListLoading = () => <IssuesLoading layout="list" />;
 
-export default IssuesLoading;
+export default ListLoading;
