@@ -2,8 +2,10 @@
 const MESSAGES = {
   CHANGED_SINCE: "Someone changed this after you opened it. Read it again, then save your change.",
   INVALID_INPUT: "Some of the values aren't allowed.",
-  NOT_FOUND: "There is no such issue.",
+  NOT_FOUND: "There is no such issue or comment.",
+  NOT_YOURS: "Only the person who wrote a comment can change or delete it.",
   NO_ACCESS: "This person can't use the issue tracker.",
+  PEOPLE_ONLY: "Only a person can do this, not an agent.",
   READ_ONLY: "This agent may read issues but not change them.",
   NOT_CONFIGURED: "The issue tracker isn't set up here.",
   UNAVAILABLE: "The issue tracker can't be reached right now. Try again in a moment.",

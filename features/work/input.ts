@@ -9,6 +9,12 @@ export const titleSchema = z.string().trim().min(1).max(200).refine(storable);
 /** Kept exactly as written, spaces and all: in Markdown they can mean something. */
 export const markdownSchema = z.string().max(50_000).refine(storable);
 
+export const commentBodySchema = z
+  .string()
+  .max(20_000)
+  .refine(storable)
+  .refine((value) => value.trim() !== "");
+
 /** Checks what a form or an agent sent. A refusal names the fields, never what was in them. */
 export const parseInput = <T extends z.ZodType>(schema: T, input: unknown): z.output<T> => {
   const result = schema.safeParse(input);
