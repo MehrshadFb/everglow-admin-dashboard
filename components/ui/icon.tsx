@@ -3,6 +3,7 @@ const paths = {
   overview: "M2.5 2.5H7V7H2.5zM9 2.5h4.5V7H9zM2.5 9H7v4.5H2.5zM9 9h4.5v4.5H9z",
   reports: "M3 14V2.5M3 3h9.5l-2 3 2 3H3",
   issues: "M2.5 2.5h11v11h-11zM5.5 8l2 2 3.5-4",
+  agent: "M5 5h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 5V2.5M6 8.5v1M10 8.5v1",
   chevron: "m4.5 6.5 3.5 3.5 3.5-3.5",
   lock: "M4 7.5h8v6H4zM5.5 7.5v-2a2.5 2.5 0 0 1 5 0v2",
   back: "M9.5 4 5.5 8l4 4",

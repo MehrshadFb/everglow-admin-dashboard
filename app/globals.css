@@ -15,7 +15,9 @@
   --color-gray-500: #c9c9c9;
   --color-gray-900: #4d4d4d;
   --color-gray-1000: #171717;
+  --color-blue-200: #e9f4ff;
   --color-blue-700: #006bff;
+  --color-blue-900: #005ff2;
   --color-red-100: #ffeeef;
   --color-red-200: #ffe8ea;
   --color-red-400: #ffd7d6;
@@ -28,6 +30,8 @@
   --color-green-200: #e5fce7;
   --color-green-400: #b9f5bc;
   --color-green-900: #107d32;
+  --color-purple-100: #f9f0ff;
+  --color-purple-900: #7d00cc;
 
   --radius-control: 6px;
   --radius-table: 8px;

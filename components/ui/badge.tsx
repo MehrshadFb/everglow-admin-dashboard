@@ -4,6 +4,7 @@ const tones = {
   gray: "bg-gray-200 text-gray-1000",
   red: "bg-red-200 text-red-900",
   amber: "bg-amber-200 text-amber-900",
+  blue: "bg-blue-200 text-blue-900",
   green: "bg-green-200 text-green-900",
 };
 

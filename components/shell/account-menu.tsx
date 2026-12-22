@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LOGOUT_PATH } from "@/lib/auth/paths";
@@ -13,12 +14,6 @@ export type Account = {
 };
 
 const roles = { MODERATOR: "Moderator", ADMIN: "Admin" };
-
-const initialsOf = (name: string) => {
-  const words = name.split(/\s+/).filter(Boolean);
-  const picked = words.length > 1 ? [words[0]!, words.at(-1)!] : words;
-  return picked.map((word) => [...word][0]!.toUpperCase()).join("");
-};
 
 /** Who is signed in, and the way out. */
 export const AccountMenu = ({ name, username, role }: Account) => {
@@ -66,12 +61,7 @@ export const AccountMenu = ({ name, username, role }: Account) => {
         onClick={toggleOpen}
         className="flex w-full cursor-pointer items-center gap-2.5 rounded-control px-3 py-2 text-left hover:bg-gray-100"
       >
-        <span
-          aria-hidden="true"
-          className="flex size-8 flex-none items-center justify-center rounded-full bg-gray-200 text-xs font-medium"
-        >
-          {initialsOf(name ?? username ?? "Staff")}
-        </span>
+        <Avatar name={name ?? username ?? "Staff"} size="medium" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="sr-only">Account: </span>
           <span className="truncate font-medium">{title}</span>
