@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     rules: {
       "func-style": ["error", "expression"],
       "prefer-arrow-callback": "error",
+      // An underscore says a value is there on purpose and not used.
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "no-restricted-syntax": [
         "error",
         // A class constructor can't be an arrow function.

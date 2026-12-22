@@ -3,6 +3,7 @@ import { withWorkDatabase } from "@/features/work/database";
 
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ WORK_DATABASE_URL: inject("workDatabaseUrl") }) }));
 
+// The types, areas and labels stay: a migration made them, and the tests don't change them.
 beforeEach(async () => {
-  await withWorkDatabase((db) => db.$executeRaw`TRUNCATE "Member" CASCADE`);
+  await withWorkDatabase((db) => db.$executeRaw`TRUNCATE "Member", "Project", "Issue" CASCADE`);
 });
