@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addIssue, moveIssue, saveIssue, searchIssues } from "@/features/work/actions";
+import { addIssue, saveIssue, searchIssues } from "@/features/work/actions";
 import { createIssue } from "@/features/work/create-issue";
 import { emptyForm, toInput } from "@/features/work/issue-form";
 import type { IssueDetails } from "@/features/work/issue-shape";
@@ -125,23 +125,6 @@ describe("saveIssue", () => {
 
   it("takes only a text as the key", async () => {
     expect((await saveIssue({ evil: true } as unknown as string, { version: 3 })).refusal?.next).toBe("reload");
-    expect(updateIssue).not.toHaveBeenCalled();
-  });
-});
-
-describe("moveIssue", () => {
-  const at = (status: string) => ({ status, version: 4 }) as unknown as IssueDetails;
-
-  it("moves an issue that is still where the board shows it", async () => {
-    vi.mocked(getIssue).mockResolvedValue(at("TODO"));
-    vi.mocked(updateIssue).mockResolvedValue(at("DONE"));
-    await expect(moveIssue("EV-9", { from: "TODO", to: "DONE" })).resolves.toEqual({ saved: null });
-    expect(updateIssue).toHaveBeenCalledExactlyOnceWith(actor, "EV-9", { version: 4, status: "DONE" });
-  });
-
-  it("leaves one that someone else moved first", async () => {
-    vi.mocked(getIssue).mockResolvedValue(at("IN_REVIEW"));
-    expect((await moveIssue("EV-9", { from: "TODO", to: "DONE" })).refusal?.next).toBe("reload");
     expect(updateIssue).not.toHaveBeenCalled();
   });
 });

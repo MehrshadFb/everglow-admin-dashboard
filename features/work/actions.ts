@@ -5,7 +5,6 @@ import type { Actor } from "@/features/work/access";
 import { addComment, deleteComment, editComment } from "@/features/work/comments";
 import { createIssue } from "@/features/work/create-issue";
 import { type EditableIssue, toEditable } from "@/features/work/editable-issue";
-import type { IssueStatus } from "@/features/work/generated/enums";
 import { getIssue } from "@/features/work/get-issue";
 import type { IssueLink } from "@/features/work/issue-shape";
 import { listIssues } from "@/features/work/list-issues";
@@ -88,15 +87,6 @@ export const searchIssues = async (search: string): Promise<IssueLink[] | null> 
     return null;
   }
 };
-
-/** Changes the status from a place that shows no version, such as the board: only if it is still the one shown there. */
-export const moveIssue = async (key: string, { from, to }: { from: IssueStatus; to: IssueStatus }) =>
-  run(async (actor) => {
-    const { status, version } = await getIssue(actor, requireText(key));
-    if (status !== from) throw new WorkError("CHANGED_SINCE");
-    await updateIssue(actor, key, { version, status: to });
-    return null;
-  });
 
 export const sendComment = async (key: string, body: string): Promise<Answer<null>> =>
   run(async (actor) => {

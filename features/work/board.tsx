@@ -3,30 +3,30 @@
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { PageLink } from "@/components/ui/button";
 import { DoneStatus } from "@/components/ui/done-status";
-import { moveIssue } from "@/features/work/actions";
-import { BoardCard, type BoardIssue } from "@/features/work/board-card";
+import { BoardCard } from "@/features/work/board-card";
 import { BoardColumn, BoardColumns } from "@/features/work/board-columns";
-import { nameIssue, statusLabels } from "@/features/work/describe-issue";
+import { statusLabels } from "@/features/work/describe-issue";
+import { type EditableIssue, toEditableRow } from "@/features/work/editable-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
-import { RefusalDialog } from "@/features/work/refusal-dialog";
-import { useAnswer } from "@/features/work/use-answer";
+import { IssueEditor, useIssuePage } from "@/features/work/issue-editor";
+import type { IssueSummary } from "@/features/work/list-issues";
 
 type Column = {
   status: IssueStatus;
   /** How many there are, also those that aren't shown. */
   count: number;
-  issues: BoardIssue[];
+  issues: IssueSummary[];
   /** The list with all of them. */
   href: string;
 };
 
+type Card = { issue: IssueSummary; row: EditableIssue; /** Where it belongs now. */ status: IssueStatus };
+
+/** Inside an IssuesEditor. A moved card goes over at once, and comes back when it is refused. */
 export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: ReactNode }) => {
-  const { refusal, send, forget } = useAnswer();
-  const [dragged, setDragged] = useState<BoardIssue | null>(null);
+  const { read, change } = useIssuePage();
+  const [dragged, setDragged] = useState<Card | null>(null);
   const [over, setOver] = useState<IssueStatus | null>(null);
-  const [moving, setMoving] = useState<string | null>(null);
-  /** The last one that was asked to move, for the dialog that says why it didn't. */
-  const [asked, setAsked] = useState("");
   const [done, setDone] = useState<string | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const moved = useRef<string | null>(null);
@@ -34,21 +34,31 @@ export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: Reac
   // A moved card is drawn anew in its other column, and the focus that was on its menu would be lost.
   useEffect(() => {
     if (!moved.current || document.activeElement !== document.body) return;
-    board.current?.querySelector<HTMLElement>(`[data-key="${moved.current}"] button`)?.focus();
-    moved.current = null;
-  }, [columns]);
+    board.current?.querySelector<HTMLElement>(`[data-key="${moved.current}"] [aria-label^="Move "]`)?.focus();
+  });
 
-  const move = async ({ key, title, status: from }: BoardIssue, to: IssueStatus) => {
-    // One at a time. The card on its way says that it is moving.
-    if (moving || from === to) return;
-    setMoving(key);
-    setAsked(nameIssue({ key, title }));
-    setDone(null);
+  const loaded = columns.map(({ issues, ...column }) => ({
+    ...column,
+    cards: issues.map((issue): Card => {
+      const row = toEditableRow(issue);
+      return { issue, row, status: read(row).form.status };
+    }),
+  }));
+
+  /** What was moved here comes first, as it will when the board is loaded again. */
+  const placed = loaded.map(({ cards, ...column }) => {
+    const stayed = cards.filter(({ status }) => status === column.status);
+    const came = loaded
+      .filter(({ status }) => status !== column.status)
+      .flatMap((other) => other.cards.filter(({ status }) => status === column.status));
+    return { ...column, count: column.count - cards.length + stayed.length + came.length, cards: [...came, ...stayed] };
+  });
+
+  const move = async ({ issue: { key }, row, status: from }: Card, to: IssueStatus) => {
+    if (from === to) return;
     moved.current = key;
-    const answer = await send(() => moveIssue(key, { from, to }));
-    setMoving(null);
-    if (answer?.refusal) moved.current = null;
-    else if (answer) setDone(`${key} moved to ${statusLabels[to]}`);
+    setDone(null);
+    if (await change(row, "status", to)) setDone(`${key} moved to ${statusLabels[to]}`);
   };
 
   const stopDragging = () => {
@@ -76,44 +86,48 @@ export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: Reac
     };
   };
 
+  /** From here on the focus is where someone put it. */
+  const forgetMoved = () => {
+    moved.current = null;
+  };
+
   return (
-    <div ref={board} className="flex flex-col gap-3">
+    <div ref={board} onPointerDownCapture={forgetMoved} onKeyDownCapture={forgetMoved} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-end gap-x-3">
         <DoneStatus>{done}</DoneStatus>
         {loadedAt}
       </div>
       <BoardColumns>
-        {columns.map(({ status, count, issues, href }) => (
+        {placed.map(({ status, count, cards, href }) => (
           <BoardColumn key={status} status={status} count={count} data-over={over === status} {...dropTarget(status)}>
-            {issues.length > 0 ? (
+            {cards.length > 0 ? (
               <ul className="flex flex-col gap-2">
-                {issues.map((issue) => (
-                  <BoardCard
-                    key={issue.key}
-                    issue={issue}
-                    isMoving={moving === issue.key}
-                    onMove={(to) => void move(issue, to)}
-                    onDragStart={(event) => {
-                      event.dataTransfer.effectAllowed = "move";
-                      event.dataTransfer.setData("text/plain", issue.key);
-                      setDragged(issue);
-                    }}
-                    onDragEnd={stopDragging}
-                  />
+                {cards.map((card) => (
+                  <IssueEditor key={card.issue.key} issue={card.row}>
+                    <BoardCard
+                      issue={card.issue}
+                      onMove={(to) => void move(card, to)}
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("text/plain", card.issue.key);
+                        setDragged(card);
+                      }}
+                      onDragEnd={stopDragging}
+                    />
+                  </IssueEditor>
                 ))}
               </ul>
             ) : (
               <p className="px-1 pb-1 text-gray-900">No issues</p>
             )}
-            {count > issues.length && (
+            {count > cards.length && (
               <PageLink variant="tertiary" href={href}>
-                Show {count - issues.length} More <span className="sr-only">in {statusLabels[status]}</span>
+                Show {count - cards.length} More <span className="sr-only">in {statusLabels[status]}</span>
               </PageLink>
             )}
           </BoardColumn>
         ))}
       </BoardColumns>
-      {refusal && <RefusalDialog title="Issue Not Moved" about={asked} refusal={refusal} onClose={forget} />}
     </div>
   );
 };

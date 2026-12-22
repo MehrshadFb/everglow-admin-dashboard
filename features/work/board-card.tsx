@@ -1,63 +1,75 @@
 import Link from "next/link";
-import type { DragEventHandler } from "react";
+import type { DragEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { PickMenu } from "@/components/ui/pick-menu";
 import { Popover } from "@/components/ui/popover";
+import { Tag } from "@/components/ui/tag";
 import { BOARD_STATUSES } from "@/features/work/board-columns";
 import { issueHref, statusLabels } from "@/features/work/describe-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
+import { useIssueEditor } from "@/features/work/issue-editor";
 import { IssueKey, PriorityIcon } from "@/features/work/issue-marks";
-import { IssueTags } from "@/features/work/issue-table";
 import type { IssueSummary } from "@/features/work/list-issues";
+import { useIssueValues } from "@/features/work/use-issue-values";
 
-export type BoardIssue = Pick<
-  IssueSummary,
-  "key" | "title" | "status" | "priority" | "type" | "area" | "labels" | "assignee" | "subIssueProgress"
->;
+/** The avatar and the icons are small, so each has some room around it to press. */
+const small =
+  "flex size-8 flex-none cursor-pointer items-center justify-center rounded-control text-gray-900 -outline-offset-2 hover:bg-gray-100 hover:text-gray-1000 pointer-coarse:size-11 [&:has(+:popover-open)]:bg-gray-100";
 
 type BoardCardProps = {
-  issue: BoardIssue;
-  isMoving: boolean;
+  issue: IssueSummary;
   onMove: (to: IssueStatus) => void;
-  onDragStart: DragEventHandler;
-  onDragEnd: DragEventHandler;
+  onDragStart: (event: DragEvent) => void;
+  onDragEnd: () => void;
 };
 
-export const BoardCard = ({ issue, isMoving, onMove, onDragStart, onDragEnd }: BoardCardProps) => {
-  const { key, title, status, priority, assignee, subIssueProgress } = issue;
+/** Inside the IssueEditor of its issue. */
+export const BoardCard = ({ issue: { key, title, ...issue }, onMove, onDragStart, onDragEnd }: BoardCardProps) => {
+  const { form } = useIssueEditor();
+  const { values, assignee } = useIssueValues();
 
   return (
     <li
       data-key={key}
-      aria-busy={isMoving || undefined}
-      draggable={!isMoving}
-      onDragStart={onDragStart}
+      draggable
+      onDragStart={(event) => {
+        // Someone selects text in a menu of this card.
+        if (event.currentTarget.querySelector(":popover-open")) event.preventDefault();
+        else onDragStart(event);
+      }}
       onDragEnd={onDragEnd}
-      className="flex cursor-grab flex-col gap-2.5 rounded-table bg-background p-3 shadow-card aria-busy:cursor-progress aria-busy:opacity-60"
+      className="flex cursor-grab flex-col gap-2.5 rounded-table bg-background p-3 shadow-card"
     >
-      <div className="flex min-h-6 items-center gap-2">
-        <PriorityIcon priority={priority} />
+      <div className="-mx-2 -my-1 flex items-center">
+        <PickMenu {...values.priority} label={`${key} Priority`} className={small}>
+          <PriorityIcon priority={form.priority} isNamed />
+        </PickMenu>
         <span className="flex-1">
           <IssueKey>{key}</IssueKey>
         </span>
-        {assignee && (
-          <span title={assignee.name}>
-            <Avatar name={assignee.name} isAgent={assignee.kind === "AGENT"} />
-            <span className="sr-only">Assigned to {assignee.name}</span>
-          </span>
-        )}
-        <Popover
-          accessibleName={`Move ${key}`}
-          buttonClassName="-mr-1 flex size-6 cursor-pointer items-center justify-center rounded-control text-gray-900 hover:bg-gray-100 hover:text-gray-1000"
-          label={<Icon name="more" />}
-        >
+        <PickMenu {...values.assignee} label={`${key} Assignee`} className={small}>
+          {assignee ? (
+            <span title={assignee.name}>
+              <Avatar name={assignee.name} isAgent={assignee.kind === "AGENT"} />
+            </span>
+          ) : (
+            <span
+              title="Assign…"
+              className="flex size-6 items-center justify-center rounded-full border border-dashed border-gray-500"
+            >
+              <Icon name="add" />
+            </span>
+          )}
+        </PickMenu>
+        <Popover accessibleName={`Move ${key}`} buttonClassName={small} label={<Icon name="more" />}>
           <ul aria-label={`Move ${key} to another status`} className="flex flex-col">
-            {BOARD_STATUSES.filter((to) => to !== status).map((to) => (
+            {BOARD_STATUSES.filter((to) => to !== form.status).map((to) => (
               <li key={to}>
                 <button
                   type="button"
                   onClick={() => onMove(to)}
-                  className="flex min-h-9 w-full cursor-pointer items-center rounded-control px-2.5 py-1.5 text-left -outline-offset-2 hover:bg-gray-100"
+                  className="flex min-h-9 w-full cursor-pointer items-center rounded-control px-2.5 py-1.5 text-left -outline-offset-2 hover:bg-gray-100 pointer-coarse:min-h-11"
                 >
                   Move to {statusLabels[to]}
                 </button>
@@ -72,10 +84,14 @@ export const BoardCard = ({ issue, isMoving, onMove, onDragStart, onDragEnd }: B
           {title}
         </Link>
       </h3>
-      <IssueTags issue={issue} />
-      {(isMoving || subIssueProgress.total > 0) && (
+      <span className="flex flex-wrap gap-1">
+        {[issue.type, issue.area, ...issue.labels].map(({ id, name }) => (
+          <Tag key={id}>{name}</Tag>
+        ))}
+      </span>
+      {issue.subIssueProgress.total > 0 && (
         <p className="text-[13px] leading-4.5 text-gray-900">
-          {isMoving ? "Moving…" : `${subIssueProgress.done} of ${subIssueProgress.total} sub-issues done`}
+          {issue.subIssueProgress.done} of {issue.subIssueProgress.total} sub-issues done
         </p>
       )}
     </li>
