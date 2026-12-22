@@ -93,7 +93,7 @@ const WeeksCard = async () => {
   return (
     <ColumnCard
       {...cards.weeks}
-      answer={`${formatValue(growth.firstSteps.invited)} of the ${formatValue(total)} who joined in the last ${WEEKS} weeks were invited. ${inviteTrend(growth.days)}`}
+      answer={`${invitedWords(growth.firstSteps)} ${inviteTrend(growth.days)}`}
       step="Week"
       points={weekPoints(growth.days, ({ invited, created, neither }) => ({ invited, alone: created + neither }))}
       series={invitedOrNot}
@@ -102,6 +102,9 @@ const WeeksCard = async () => {
     />
   );
 };
+
+export const invitedWords = ({ invited, accounts }: Pick<Growth["firstSteps"], "invited" | "accounts">) =>
+  `${formatValue(invited)} of the ${formatValue(accounts)} who joined in the last ${WEEKS} weeks ${invited === 1 ? "was" : "were"} invited.`;
 
 /** Compares the first third of the weeks with the last. Empty while there is too little to compare. */
 export const inviteTrend = (days: Growth["days"]) => {
@@ -127,6 +130,11 @@ const NobodyNew = ({ title, question }: { title: string; question: string }) => 
   </ChartCard>
 );
 
+export const progressWords = (accounts: number, days: number) =>
+  accounts === 1
+    ? `How far the 1 account made in the last ${days} days has come.`
+    : `How far the ${formatValue(accounts)} accounts made in the last ${days} days have come.`;
+
 const StepsCard = async ({ period }: SectionProps) => {
   const growth = await getGrowth(period.from, period.to);
   if (!growth) return <FailedCard {...cards.steps} />;
@@ -148,7 +156,7 @@ const StepsCard = async ({ period }: SectionProps) => {
   return (
     <ChartCard
       title={cards.steps.title}
-      description={`How far the ${formatValue(accounts)} accounts made in the last ${period.days} days have come. Deleted ones aren’t in it, so it can be fewer than New Accounts above.`}
+      description={`${progressWords(accounts, period.days)} Deleted ones aren’t in it, so it can be fewer than New Accounts above.`}
       howToRead={
         worst === null ? "Each bar is who’s left." : "Each bar is who’s left. The step in red loses the most people."
       }
@@ -168,7 +176,11 @@ const FirstCard = async ({ period }: SectionProps) => {
   return (
     <ChartCard
       title={cards.first.title}
-      description={`The first thing each of the ${formatValue(accounts)} did.`}
+      description={
+        accounts === 1
+          ? "The first thing that account did."
+          : `The first thing each of the ${formatValue(accounts)} did.`
+      }
       howToRead="“Neither Yet” is in no event now: they never joined one, left it, or it was deleted."
     >
       <BarList

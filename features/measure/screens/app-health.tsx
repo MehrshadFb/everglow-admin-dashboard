@@ -180,12 +180,12 @@ const stuckWork = ({ accountDeletions, evidenceCopies, notifications }: AppHealt
     {
       count: evidenceCopies,
       name: countOf(evidenceCopies, "evidence copy", "evidence copies"),
-      text: "Failed, and wait for the next try. The originals are kept until the copy works.",
+      text: "Failed, with another try to come. The originals are kept until the copy works.",
     },
     {
       count: notifications,
       name: countOf(notifications, "notification", "notifications"),
-      text: "Failed every try in the last 7 days. They won’t be sent again.",
+      text: "Failed every try in the last 7 days, and won’t be sent again.",
     },
   ].filter(({ count }) => count > 0);
 

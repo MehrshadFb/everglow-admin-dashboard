@@ -7,6 +7,7 @@ describe("scheduleOf", () => {
 
   it.each([
     ["* * * * *", "UTC", "Every minute"],
+    ["*/1 * * * *", "UTC", "Every minute"],
     ["*/5 * * * *", "UTC", "Every 5 minutes"],
     ["39 * * * *", "UTC", "Every hour"],
     ["0 04 * * *", "UTC", "Daily, 11 PM"],

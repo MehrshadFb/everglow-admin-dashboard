@@ -56,7 +56,7 @@ export const scheduleOf = ({ cron, timeZone }: Pick<Job, "cron" | "timeZone">, n
   if (rest.join(" ") !== "* * *" || !["UTC", "America/Toronto"].includes(timeZone)) return cron;
 
   if (hour === "*") {
-    if (minute === "*") return "Every minute";
+    if (minute === "*" || minute === "*/1") return "Every minute";
     const step = /^\*\/(\d+)$/.exec(minute)?.[1];
     if (step) return `Every ${step} minutes`;
     return /^\d+$/.test(minute) ? "Every hour" : cron;
