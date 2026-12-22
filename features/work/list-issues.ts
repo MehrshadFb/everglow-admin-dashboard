@@ -1,0 +1,94 @@
+import "server-only";
+import { z } from "zod";
+import type { Actor } from "@/features/work/access";
+import { withWorkDatabase } from "@/features/work/database";
+import type { Prisma } from "@/features/work/generated/client";
+import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
+import { parseInput } from "@/features/work/input";
+import { readIssueKey } from "@/features/work/issue-key";
+import { issueSummarySelect, toIssue } from "@/features/work/issue-shape";
+import { pageSchema, readCursor, toPage } from "@/features/work/page";
+
+/** In a list of choices, null is "Unassigned" or "No Project". Choices in one list add up; the lists narrow. */
+const filterSchema = z.strictObject({
+  search: z.string().trim().max(200).optional(),
+  statuses: z.array(z.enum(IssueStatus)).optional(),
+  priorities: z.array(z.enum(IssuePriority)).optional(),
+  typeIds: z.array(z.uuid()).optional(),
+  areaIds: z.array(z.uuid()).optional(),
+  labelIds: z.array(z.uuid()).optional(),
+  projectIds: z.array(z.uuid().nullable()).optional(),
+  assigneeIds: z.array(z.uuid().nullable()).optional(),
+});
+
+const listSchema = z.strictObject({ ...filterSchema.shape, ...pageSchema.shape });
+
+export type IssueFilter = z.input<typeof filterSchema>;
+export type ListIssuesInput = z.input<typeof listSchema>;
+
+/** Prisma passes these through, and Postgres would read them as "anything". */
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
+
+/** Every word has to be in the title or the description. A key or a bare number also finds that issue. */
+const matchSearch = (search: string): Prisma.IssueWhereInput => {
+  const everyWord = search.split(/\s+/).map((word) => {
+    const contains = { contains: escapeLike(word), mode: "insensitive" } as const;
+    return { OR: [{ title: contains }, { description: contains }] };
+  });
+  const number = readIssueKey(search) ?? readIssueKey(`EV-${search}`);
+  return number === null ? { AND: everyWord } : { OR: [{ number }, { AND: everyWord }] };
+};
+
+/** `in` never matches an empty column, so "Unassigned" needs a condition of its own. */
+const matchIds = (ids: (string | null)[]) => ({ in: ids.filter((id) => id !== null) });
+
+const matchFilter = (filter: z.output<typeof filterSchema>): Prisma.IssueWhereInput => {
+  const { search, statuses, priorities, typeIds, areaIds, labelIds, projectIds, assigneeIds } = filter;
+  const conditions: Prisma.IssueWhereInput[] = [];
+
+  if (search) conditions.push(matchSearch(search));
+  if (statuses?.length) conditions.push({ status: { in: statuses } });
+  if (priorities?.length) conditions.push({ priority: { in: priorities } });
+  if (typeIds?.length) conditions.push({ typeId: { in: typeIds } });
+  if (areaIds?.length) conditions.push({ areaId: { in: areaIds } });
+  if (labelIds?.length) conditions.push({ labels: { some: { labelId: { in: labelIds } } } });
+  if (projectIds?.length) {
+    const none = projectIds.includes(null) ? [{ projectId: null }] : [];
+    conditions.push({ OR: [{ projectId: matchIds(projectIds) }, ...none] });
+  }
+  if (assigneeIds?.length) {
+    const none = assigneeIds.includes(null) ? [{ assigneeId: null }] : [];
+    conditions.push({ OR: [{ assigneeId: matchIds(assigneeIds) }, ...none] });
+  }
+  return { AND: conditions };
+};
+
+/** Last updated first. An issue updated while someone pages moves to the top, so they see it on their next visit. */
+export const listIssues = async (_actor: Actor, input: ListIssuesInput = {}) => {
+  const { cursor, limit, ...filter } = parseInput(listSchema, input);
+  const after = readCursor(cursor);
+
+  const rows = await withWorkDatabase((db) =>
+    db.issue.findMany({
+      where: {
+        AND: matchFilter(filter),
+        OR: after ? [{ updatedAt: { lt: after.at } }, { updatedAt: after.at, id: { lt: after.id } }] : undefined,
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      take: limit + 1,
+      select: { id: true, ...issueSummarySelect },
+    }),
+  );
+  const { page, nextCursor } = toPage(rows, limit, ({ updatedAt, id }) => ({ at: updatedAt, id }));
+  return { issues: page.map(({ id: _, ...row }) => toIssue(row)), nextCursor };
+};
+
+/** How many issues each status has under a filter: the numbers beside the list's headings and the board's columns. */
+export const countIssues = async (_actor: Actor, input: IssueFilter = {}) => {
+  const filter = parseInput(filterSchema, input);
+  const groups = await withWorkDatabase((db) =>
+    db.issue.groupBy({ by: ["status"], where: matchFilter(filter), _count: true }),
+  );
+  const counts = new Map(groups.map((group) => [group.status, group._count]));
+  return Object.values(IssueStatus).map((status) => ({ status, count: counts.get(status) ?? 0 }));
+};
