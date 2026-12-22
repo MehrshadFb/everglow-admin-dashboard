@@ -2,12 +2,19 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
+import { confirmChanges } from "./eslint-rules/confirm-changes.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
   globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "lib/api/generated/**", "features/work/generated/**"]),
+  {
+    files: ["{app,components,features}/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    plugins: { everglow: { rules: { "confirm-changes": confirmChanges } } },
+    rules: { "everglow/confirm-changes": "error" },
+  },
   {
     rules: {
       "func-style": ["error", "expression"],

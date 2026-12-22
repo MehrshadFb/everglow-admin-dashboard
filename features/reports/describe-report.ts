@@ -42,6 +42,11 @@ export const describeTarget = (report: Pick<ReportListItem, "targetType" | "repo
   return report.targetType === "PHOTO" ? `Photo by ${describeSubject(report)}` : `Member ${describeSubject(report)}`;
 };
 
+/** "Photo by @sam in “Lake weekend”". What a dialog says it is about, so that nobody decides the wrong one. */
+export const describeCase = (
+  report: Pick<ReportListItem, "targetType" | "reportedUserId" | "evidence" | "eventTitle">,
+) => (report.targetType === "EVENT" ? `“${report.eventTitle}”` : `${describeTarget(report)} in “${report.eventTitle}”`);
+
 const hidden: Record<ReportListItem["targetType"], string> = {
   PHOTO: " The photo is hidden from everyone.",
   EVENT: " The cover is hidden from everyone.",

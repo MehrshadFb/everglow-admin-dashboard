@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
 import { KeepAsEvidence } from "@/features/reports/keep-as-evidence";
 import { sampleReport } from "@/testing/sample-report";
-import { stubDialog } from "@/testing/stub-dialog";
+import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/reports/actions", () => ({
@@ -68,6 +68,9 @@ describe("KeepAsEvidence", () => {
     show({ ...HELD, status: "ACTIONED" });
     click("Release Hold");
     expect(screen.getByText(/deleted at once/)).toBeDefined();
+    await confirm("Release Hold");
+    expect(releaseReport).not.toHaveBeenCalled();
+    typeWord(sampleReport().eventTitle);
     await confirm("Release Hold");
     expect(releaseReport).toHaveBeenCalledWith({ reportId });
   });
