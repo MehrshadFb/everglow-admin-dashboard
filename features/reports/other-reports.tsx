@@ -6,6 +6,7 @@ import { LoadBoundary } from "@/components/ui/load-boundary";
 import { Cell, type Column, RowHeader, Table, TableRow, TableSkeleton } from "@/components/ui/table";
 import { TimeAgo } from "@/components/ui/time";
 import { describeTarget, reasonLabels } from "@/features/reports/describe-report";
+import { ReportedAccount } from "@/features/reports/reported-account";
 import { listReports, type Report, type ReportListItem } from "@/lib/api/reports";
 import { serverNow } from "@/lib/time";
 
@@ -19,9 +20,15 @@ const columns: Column[] = [
   { label: "Filed", width: "w-[18%]" },
 ];
 
-const about = (other: ReportListItem, report: Report) => {
+const About = ({ other, report }: { other: ReportListItem; report: Report }) => {
   if (other.photoId && other.photoId === report.photoId) return "This photo";
-  return other.targetType === "PHOTO" ? describeTarget(other).replace("Photo", "Another photo") : describeTarget(other);
+  if (other.targetType === "EVENT") return describeTarget(other);
+  return (
+    <>
+      {other.targetType === "PHOTO" ? "Another photo by " : "Member "}
+      <ReportedAccount report={other} />
+    </>
+  );
 };
 
 /** The API finds reports by event, not by person, so this is where a pattern can show. */
@@ -51,7 +58,9 @@ const OthersTable = async ({ report, eventId }: { report: Report; eventId: strin
               </Link>
             </RowHeader>
             <Cell>
-              <span className="wrap-anywhere">{about(other, report)}</span>
+              <span className="wrap-anywhere">
+                <About other={other} report={report} />
+              </span>
             </Cell>
             <Cell muted>{other.queue === "PLATFORM" ? "Platform" : "Organizers"}</Cell>
             <Cell muted>
