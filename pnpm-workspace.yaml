@@ -2,6 +2,7 @@
 # Packages allowed to run install scripts. Add one only after checking what its script does.
 allowBuilds:
   "@prisma/engines": false # fetches a program that the migration commands also fetch when first used
+  esbuild: false # swaps a small starter script for the real program, only to start faster
   prisma: false # only checks the Node version
   sharp: true
   unrs-resolver: true
