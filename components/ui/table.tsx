@@ -16,9 +16,10 @@ const cell = "border-b border-gray-200 p-3 align-middle font-normal group-last/r
 /**
  * On a wide screen the page scrolls and the header stays at its top. A table the screen is too narrow for has to scroll
  * sideways, and then its header can only stay at the top of the table, so the table scrolls both ways by itself.
+ * "relative" keeps text for screen readers inside it, which would make the page as wide as the table.
  */
 const region =
-  "max-h-[calc(100dvh-2rem)] overflow-auto rounded-table ring-1 ring-gray-200 @min-[60rem]:max-h-none @min-[60rem]:overflow-visible";
+  "relative max-h-[calc(100dvh-2rem)] overflow-auto rounded-table ring-1 ring-gray-200 @min-[60rem]:max-h-none @min-[60rem]:overflow-visible";
 
 const HeaderRow = ({ columns }: { columns: Column[] }) => (
   <thead>
