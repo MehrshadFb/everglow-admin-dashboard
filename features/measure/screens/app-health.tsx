@@ -1,15 +1,16 @@
 import { type ReactNode, Suspense } from "react";
 import { ChartCard } from "@/components/charts/chart-card";
-import { ChartEmpty, ReloadButton } from "@/components/charts/chart-states";
+import { ChartEmpty, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
 import { StatTileSkeleton } from "@/components/charts/figure-skeletons";
 import { formatValue } from "@/components/charts/format";
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
+import { Steady } from "@/components/charts/steady";
 import { Badge } from "@/components/ui/badge";
 import { LoadBoundary } from "@/components/ui/load-boundary";
 import { LoadedAt, LoadedAtSkeleton } from "@/components/ui/loaded-at";
 import { Note } from "@/components/ui/note";
 import { PageHeader } from "@/components/ui/page-header";
-import { Loading } from "@/components/ui/skeleton";
+import { Loading, Skeleton } from "@/components/ui/skeleton";
 import { Cell, type Column, RowHeader, Table, TableRow, TableSkeleton } from "@/components/ui/table";
 import { TimeAgo } from "@/components/ui/time";
 import { type AppHealth, getAppHealth } from "@/features/measure/api";
@@ -51,7 +52,7 @@ export const verdict = (jobs: Pick<Job, "job" | "status">[]) => {
 
 const Verdict = async () => {
   const health = await getAppHealth();
-  if (!health) return <Note action={<ReloadButton />}>Everglow didn’t say how the jobs are doing.</Note>;
+  if (!health) return <Note>Everglow didn’t say how the jobs are doing.</Note>;
   const { tone, title, text } = verdict(health.jobs);
 
   return (
@@ -61,32 +62,24 @@ const Verdict = async () => {
   );
 };
 
-/** Keeps the room of a second line, which is only there on some days, so the table under it stays where it is. */
-const TwoLines = ({ children }: { children: ReactNode }) => <span className="block min-h-9">{children}</span>;
-
 const Tiles = async () => {
   const health = await getAppHealth();
   if (!health) return tiles.map((label) => <FailedTile key={label} label={label} />);
   const { jobs, notifications } = health;
   const { delivered, failed, waiting } = notifications;
   const reached = share(delivered, delivered + failed);
-  const { children: words, ...healthy } = healthyJobs(jobs);
 
   return (
     <>
-      <StatTile label="Healthy Jobs" {...healthy}>
-        <TwoLines>{words}</TwoLines>
-      </StatTile>
+      <StatTile label="Healthy Jobs" {...healthyJobs(jobs)} />
       <StatTile
         label="Notifications Delivered"
         value={reached === null ? null : `${formatValue(reached * 100, "decimal")}%`}
         missing="None sent"
         aside={{ text: `${formatValue(delivered)} of ${formatValue(delivered + failed)}` }}
       >
-        <TwoLines>
-          Accepted by Apple or Google in the last 24 hours, counted for each phone.
-          {waiting > 0 && ` ${formatValue(waiting)} more ${waiting === 1 ? "has" : "have"} no answer yet.`}
-        </TwoLines>
+        Accepted by Apple or Google in the last 24 hours, counted for each phone.
+        {waiting > 0 && ` ${formatValue(waiting)} more ${waiting === 1 ? "has" : "have"} no answer yet.`}
       </StatTile>
     </>
   );
@@ -110,11 +103,11 @@ export const healthyJobs = (jobs: Pick<Job, "status">[]) => {
 };
 
 const jobColumns: Column[] = [
-  { label: "Job", width: "w-[28%]" },
-  { label: "Schedule", width: "w-[20%]" },
+  { label: "Job", width: "w-[25%]" },
+  { label: "Schedule", width: "w-[18%]" },
   { label: "Last Finished", width: "w-[18%]" },
   { label: "Longest Run", width: "w-[14%]", align: "right" },
-  { label: "Status", width: "w-[20%]" },
+  { label: "Status", width: "w-[25%]" },
 ];
 
 const JobsCard = async () => {
@@ -133,7 +126,7 @@ const JobsCard = async () => {
       title={cards.jobs.title}
       description="Anything late or struggling is listed first. Under each name is the one the API’s logs use. Times are Toronto times, and these records can be 15 minutes behind."
     >
-      <Table label={cards.jobs.title} columns={jobColumns} minWidth="min-w-180">
+      <Table label={cards.jobs.title} columns={jobColumns} minWidth="min-w-240">
         {jobs.map((job) => {
           const { label, tone } = jobStatus(job);
           return (
@@ -189,6 +182,25 @@ const stuckWork = ({ accountDeletions, evidenceCopies, notifications }: AppHealt
     },
   ].filter(({ count }) => count > 0);
 
+const stuckGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-6 gap-y-5";
+
+const StuckSkeleton = () => (
+  <Loading label={`Loading ${cards.stuck.title}`}>
+    <div className={stuckGrid}>
+      {[55, 80, 65].map((length) => (
+        <div key={length} className="flex flex-col gap-0.5">
+          <span className="flex h-5 items-center">
+            <Skeleton className="w-32" />
+          </span>
+          <p className="text-[13px] leading-4.5 text-pretty">
+            <TextSkeleton length={length} />
+          </p>
+        </div>
+      ))}
+    </div>
+  </Loading>
+);
+
 const StuckCard = async () => {
   const health = await getAppHealth();
   if (!health) return <FailedCard {...cards.stuck} />;
@@ -201,7 +213,7 @@ const StuckCard = async () => {
           There is no failed account deletion, evidence copy or notification.
         </ChartEmpty>
       ) : (
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-6 gap-y-5">
+        <dl className={stuckGrid}>
           {work.map(({ name, text }) => (
             <div key={name} className="flex flex-col gap-0.5">
               <dt className="font-medium">{name}</dt>
@@ -214,10 +226,10 @@ const StuckCard = async () => {
   );
 };
 
-/** Nothing when the answer didn't come: the cards say that, each with its own way to try again. */
+/** A way to try again when the answer didn't come, in the same place. */
 const HealthLoadedAt = async () => {
   const health = await getAppHealth();
-  return health && <LoadedAt now={Date.parse(health.checkedAt)} />;
+  return health ? <LoadedAt now={Date.parse(health.checkedAt)} /> : <ReloadButton />;
 };
 
 /** How many jobs Everglow has today. More or fewer only move the page a little while it loads. */
@@ -228,7 +240,7 @@ type ScreenProps = {
 };
 
 export const AppHealthScreen = ({ isLoading = false }: ScreenProps) => {
-  const part = (skeleton: ReactNode, content: ReactNode) =>
+  const load = (skeleton: ReactNode, content: ReactNode) =>
     isLoading ? (
       skeleton
     ) : (
@@ -236,32 +248,33 @@ export const AppHealthScreen = ({ isLoading = false }: ScreenProps) => {
         <Suspense fallback={skeleton}>{content}</Suspense>
       </LoadBoundary>
     );
+  const part = (skeleton: ReactNode, content: ReactNode) => (
+    <Steady placeholder={skeleton}>{load(skeleton, content)}</Steady>
+  );
+  const loadingTiles = tiles.map((label) => <StatTileSkeleton key={label} label={label} length={100} />);
 
   return (
     <>
       <PageHeader
         title="App Health"
         description="Whether the background jobs and notifications are working right now."
-        actions={part(<LoadedAtSkeleton />, <HealthLoadedAt />)}
+        actions={load(<LoadedAtSkeleton />, <HealthLoadedAt />)}
       />
       {part(
         <Loading label="Loading what needs a look">
-          <div className="h-15.5 rounded-control bg-gray-200 motion-safe:animate-pulse sm:h-10.5" />
+          <Note>
+            <TextSkeleton length={90} />
+          </Note>
         </Loading>,
         <Verdict />,
       )}
-      <StatRow>
-        {part(
-          tiles.map((label) => <StatTileSkeleton key={label} label={label} />),
-          <Tiles />,
-        )}
-      </StatRow>
+      <StatRow placeholder={loadingTiles}>{load(loadingTiles, <Tiles />)}</StatRow>
       {part(
-        <LoadingCard title={cards.jobs.title}>
+        <LoadingCard title={cards.jobs.title} answer={165}>
           <TableSkeleton
             label={cards.jobs.title}
             columns={jobColumns}
-            minWidth="min-w-180"
+            minWidth="min-w-240"
             rows={JOBS}
             rowHeight="h-9.5"
           />
@@ -269,10 +282,8 @@ export const AppHealthScreen = ({ isLoading = false }: ScreenProps) => {
         <JobsCard />,
       )}
       {part(
-        <LoadingCard title={cards.stuck.title}>
-          <Loading label={`Loading ${cards.stuck.title}`}>
-            <div className="h-33 rounded-control bg-gray-200 motion-safe:animate-pulse" />
-          </Loading>
+        <LoadingCard title={cards.stuck.title} answer={45}>
+          <StuckSkeleton />
         </LoadingCard>,
         <StuckCard />,
       )}
