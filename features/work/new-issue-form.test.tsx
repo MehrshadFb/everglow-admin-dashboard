@@ -55,6 +55,33 @@ describe("NewIssueForm", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it("creates one issue, however often it is sent while the new page is on its way", async () => {
+    show();
+    fill("Title", "A title");
+    fill("Area", "id-API");
+    // What Cmd+Enter does, which no switched off button stops.
+    const send = () => act(async () => fireEvent.submit(field("Title").form!));
+    await send();
+    await send();
+    expect(addIssue).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledOnce();
+  });
+
+  it("takes no more changes once it is sent, because they would be in no issue", async () => {
+    let answer: (saved: { saved: string }) => void = () => {};
+    vi.mocked(addIssue).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    show();
+    fill("Title", "A title");
+    fill("Area", "id-API");
+    await create();
+    fill("Title", "A title and more");
+    expect(field("Title").value).toBe("A title");
+    await act(async () => answer({ saved: "EV-9" }));
+    fill("Title", "A title and more");
+    expect(field("Title").value).toBe("A title");
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it("changes the template with the type until someone writes", () => {
     show();
     expect(field("Description").value).toContain("## Problem");
