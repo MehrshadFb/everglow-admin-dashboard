@@ -1,8 +1,23 @@
 import { z } from "zod";
 
-/** Every variable the server needs. Add one here and in .env.example in the same change. */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Sign-in cookies and access tokens travel over these addresses, so plain http is for your own machine only. */
+const secureUrl = z.url({ protocol: /^https?$/ }).refine((value) => {
+  if (!URL.canParse(value)) return false;
+  const { protocol, hostname } = new URL(value);
+  return protocol === "https:" || LOCAL_HOSTS.has(hostname);
+});
+
+/** Every variable the server needs. Add one here, in .env.example and in the README in the same change. */
 const envSchema = z.object({
-  EVERGLOW_API_URL: z.url({ protocol: /^https?$/ }),
+  APP_BASE_URL: secureUrl.refine((value) => URL.canParse(value) && new URL(value).pathname === "/"),
+  AUTH0_AUDIENCE: z.string().min(1),
+  AUTH0_CLIENT_ID: z.string().min(1),
+  AUTH0_CLIENT_SECRET: z.string().min(1),
+  AUTH0_DOMAIN: z.hostname(),
+  AUTH0_SECRET: z.string().regex(/^[0-9a-f]{64}$/i),
+  EVERGLOW_API_URL: secureUrl,
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -15,3 +30,8 @@ export const readEnv = (source: Record<string, string | undefined>): Env => {
   const names = [...new Set(result.error.issues.map((issue) => issue.path.join(".")))];
   throw new Error(`Missing or invalid environment variables: ${names.join(", ")}. See .env.example.`);
 };
+
+let env: Env | undefined;
+
+/** The server's variables, checked on first use: a build has none and must not need them. */
+export const getEnv = (): Env => (env ??= readEnv(process.env));

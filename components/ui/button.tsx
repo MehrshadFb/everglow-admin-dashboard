@@ -8,13 +8,27 @@ const variants = {
   error: "border-red-900 bg-red-900 text-white",
 };
 
-type ButtonProps = Omit<ComponentProps<"button">, "className"> & { variant?: keyof typeof variants };
+const sizes = {
+  medium: "h-8 px-3",
+  /** For the one action on a card that stands alone, such as signing in. */
+  large: "h-10 px-4",
+};
+
+type Look = { variant?: keyof typeof variants; size?: keyof typeof sizes };
+
+const look = ({ variant = "secondary", size = "medium" }: Look) =>
+  `inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size]} ${variants[variant]}`;
+
+type ButtonProps = Omit<ComponentProps<"button">, "className"> & Look;
 
 /** Label it Verb + Noun in Title Case: "Suspend Event". Defaults to type="button" so it never submits by accident. */
-export const Button = ({ variant = "secondary", type = "button", ...props }: ButtonProps) => (
-  <button
-    type={type}
-    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-control border px-3 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]}`}
-    {...props}
-  />
+export const Button = ({ variant, size, type = "button", ...props }: ButtonProps) => (
+  <button type={type} className={look({ variant, size })} {...props} />
+);
+
+type ButtonLinkProps = Omit<ComponentProps<"a">, "className"> & Look & { href: string };
+
+/** Looks like a button, loads a new page. Signing in and out need this full load, not a Next.js link. */
+export const ButtonLink = ({ variant, size, ...props }: ButtonLinkProps) => (
+  <a className={look({ variant, size })} {...props} />
 );
