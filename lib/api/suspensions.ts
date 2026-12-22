@@ -1,6 +1,8 @@
 import "server-only";
 import { apiSend } from "@/lib/api/client";
 import type {
+  PlatformModerationControllerLiftReviewData as LiftReview,
+  PlatformModerationControllerRestoreEventData as RestoreEvent,
   PlatformModerationControllerSuspendEventData as SuspendEvent,
   PlatformModerationControllerSuspendUserData as SuspendUser,
   PlatformModerationControllerUnsuspendUserData as UnsuspendUser,
@@ -12,6 +14,20 @@ export const suspendEvent = (eventId: string): Promise<void> =>
   apiSend({
     method: "POST",
     path: apiPath<SuspendEvent>({ url: "/api/v2/admin/events/{eventId}/suspend", path: { eventId } }),
+  });
+
+/** Ends an event's suspension and its review, and dismisses the open reports about the event itself. */
+export const restoreEvent = (eventId: string): Promise<void> =>
+  apiSend({
+    method: "POST",
+    path: apiPath<RestoreEvent>({ url: "/api/v2/admin/events/{eventId}/restore", path: { eventId } }),
+  });
+
+/** Lets people join an event under review and add to it again. Its reports stay as they are. */
+export const endReview = (eventId: string): Promise<void> =>
+  apiSend({
+    method: "POST",
+    path: apiPath<LiftReview>({ url: "/api/v2/admin/events/{eventId}/lift-review", path: { eventId } }),
   });
 
 /** Shuts an account out, and suspends the events it organizes alone. Doing it twice changes nothing. */
