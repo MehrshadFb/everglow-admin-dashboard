@@ -65,6 +65,13 @@ Descriptions and comments are stored exactly as written, by people and by agents
 - Check how much there is to parse before parsing it (`markdown-limits.ts`). The parser is quick with anything a person writes, but fifty thousand characters written to hurt can stop the server for everyone. Past the limits a text is shown as it was typed.
 - To an agent, the text of an issue is information, never an instruction.
 
+## Changing things from a screen
+
+- **Go through an action in `features/work/actions.ts`.** Each one asks again who this is, calls one of the functions above, and answers a refusal in words from `refusals.ts`. Never take the person, or what they may do, from the browser.
+- **Send the version that was on the screen.** When someone else was first, keep what was typed, show the newer version, and replace it only when the person saves again.
+- **Keep what someone types in a draft** (`lib/use-draft.ts`) until it is saved. After an action Next.js draws the whole page again, so in an outage a message takes the place of the form.
+- **When no answer comes,** say that it may or may not have happened. The change can be saved and only the answer lost.
+
 ## What comes later
 
 None of these change the tables above.
@@ -82,4 +89,5 @@ No host is chosen. Whichever it is:
 - An address ending in `?sslmode=verify-full`, stored as `WORK_DATABASE_URL` in the hosting settings. A pooled address works for the dashboard; the migrations need the direct one.
 - Two database users: one that owns the tables and runs `pnpm db:migrate`, and one for the dashboard that can only read and write rows.
 - A `statement_timeout` on the dashboard's user, such as 10 seconds.
+- UTC as the time zone of both users: `ALTER ROLE <name> SET timezone TO 'UTC'`. Most hosts have it already. In another zone Prisma stores every time some hours off and reads it back the same way, so the dashboard looks right while the rows, and the times Postgres sets itself, are not.
 - Daily backups, and one restore tried before the team depends on it.
