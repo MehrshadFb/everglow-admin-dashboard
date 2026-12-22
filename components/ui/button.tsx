@@ -15,23 +15,28 @@ const sizes = {
   large: "h-10 px-4",
 };
 
-type Look = { variant?: keyof typeof variants; size?: keyof typeof sizes };
+type Look = {
+  variant?: keyof typeof variants;
+  size?: keyof typeof sizes;
+  /** As wide as what it is in, for buttons under each other on a narrow card. */
+  isWide?: boolean;
+};
 
-const look = ({ variant = "secondary", size = "medium" }: Look) =>
-  `inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size]} ${variants[variant]}`;
+const look = ({ variant = "secondary", size = "medium", isWide = false }: Look) =>
+  `${isWide ? "w-full" : ""} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size]} ${variants[variant]}`;
 
 type ButtonProps = Omit<ComponentProps<"button">, "className"> & Look;
 
 /** Label it Verb + Noun in Title Case: "Suspend Event". Defaults to type="button" so it never submits by accident. */
-export const Button = ({ variant, size, type = "button", ...props }: ButtonProps) => (
-  <button type={type} className={look({ variant, size })} {...props} />
+export const Button = ({ variant, size, isWide, type = "button", ...props }: ButtonProps) => (
+  <button type={type} className={look({ variant, size, isWide })} {...props} />
 );
 
 type ButtonLinkProps = Omit<ComponentProps<"a">, "className"> & Look & { href: string };
 
 /** Looks like a button, loads a new page. Signing in and out need this full load, not a Next.js link. */
-export const ButtonLink = ({ variant, size, ...props }: ButtonLinkProps) => (
-  <a className={look({ variant, size })} {...props} />
+export const ButtonLink = ({ variant, size, isWide, ...props }: ButtonLinkProps) => (
+  <a className={look({ variant, size, isWide })} {...props} />
 );
 
 type PageLinkProps = Omit<ComponentProps<typeof Link>, "className" | "prefetch"> & Look;
@@ -40,6 +45,6 @@ type PageLinkProps = Omit<ComponentProps<typeof Link>, "className" | "prefetch">
  * Looks like a button, opens another page of the dashboard. Never fetched ahead: the API logs who was shown what, so a
  * page is asked for only when someone opens it.
  */
-export const PageLink = ({ variant, size, ...props }: PageLinkProps) => (
-  <Link prefetch={false} className={look({ variant, size })} {...props} />
+export const PageLink = ({ variant, size, isWide, ...props }: PageLinkProps) => (
+  <Link prefetch={false} className={look({ variant, size, isWide })} {...props} />
 );
