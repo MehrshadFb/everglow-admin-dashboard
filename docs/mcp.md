@@ -45,6 +45,12 @@ There are no sessions: every request checks the key again, so revoking works in 
 - **Names, not ids.** Models copy names well and ids badly. A name that doesn't exist is answered with the ones that do.
 - **A refusal says what to do next,** and never what someone wrote.
 
+## Changes
+
+- **They go through the same functions as the screens,** so the same rules hold, and each shows the agent and its person.
+- **A repeated call isn't done twice.** The same issue or comment from the same connection within an hour is answered with what the first call made, also when both calls arrive at once. An issue that was changed twice is stopped by its version instead.
+- **Looking for duplicates first.** When an open issue has a similar title, `create_issue` makes nothing and lists up to five of them. The agent uses one, or calls again and names them in `not_duplicate_of`. The titles in that list are untrusted text too, and the hourly limit is checked before the list, so it is no way around it. People aren't stopped like this.
+
 A new tool goes through `toolAdder()` and gets a line in `agent-tools.ts`. Its text goes under `untrustedText`.
 
 ## The log
