@@ -383,6 +383,11 @@ export const zRecordAuthorityReportDto = z.object({
     submittedAt: z.iso.datetime().optional()
 });
 
+export const zEditEventAsPlatformDto = z.object({
+    title: z.string().max(100).optional(),
+    description: z.string().max(255).nullish()
+});
+
 export const zAdminAuditAction = z.enum([
     'REPORT_VIEWED',
     'REPORT_EVIDENCE_VIEWED',
