@@ -28,6 +28,18 @@ The rules for this repo, for people and for coding agents. This is the only plac
 - **Words on screen:** plain and short. Headings in Title Case, buttons as Verb + Noun ("Suspend Event").
 - **Comments** say why, not what.
 
+## Screens
+
+- **Loading:** a skeleton in the shape of the real content, for the page (`loading.tsx`) and for each slow part (`Suspense`). The header, tabs and filters show at once, and nothing moves when the data arrives. A button that is working says so and can't be pressed twice.
+- **Lists that can grow have pages,** with `components/ui/pagination.tsx`. Never load everything, and never cut a list off without saying so. Show a total only when the server gives one.
+- **Search, filters, sorting and the page are in the address,** so Back, a reload and a shared link work. Changing a filter goes back to the first page, and there is one clear way to remove it.
+- **Design every state:** nothing yet, nothing that matches, not found, no access, and couldn't load, with Try Again. When one part fails, only that part says so.
+- **After an action,** say that it worked and show the new state. Ask first when it can't be undone. A refusal says what to do next and keeps what was typed.
+- **Queues and numbers say when they were loaded,** with a button to refresh them where waiting matters. Never refresh by itself, or fetch ahead, anything the API logs as someone looking.
+- **Tables** keep their header in view, have numbers on the right in figures of one width, and scroll by themselves on a phone. Long text wraps, or can be opened in full.
+- **Everyone can use it:** with only a keyboard and a visible focus, with a screen reader, at 390 px, and with reduced motion.
+- **Only what helps someone decide or act.** No made-up numbers, dead links or decoration.
+
 ## Data
 
 - **App data comes from the Everglow API**, under `/admin`. This repo never connects to the app's database.
