@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { refresh } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { decideReport, suspendReportedEvent } from "@/features/reports/actions";
+import {
+  decideReport,
+  holdReport,
+  recordReferral,
+  releaseReport,
+  suspendReportedAccount,
+  suspendReportedEvent,
+} from "@/features/reports/actions";
 import { getAccessToken } from "@/lib/auth/auth0";
 
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
@@ -9,6 +16,7 @@ vi.mock("@/lib/auth/auth0", () => ({ getAccessToken: vi.fn() }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ EVERGLOW_API_URL: "https://api.example.com" }) }));
 
 const ID = "7c1e0000-0000-4000-8000-00000000a94f";
+const AT = "2027-03-01T23:59:59.999Z";
 const fetchMock = vi.fn<typeof fetch>();
 const log = vi.spyOn(console, "error").mockImplementation(() => {});
 const refuse = (status: number, code: string) => fetchMock.mockResolvedValue(Response.json({ code }, { status }));
@@ -42,14 +50,33 @@ describe("the decisions", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("suspends an event", async () => {
+  it.each([
+    ["suspends an event", () => suspendReportedEvent({ eventId: ID }), "POST", `events/${ID}/suspend`, undefined],
+    ["suspends an account", () => suspendReportedAccount({ userId: ID }), "POST", `users/${ID}/suspend`, undefined],
+    ["releases a hold", () => releaseReport({ reportId: ID }), "DELETE", `reports/${ID}/hold`, undefined],
+    [
+      "sets a hold",
+      () => holdReport({ reportId: ID, until: AT, reason: "LEGAL" }),
+      "PUT",
+      `reports/${ID}/hold`,
+      { until: AT, reason: "LEGAL" },
+    ],
+    [
+      "records a report to the authorities, without the spaces around its number",
+      () => recordReferral({ reportId: ID, reference: " SAMPLE-1 ", submittedAt: AT }),
+      "PUT",
+      `reports/${ID}/authority-report`,
+      { reference: "SAMPLE-1", submittedAt: AT },
+    ],
+  ])("%s", async (_name, act, method, path, body) => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-    await expect(suspendReportedEvent({ eventId: ID })).resolves.toBeNull();
-    expect(sent()).toEqual({
-      url: `https://api.example.com/api/v2/admin/events/${ID}/suspend`,
-      method: "POST",
-      body: undefined,
-    });
+    await expect(act()).resolves.toBeNull();
+    expect(sent()).toEqual({ url: `https://api.example.com/api/v2/admin/${path}`, method, body });
+  });
+
+  it.each([" ", "x".repeat(101)])("refuses %j as a report number", async (reference) => {
+    await expect(recordReferral({ reportId: ID, reference, submittedAt: AT })).resolves.toMatchObject({ next: "stop" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it.each([
