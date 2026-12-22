@@ -371,7 +371,7 @@ export const BigPictureScreen = ({ period }: ScreenProps) => (
   <>
     <ScreenHeader
       title="Big Picture"
-      description="The main numbers of all pages in one place, to look at once a week. Days run from midnight to midnight in Toronto, up to yesterday."
+      description="The main numbers about growth, events and limits in one place, to look at once a week. Days run from midnight to midnight in Toronto, up to yesterday."
       period={period}
       freshness={({ from, to }) => <Freshness counted={getOverview(from, to)} />}
     />
