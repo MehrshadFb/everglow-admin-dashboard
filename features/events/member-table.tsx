@@ -14,7 +14,7 @@ export const MemberTable = ({ members }: { members: EventMemberPage["items"] }) 
       <TableRow key={member.userId}>
         <RowHeader>
           <span className="flex flex-col items-start gap-0.5 wrap-anywhere">
-            <AccountLink id={member.userId} name={member.name} username={member.username} />
+            <AccountLink id={member.userId} name={member.name} />
             <span className="text-[13px] leading-4.5 text-gray-900">{usernameOf(member)}</span>
           </span>
         </RowHeader>
