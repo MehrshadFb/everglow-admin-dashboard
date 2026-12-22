@@ -56,6 +56,16 @@ describe("AuditTable", () => {
     ]);
   });
 
+  it("leads to an event, also from a report's entry, unless it is deleted", async () => {
+    await show([
+      sampleAuditEntry({ ...inEvent, action: "EVENT_SUSPENDED" }),
+      sampleAuditEntry({ ...inEvent, id: "2", action: "EVENT_DELETED" }),
+      sampleAuditEntry({ id: "3" }),
+    ]);
+    const links = screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/events"));
+    expect(links).toHaveLength(2);
+  });
+
   it.each<[Partial<AuditEntry>, string]>([
     [{ action: "REPORT_DISMISSED", details: { closedReports: 1, deletedPhotos: 0 } }, "Dismissed a report"],
     [

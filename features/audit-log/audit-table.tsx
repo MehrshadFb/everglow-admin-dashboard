@@ -11,6 +11,7 @@ import { AccountName, nameOf, PersonLine } from "@/features/audit-log/audit-pers
 import { columns, MIN_WIDTH } from "@/features/audit-log/audit-table-skeleton";
 import { type AuditView, isFiltered, viewHref } from "@/features/audit-log/audit-view";
 import { EntryDetails } from "@/features/audit-log/entry-details";
+import { EventLink } from "@/features/events/event-link";
 import { reasonLabels } from "@/features/reports/describe-report";
 import type { AuditEntry, AuditPage } from "@/lib/api/audit-log";
 import { firstPage } from "@/lib/list-page";
@@ -18,8 +19,10 @@ import { firstPage } from "@/lib/list-page";
 const actionOf = ({ action }: AuditEntry) =>
   action === "UNKNOWN" ? "Something this dashboard doesn’t know yet" : actionLabels[action];
 
-const TwoLines = ({ first, second }: { first: ReactNode; second: ReactNode }) => (
-  <span className="flex flex-col items-start gap-0.5 wrap-anywhere">
+type TwoLinesProps = { first: ReactNode; second: ReactNode; /** Room to hit the right one. */ areLinks?: boolean };
+
+const TwoLines = ({ first, second, areLinks = false }: TwoLinesProps) => (
+  <span className={`flex flex-col items-start wrap-anywhere ${areLinks ? "gap-1.5" : "gap-0.5"}`}>
     {first}
     <span className="text-[13px] leading-4.5 text-gray-900">{second}</span>
   </span>
@@ -50,6 +53,7 @@ const Actor = ({ actor, view }: { actor: AuditEntry["actor"]; view: AuditView })
 
 const ReportAbout = ({ report, event }: { report: NonNullable<AuditEntry["report"]>; event: AuditEntry["event"] }) => (
   <TwoLines
+    areLinks
     first={
       report.reason === null ? (
         "Deleted report"
@@ -59,13 +63,21 @@ const ReportAbout = ({ report, event }: { report: NonNullable<AuditEntry["report
         </Link>
       )
     }
-    second={event?.title ?? <>Deleted event {event && <CopyId id={event.id} of="Event" />}</>}
+    // Everglow keeps the title of a deleted event on its reports, so this can lead to a page that says it is gone.
+    second={
+      event?.title ? (
+        <EventLink id={event.id} title={event.title} />
+      ) : (
+        <>Deleted event {event && <CopyId id={event.id} of="Event" />}</>
+      )
+    }
   />
 );
 
 /** The one thing it was done to: a report, or else an event, or else an account. */
-const About = ({ report, event, account }: AuditEntry) => {
+const About = ({ action, report, event, account }: AuditEntry) => {
   if (report) return <ReportAbout report={report} event={event} />;
+  if (event?.title && action !== "EVENT_DELETED") return <EventLink id={event.id} title={event.title} />;
   if (event) return <span className="wrap-anywhere">{event.title ?? "Deleted event"}</span>;
   // The ID is in the next column.
   return (

@@ -3,8 +3,9 @@ import { Card } from "@/components/ui/card";
 import { CopyId } from "@/components/ui/copy-id";
 import { DetailsList } from "@/components/ui/details-list";
 import { DateTime } from "@/components/ui/time";
-import { formatCount, isOwn } from "@/features/accounts/describe-account";
+import { isOwn } from "@/features/accounts/describe-account";
 import type { Account } from "@/lib/api/accounts";
+import { formatCount } from "@/lib/format-count";
 
 const people = (count: number) => `${formatCount(count)} ${count === 1 ? "person" : "people"}`;
 

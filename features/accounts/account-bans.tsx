@@ -1,8 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Cell, type Column, RowHeader, Table, TableRow } from "@/components/ui/table";
 import { DateTime } from "@/components/ui/time";
-import { formatCount } from "@/features/accounts/describe-account";
+import { EventLink } from "@/features/events/event-link";
 import type { Account } from "@/lib/api/accounts";
+import { formatCount } from "@/lib/format-count";
 
 const columns: Column[] = [
   { label: "Event", width: "w-[72%]" },
@@ -24,7 +25,7 @@ export const AccountBans = ({ account: { eventBans, eventBanCount } }: { account
         {eventBans.map(({ eventId, title, bannedAt }) => (
           <TableRow key={eventId}>
             <RowHeader>
-              <span className="font-medium wrap-anywhere">{title}</span>
+              <EventLink id={eventId} title={title} />
             </RowHeader>
             <Cell muted>
               <DateTime at={bannedAt} style="date" />

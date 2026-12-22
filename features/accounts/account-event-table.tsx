@@ -1,6 +1,7 @@
 import { Cell, RowHeader, Table, TableRow } from "@/components/ui/table";
 import { DateTime } from "@/components/ui/time";
 import { columns, MIN_WIDTH } from "@/features/accounts/account-event-table-skeleton";
+import { EventLink } from "@/features/events/event-link";
 import { EventBadges, roleLabels } from "@/features/events/event-badges";
 import type { AccountEventPage } from "@/lib/api/accounts";
 
@@ -10,7 +11,7 @@ export const AccountEventTable = ({ events }: { events: AccountEventPage["items"
     {events.map((event) => (
       <TableRow key={event.eventId}>
         <RowHeader>
-          <span className="font-medium wrap-anywhere">{event.title}</span>
+          <EventLink id={event.eventId} title={event.title} />
         </RowHeader>
         <Cell>{roleLabels[event.accessLevel]}</Cell>
         <Cell>
