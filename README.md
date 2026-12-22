@@ -16,13 +16,16 @@ pnpm dev                     # http://localhost:3100
 
 ## Commands
 
-| Command          | What it does                                     |
-| ---------------- | ------------------------------------------------ |
-| `pnpm dev`       | Runs the dashboard and reloads on change         |
-| `pnpm check`     | Format, lint, types, tests and build, as CI does |
-| `pnpm format`    | Formats every file                               |
-| `pnpm test`      | Runs the tests                                   |
-| `pnpm typecheck` | Checks the types                                 |
+| Command             | What it does                                     |
+| ------------------- | ------------------------------------------------ |
+| `pnpm dev`          | Runs the dashboard and reloads on change         |
+| `pnpm check`        | Format, lint, types, tests and build, as CI does |
+| `pnpm format`       | Formats every file                               |
+| `pnpm test`         | Runs the tests                                   |
+| `pnpm typecheck`    | Checks the types                                 |
+| `pnpm api:generate` | Rebuilds the API client from Everglow's spec     |
+
+`openapi-ts.config.ts` says which commit of Everglow the API client follows and which routes it covers.
 
 ## Environment variables
 
