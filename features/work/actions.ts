@@ -64,12 +64,9 @@ const requireText = (value: unknown) => {
   return value;
 };
 
-/** Saves the fields that are named, if the issue is still at this version. */
-export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<Answer<null>> =>
+/** Saves the fields that are named, if the issue is still at this version. Answers with the issue as it is then. */
+export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<Answer<EditableIssue>> =>
   run(
-    async (actor) => {
-      await updateIssue(actor, requireText(key), input);
-      return null;
-    },
+    async (actor) => toEditable(await updateIssue(actor, requireText(key), input)),
     async (actor) => toEditable(await getIssue(actor, key)),
   );
