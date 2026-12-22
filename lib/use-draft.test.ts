@@ -1,6 +1,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useDraft } from "@/lib/use-draft";
+import { useDraft, useHasDraft, useIsReady } from "@/lib/use-draft";
 
 const sample = { title: "", labels: [] as string[] };
 let count = 0;
@@ -24,6 +26,7 @@ describe("useDraft", () => {
     expect(open(key).current[0]).toEqual({ title: "Half a sen", labels: ["a"] });
     expect(sessionStorage.getItem(`draft:${key}`)).toContain("Half a sen");
     expect(open(newKey()).current[0]).toBeNull();
+    expect(renderHook(useHasDraft).result.current).toBe(true);
   });
 
   it("is gone once it is saved", () => {
@@ -33,6 +36,7 @@ describe("useDraft", () => {
     act(() => draft.current[1](null));
     expect(draft.current[0]).toBeNull();
     expect(sessionStorage.length).toBe(0);
+    expect(renderHook(useHasDraft).result.current).toBe(false);
   });
 
   it.each(["{", "null", '"text"', '{"title":1,"labels":[]}', '{"title":"Old shape"}'])("ignores %s", (stored) => {
@@ -48,5 +52,13 @@ describe("useDraft", () => {
     const draft = open(newKey());
     act(() => draft.current[1]({ title: "Kept", labels: [] }));
     expect(draft.current[0]?.title).toBe("Kept");
+  });
+});
+
+describe("useIsReady", () => {
+  it("is false in what the server sends, and true once the page runs", () => {
+    const Form = () => createElement("form", { inert: !useIsReady() });
+    expect(renderToString(createElement(Form))).toContain("inert");
+    expect(renderHook(useIsReady).result.current).toBe(true);
   });
 });

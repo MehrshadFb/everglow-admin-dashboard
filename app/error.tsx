@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, ButtonLink } from "@/components/ui/button";
+import { DraftKept } from "@/components/ui/draft-kept";
 import { MessageCard } from "@/components/ui/message-card";
 import { LOGOUT_PATH } from "@/lib/auth/paths";
 
@@ -10,6 +11,7 @@ const ErrorPage = ({ retry }: { retry: () => void }) => (
     title="This Page Didn’t Load"
     description="Everglow didn’t answer the way it should. Try again in a moment."
   >
+    <DraftKept />
     <div className="flex flex-wrap gap-2">
       <Button variant="primary" size="large" onClick={() => retry()}>
         Try Again
