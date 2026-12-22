@@ -136,6 +136,27 @@ describe("the sign-in page", () => {
   });
 });
 
+describe("the address for AI agents", () => {
+  it.each(["GET", "POST", "DELETE"])("lets %s through to the route, which checks a key", async (method) => {
+    const response = await visit("/mcp", { method });
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(sessionCookie(response)).toBeUndefined();
+  });
+
+  it("doesn't keep a session going", async () => {
+    const response = await visit("/mcp", { method: "POST", cookie: await signedIn(), headers: { origin: BASE } });
+    expect(sessionCookie(response)).toBeUndefined();
+  });
+
+  it.each(["/mcp/", "/mcp/anything", "/mcpx", "/MCP", "/x/mcp", "/mcp%2Fx", "/agents"])(
+    "opens nothing else: %s still needs a session",
+    async (path) => {
+      expect((await visit(path, { method: "POST" })).status).toBe(401);
+      expect(location(await visit(path)).pathname).toBe("/sign-in");
+    },
+  );
+});
+
 describe("the library's other routes", () => {
   it.each([
     ["GET", "/auth/access-token"],
