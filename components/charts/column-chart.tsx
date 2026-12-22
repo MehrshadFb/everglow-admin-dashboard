@@ -71,7 +71,8 @@ const Stack = ({ point, series, scale, isBelow = false }: StackProps) => {
   if (parts.length === 0) return null;
 
   const zero = heightOf(0, scale);
-  const height = heightOf(sumOf(point, parts)!, scale) - zero;
+  const total = sumOf(point, parts)!;
+  const height = heightOf(total, scale) - zero;
 
   return (
     <div
@@ -86,7 +87,8 @@ const Stack = ({ point, series, scale, isBelow = false }: StackProps) => {
         <div
           key={one.key}
           className="min-h-0.5"
-          style={{ flex: `${valueOf(point, one)} 1 0`, background: chartColor(one.color) }}
+          // As a share of the column: a grow factor under 1, such as a percentage, would leave part of it empty.
+          style={{ flex: `${valueOf(point, one)! / total} 1 0`, background: chartColor(one.color) }}
         />
       ))}
     </div>

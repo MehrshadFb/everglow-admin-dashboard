@@ -9,7 +9,7 @@ import { patterns, stateNotes } from "@/components/charts/state-key";
 
 /** How many labels fit under a chart in half the page, and under one as wide as the page. */
 const FEW_LABELS = 5;
-const MANY_LABELS = 12;
+const MANY_LABELS = 14;
 
 type ChartFrameProps = {
   /** What the chart shows, for a screen reader. */

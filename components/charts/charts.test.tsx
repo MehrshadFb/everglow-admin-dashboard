@@ -63,6 +63,15 @@ describe("ColumnChart", () => {
     expect(reading()).toBe("Week of Dec 1: Invited 12, On their own 7, Total 19");
   });
 
+  it("fills a column of shares to its full height", () => {
+    const { container } = render(
+      <ColumnChart label="Photos" points={[day("Day 1", 0.46)]} series={series} format="percent" />,
+    );
+    const part = container.querySelector<HTMLElement>(".min-h-0\\.5")!;
+    expect(part.style.flexGrow).toBe("1");
+    expect(part.parentElement!.style.height).toContain("92%");
+  });
+
   it("shows the tooltip on focus and hides it after", () => {
     render(<ColumnChart label="New accounts" points={points} series={series} />);
     fireEvent.focus(screen.getByRole("slider"));
