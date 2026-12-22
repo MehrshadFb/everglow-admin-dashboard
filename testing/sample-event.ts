@@ -1,0 +1,20 @@
+import type { EventListItem } from "@/lib/api/events";
+
+/** A made-up event for tests: open, nearly full, and run by Annika. */
+export const sampleEvent = (changes: Partial<EventListItem> = {}): EventListItem => ({
+  id: "e0000000-0000-4000-8000-000000000001",
+  title: "Lake weekend",
+  createdAt: "2026-12-11T15:00:00.000Z",
+  status: "ACTIVE",
+  underReviewAt: null,
+  suspendedAt: null,
+  galleryState: "OPEN",
+  galleryOpensAt: "2026-12-12T05:00:00.000Z",
+  galleryClosesAt: "2026-12-26T04:59:59.999Z",
+  timezone: "America/Toronto",
+  limits: { members: 30, storageBytes: "3221225472" },
+  usage: { members: 28, storageBytes: "2576980378" },
+  organizer: { userId: "a0000000-0000-4000-8000-000000000002", name: "Annika Solberg", username: "annika.s" },
+  openReportCount: 1,
+  ...changes,
+});
