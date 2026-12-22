@@ -4,6 +4,7 @@ const paths = {
   chevron: "m4.5 6.5 3.5 3.5 3.5-3.5",
   menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11",
   close: "m4 4 8 8M12 4l-8 8",
+  search: "M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M10.5 10.5 14 14",
 };
 
 export type IconName = keyof typeof paths;
