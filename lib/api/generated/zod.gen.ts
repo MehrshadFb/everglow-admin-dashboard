@@ -53,6 +53,18 @@ export const zReportResolutionAction = z.enum([
 export const zMemberPhotos = z.enum(['KEEP', 'DELETE']);
 
 /**
+ * An ADMIN can do everything a MODERATOR can.
+ */
+export const zPlatformRole = z.enum(['MODERATOR', 'ADMIN']);
+
+export const zPlatformAccountResponseDto = z.object({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().nullable(),
+    role: zPlatformRole
+});
+
+/**
  * Why the report closed. Null while OPEN, and on reports closed before it was recorded.
  */
 export const zReportClosedReason = z.enum([
@@ -252,6 +264,7 @@ export const zApiErrorDto = z.object({
         'STORAGE_RESERVATION_CONFLICT',
         'TARGET_NOT_A_MEMBER',
         'TERMS_NOT_ACCEPTED',
+        'TOKEN_NOT_FOR_ROUTE',
         'TOO_MANY_REQUESTS',
         'UNAUTHORIZED',
         'UNPROCESSABLE_ENTITY',
