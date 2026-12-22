@@ -95,7 +95,7 @@ export const MarkdownEditor = ({
       <label htmlFor={id} className={isLabelHidden ? "sr-only" : "font-medium"}>
         {label}
       </label>
-      <div className="rounded-table border border-gray-200 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-blue-700">
+      <div className="rounded-table border border-gray-700 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-focus">
         <FormatToolbar controls={id} onFormat={format} />
         <textarea
           ref={area}
@@ -124,7 +124,7 @@ export const MarkdownEditor = ({
             id={`${id}-people`}
             role="listbox"
             aria-label="People to Mention"
-            className="border-t border-gray-200 p-1.5"
+            className="border-t border-gray-400 p-1.5"
           >
             {suggested.matches.map((person, index) => (
               <li
@@ -145,7 +145,7 @@ export const MarkdownEditor = ({
             ))}
           </ul>
         )}
-        <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-t border-gray-200 py-2 pr-2 pl-4">
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-t border-gray-400 py-2 pr-2 pl-4">
           <span id={`${id}-help`} className="text-[13px] text-gray-900">
             Formatting is saved as Markdown.
           </span>

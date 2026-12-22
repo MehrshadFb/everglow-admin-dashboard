@@ -44,7 +44,7 @@ export const FormatToolbar = ({ controls, onFormat }: FormatToolbarProps) => {
       aria-label="Formatting"
       aria-controls={controls}
       onKeyDown={move}
-      className="flex flex-wrap gap-0.5 border-b border-gray-200 p-1"
+      className="flex flex-wrap gap-0.5 border-b border-gray-400 p-1"
     >
       {tools.map(({ format, label, icon }, index) => (
         <button
