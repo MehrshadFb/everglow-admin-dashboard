@@ -7,6 +7,11 @@ export const zResponseMetaDto = z.object({
     path: z.string()
 });
 
+/**
+ * The plan a new event is created on.
+ */
+export const zEventPlan = z.enum(['FREE']);
+
 export const zReportTargetType = z.enum([
     'PHOTO',
     'MEMBER',
@@ -53,6 +58,43 @@ export const zReportResolutionAction = z.enum([
 export const zMemberPhotos = z.enum(['KEEP', 'DELETE']);
 
 /**
+ * The caller's role on this event. Present on every event response the caller can read.
+ */
+export const zAccessLevel = z.enum([
+    'ORGANIZER',
+    'PARTICIPANT',
+    'VIEWER'
+]);
+
+/**
+ * UNDER_REVIEW once enough members have reported the event itself: members keep access, but no one can join and no photos can be added until the platform finishes its review. SUSPENDED once the platform suspended it for breaking the terms: its photos, cover and description are hidden, and nothing about it can change (403 EVENT_SUSPENDED) until the platform restores it.
+ */
+export const zEventStatus = z.enum([
+    'ACTIVE',
+    'UNDER_REVIEW',
+    'SUSPENDED'
+]);
+
+/**
+ * UPCOMING until galleryOpensAt: people can join, nobody can add photos, and the date and gallery length can still change. OPEN while photos can be added and downloaded. CLOSED once galleryClosesAt has passed: the photos are removed and the event itself stays. Separate from status, which is the moderation state.
+ */
+export const zGalleryState = z.enum([
+    'UPCOMING',
+    'OPEN',
+    'CLOSED'
+]);
+
+export const zEventLimitsResponseDto = z.object({
+    members: z.number().nullable(),
+    storageBytes: z.string().nullable()
+});
+
+export const zEventUsageResponseDto = z.object({
+    members: z.number(),
+    storageBytes: z.string()
+});
+
+/**
  * An ADMIN can do everything a MODERATOR can.
  */
 export const zPlatformRole = z.enum(['MODERATOR', 'ADMIN']);
@@ -62,6 +104,145 @@ export const zPlatformAccountResponseDto = z.object({
     name: z.string().nullable(),
     username: z.string().nullable(),
     role: zPlatformRole
+});
+
+export const zAccountListItemDto = z.object({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable(),
+    createdAt: z.iso.datetime(),
+    suspendedAt: z.iso.datetime().nullable(),
+    deletionStartedAt: z.iso.datetime().nullable(),
+    eventCount: z.number(),
+    reportsReceivedCount: z.number()
+});
+
+export const zAccountListResponseDto = z.object({
+    items: z.array(zAccountListItemDto),
+    nextCursor: z.string().nullable()
+});
+
+export const zAccountStatus = z.enum([
+    'ACTIVE',
+    'SUSPENDED',
+    'DELETING'
+]);
+
+export const zReportCountsDto = z.object({
+    total: z.number(),
+    open: z.number(),
+    upheld: z.number(),
+    dismissed: z.number()
+});
+
+export const zAccountEventBanDto = z.object({
+    eventId: z.uuid(),
+    title: z.string().max(100),
+    bannedAt: z.iso.datetime()
+});
+
+export const zAccountEventDto = z.object({
+    eventId: z.uuid(),
+    title: z.string().max(100),
+    status: zEventStatus,
+    galleryState: zGalleryState,
+    accessLevel: zAccessLevel,
+    joinedAt: z.iso.datetime()
+});
+
+export const zAccountEventListResponseDto = z.object({
+    items: z.array(zAccountEventDto),
+    nextCursor: z.string().nullable()
+});
+
+export const zAccountDetailResponseDto = z.object({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable(),
+    createdAt: z.iso.datetime(),
+    suspendedAt: z.iso.datetime().nullable(),
+    deletionStartedAt: z.iso.datetime().nullable(),
+    eventCount: z.number(),
+    termsAcceptedAt: z.iso.datetime().nullable(),
+    reportsReceived: zReportCountsDto,
+    reportsFiled: zReportCountsDto,
+    blocksMade: z.number(),
+    blocksReceived: z.number().nullable(),
+    eventBanCount: z.number(),
+    eventBans: z.array(zAccountEventBanDto),
+    events: zAccountEventListResponseDto
+});
+
+export const zEventPersonDto = z.object({
+    userId: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable()
+});
+
+export const zEventListItemDto = z.object({
+    id: z.uuid(),
+    title: z.string().max(100),
+    createdAt: z.iso.datetime(),
+    status: zEventStatus,
+    underReviewAt: z.iso.datetime().nullable(),
+    suspendedAt: z.iso.datetime().nullable(),
+    galleryState: zGalleryState,
+    galleryOpensAt: z.iso.datetime(),
+    galleryClosesAt: z.iso.datetime().nullable(),
+    timezone: z.string().max(64),
+    plan: zEventPlan,
+    limits: zEventLimitsResponseDto,
+    usage: zEventUsageResponseDto,
+    organizer: zEventPersonDto.nullable(),
+    openReportCount: z.number()
+});
+
+export const zEventListResponseDto = z.object({
+    items: z.array(zEventListItemDto),
+    nextCursor: z.string().nullable()
+});
+
+export const zEventOpenReportsDto = z.object({
+    organizers: z.number(),
+    platform: z.number()
+});
+
+export const zEventMemberDto = z.object({
+    userId: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable(),
+    accessLevel: zAccessLevel,
+    joinedAt: z.iso.datetime(),
+    suspendedAt: z.iso.datetime().nullable(),
+    deletionStartedAt: z.iso.datetime().nullable()
+});
+
+export const zEventMemberListResponseDto = z.object({
+    items: z.array(zEventMemberDto),
+    nextCursor: z.string().nullable()
+});
+
+export const zEventDetailResponseDto = z.object({
+    id: z.uuid(),
+    title: z.string().max(100),
+    createdAt: z.iso.datetime(),
+    status: zEventStatus,
+    underReviewAt: z.iso.datetime().nullable(),
+    suspendedAt: z.iso.datetime().nullable(),
+    galleryState: zGalleryState,
+    galleryOpensAt: z.iso.datetime(),
+    galleryClosesAt: z.iso.datetime().nullable(),
+    timezone: z.string().max(64),
+    plan: zEventPlan,
+    limits: zEventLimitsResponseDto,
+    usage: zEventUsageResponseDto,
+    date: z.iso.date(),
+    galleryWindowDays: z.number().nullable(),
+    galleryClosedAt: z.iso.datetime().nullable(),
+    deactivatedAt: z.iso.datetime().nullable(),
+    openReports: zEventOpenReportsDto,
+    organizers: z.array(zEventMemberDto),
+    members: zEventMemberListResponseDto
 });
 
 /**
