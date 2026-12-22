@@ -4,7 +4,7 @@ import { LoadedAt, LoadedAtSkeleton } from "@/components/ui/loaded-at";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Actor } from "@/features/work/access";
-import { countOf, STATUSES_BY_URGENCY, statusLabels } from "@/features/work/describe-issue";
+import { countOf, newIssueHref, STATUSES_BY_URGENCY, statusLabels } from "@/features/work/describe-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
 import { StatusBadge } from "@/features/work/issue-marks";
 import { IssueTable, IssueTableSkeleton } from "@/features/work/issue-table";
@@ -127,7 +127,9 @@ const Groups = async ({ actor, view, now }: IssueListProps & { now: number }) =>
     return isNarrowed(view) ? (
       <NothingMatches view={view} />
     ) : (
-      <EmptyState title="No Issues Yet" description="The first one shows up here when someone makes it." />
+      <EmptyState title="No Issues Yet" description="Write down the first piece of work.">
+        <PageLink href={newIssueHref()}>New Issue</PageLink>
+      </EmptyState>
     );
   }
 
