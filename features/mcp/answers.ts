@@ -17,6 +17,9 @@ export const answer = (data: object): CallToolResult => ({
   content: [{ type: "text", text: JSON.stringify({ notice: NOTICE, ...data }) }],
 });
 
+/** Not done, with text from issues that helps to decide what to do next. */
+export const refuseWithData = (data: object): CallToolResult => ({ ...answer(data), isError: true });
+
 /** Not done, and what to do next. Never holds what anyone wrote. */
 export const refuse = (message: string): CallToolResult => ({
   isError: true,
@@ -42,7 +45,9 @@ const argumentNames: Record<string, string> = {
 const describe = (error: WorkError, personName: string): string => {
   const next: Record<WorkErrorCode, () => string> = {
     ALREADY_DONE: () => `You did exactly this less than an hour ago, so it wasn't done again.`,
-    CHANGED_SINCE: () => "Someone changed this after you read it, so nothing was saved. Read it again with get_issue.",
+    CHANGED_SINCE: () =>
+      "This isn't the newest version, so nothing was saved. Someone changed it after you read it, or your own last " +
+      "call was saved and its answer got lost. Read it again with get_issue, and change it only if it still needs it.",
     INVALID_INPUT: () =>
       `Not saved. These values can't be used: ${error.fields.map((field) => argumentNames[field] ?? field).join(", ")}. ` +
       "list_options has the choices.",
@@ -62,6 +67,7 @@ const describe = (error: WorkError, personName: string): string => {
     PEOPLE_ONLY: () => `Only a person can do this. Ask ${personName}.`,
     READ_ONLY: () =>
       `You may read issues but not change them. ${personName} can connect you with Read and Write at ${pageOf("/agents")}.`,
+    SIMILAR_ISSUES: () => `Not created. These open issues are similar: ${error.similar.join(", ")}.`,
     TOO_MANY_CHANGES: () =>
       `You have made ${CHANGES_PER_HOUR} changes in the last hour, which is the most you may. Nothing was saved. Go on ` +
       `in ${minutesUntil(error.retryAt)} minutes. You can still read.`,

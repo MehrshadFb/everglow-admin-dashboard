@@ -62,7 +62,12 @@ export const toolAdder =
       {
         description,
         inputSchema: input as z.ZodObject,
-        annotations: { readOnlyHint: !makesChanges, destructiveHint: false, openWorldHint: false },
+        annotations: {
+          readOnlyHint: !makesChanges,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
       },
       call,
     );

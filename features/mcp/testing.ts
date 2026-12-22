@@ -31,7 +31,7 @@ export const callTool = async (client: Client, name: string, input: Record<strin
   const { content, isError = false } = await client.callTool({ name, arguments: input });
   const [first] = content;
   if (first?.type !== "text") throw new Error("Every tool answers with text.");
-  return { isError, text: first.text, data: isError ? {} : JSON.parse(first.text) };
+  return { isError, text: first.text, data: first.text.startsWith("{") ? JSON.parse(first.text) : {} };
 };
 
 /** An agent with a client of its own, for this person. */
