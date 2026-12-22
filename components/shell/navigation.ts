@@ -16,7 +16,13 @@ export const navigation: NavGroup[] = [
   { label: "Manage", items: [] },
   { label: "Measure", items: [] },
   { label: "Record", items: [{ label: "Audit Log", href: "/audit-log", icon: "audit" }] },
-  { label: WORK, items: [{ label: "Issues", href: "/issues", icon: "issues" }] },
+  {
+    label: WORK,
+    items: [
+      { label: "Issues", href: "/issues", icon: "issues" },
+      { label: "Agents", href: "/agents", icon: "agent" },
+    ],
+  },
 ];
 
 /**
