@@ -1,6 +1,8 @@
 # One package; this file only holds pnpm settings.
 # Packages allowed to run install scripts. Add one only after checking what its script does.
 allowBuilds:
+  "@prisma/engines": false # fetches a program that the migration commands also fetch when first used
+  prisma: false # only checks the Node version
   sharp: true
   unrs-resolver: true
 

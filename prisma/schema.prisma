@@ -1,0 +1,41 @@
+// The issue tracker's own database. docs/work-model.md explains the whole model.
+// It holds the team's work and nothing about the app's users.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../features/work/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MemberKind {
+  PERSON
+  AGENT
+}
+
+/// What a person may open. Staff get WHOLE_DASHBOARD because the Everglow API says so; storing it here opens
+/// nothing by itself.
+enum MemberAccess {
+  WHOLE_DASHBOARD
+  WORK_ONLY
+}
+
+/// Someone who can be assigned an issue, write a comment or change something: a person or an agent. One table for
+/// both, so an assignee or an author is always one plain reference.
+model Member {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  kind          MemberKind
+  name          String
+  /// What follows the @ in a mention. Lowercase, and never changed once given, because comments are full of it.
+  handle        String        @unique
+  /// People only.
+  access        MemberAccess?
+  /// Who this is in Auth0. Empty for an agent, and for a person who hasn't signed in yet.
+  authSubject   String?       @unique
+  /// Members are never deleted, because the history points at them. This one can't come in or be given work.
+  deactivatedAt DateTime?     @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+}

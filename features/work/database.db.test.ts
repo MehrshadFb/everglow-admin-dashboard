@@ -1,0 +1,68 @@
+import { execFileSync } from "node:child_process";
+import { describe, expect, inject, it } from "vitest";
+import { inWorkTransaction, withWorkDatabase } from "@/features/work/database";
+import type { Prisma } from "@/features/work/generated/client";
+
+const person = { kind: "PERSON", name: "Sam Reyes", handle: "sam.r", access: "WORK_ONLY" } as const;
+const agent = { kind: "AGENT", name: "Claude", handle: "claude" } as const;
+
+const insert = (data: Prisma.MemberCreateInput) => withWorkDatabase((db) => db.member.create({ data }));
+const countMembers = () => withWorkDatabase((db) => db.member.count());
+
+describe("the migrations", () => {
+  it("build what schema.prisma describes", () => {
+    const compare = ["migrate", "diff", "--from-config-datasource", "--to-schema=prisma/schema.prisma", "--exit-code"];
+    // Fails, printing the difference, when someone changed one without the other.
+    execFileSync("node_modules/.bin/prisma", compare, {
+      env: { ...process.env, WORK_DATABASE_URL: inject("workDatabaseUrl") },
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+  });
+});
+
+describe("a transaction", () => {
+  it("saves nothing when a later step fails", async () => {
+    const failing = inWorkTransaction(async (tx) => {
+      await tx.member.create({ data: person });
+      throw new Error("a later step");
+    });
+    await expect(failing).rejects.toThrow("a later step");
+    expect(await countMembers()).toBe(0);
+  });
+
+  it("stops waiting for a lock someone else holds", async () => {
+    const lock = (tx: Prisma.TransactionClient) => tx.$executeRaw`SELECT pg_advisory_xact_lock(1)`;
+    const waiting = inWorkTransaction(async (holder) => {
+      await lock(holder);
+      await inWorkTransaction(lock);
+    });
+    await expect(waiting).rejects.toMatchObject({ code: "UNAVAILABLE" });
+  });
+});
+
+describe("a lost connection", () => {
+  it("is reported as unavailable, and the next question gets a new one", async () => {
+    const cutOff = withWorkDatabase((db) => db.$queryRaw`SELECT pg_terminate_backend(pg_backend_pid())`);
+    await expect(cutOff).rejects.toMatchObject({ code: "UNAVAILABLE" });
+    expect(await countMembers()).toBe(0);
+  });
+});
+
+describe("a member", () => {
+  it("is a person with access, or an agent without", async () => {
+    await insert(person);
+    await insert(agent);
+    expect(await countMembers()).toBe(2);
+  });
+
+  it.each([
+    ["a person without access", { ...person, access: null }],
+    ["an agent with access", { ...agent, access: "WORK_ONLY" as const }],
+    ["an agent that can sign in", { ...agent, authSubject: "google-oauth2|sample" }],
+    ["a handle with a capital", { ...person, handle: "Sam" }],
+    ["a handle with a space", { ...person, handle: "sam reyes" }],
+    ["a handle that ends a sentence", { ...person, handle: "sam." }],
+  ])("can't be %s", async (_, data) => {
+    await expect(insert(data)).rejects.toThrow("_check");
+  });
+});

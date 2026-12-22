@@ -37,6 +37,27 @@ describe("readEnv", () => {
     expect(() => readEnv({ ...valid, [name]: value })).toThrow(name);
   });
 
+  it.each([undefined, ""])("starts without the tracker's database when it is %j", (value) => {
+    expect(readEnv({ ...valid, WORK_DATABASE_URL: value }).WORK_DATABASE_URL).toBeUndefined();
+  });
+
+  it.each([
+    "postgresql://work:work@127.0.0.1:5434/work",
+    "postgresql://work:secret@db.example.com/work?sslmode=verify-full",
+  ])("takes %s for the tracker", (value) => {
+    expect(readEnv({ ...valid, WORK_DATABASE_URL: value }).WORK_DATABASE_URL).toBe(value);
+  });
+
+  it.each([
+    "db.example.com",
+    "mysql://work:s3cret@db.example.com/work?sslmode=verify-full",
+    "postgresql://work:s3cret@db.example.com/work",
+    // Encrypts, but in some programs without checking the server's certificate.
+    "postgresql://work:s3cret@db.example.com/work?sslmode=require",
+  ])("refuses %s for the tracker, without printing it", (value) => {
+    expect(() => readEnv({ ...valid, WORK_DATABASE_URL: value })).toThrow(/^(?!.*s3cret).*WORK_DATABASE_URL/);
+  });
+
   it("never prints the bad value", () => {
     expect(() => readEnv({ ...valid, AUTH0_SECRET: "s3cret", EVERGLOW_API_URL: "s3cret" })).toThrow(/^(?!.*s3cret)/);
   });
