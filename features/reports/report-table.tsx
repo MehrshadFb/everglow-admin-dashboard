@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { PageLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
 import { Cell, type Column, RowHeader, Table, TableRow, TableSkeleton } from "@/components/ui/table";
 import { DateTime, TimeAgo, TimeLeft } from "@/components/ui/time";
 import {
@@ -17,6 +18,7 @@ import {
 import { ReportsAboutYou } from "@/features/reports/reports-about-you";
 import { type ReportView, type Tab, viewFilters, viewHref } from "@/features/reports/report-view";
 import { listReports, type ReportListItem } from "@/lib/api/reports";
+import { firstPage } from "@/lib/list-page";
 import { serverNow } from "@/lib/time";
 
 const MIN_WIDTH = "min-w-235";
@@ -81,12 +83,15 @@ const empty: Record<Tab, { title: string; description: string }> = {
   closed: { title: "No Reports", description: "No closed report has this outcome in this queue." },
 };
 
+/** Reports leave the queue when they are closed, so a page that had some can be empty later. */
+const nothingLeft = { title: "Nothing Left on This Page", description: "The pages before it may still have reports." };
+
 type ReportTableProps = { view: ReportView; staffId: string };
 
 export const ReportTable = async ({ view, staffId }: ReportTableProps) => {
   const { items, aboutCaller, nextCursor } = await listReports(viewFilters(view));
   const now = serverNow();
-  const isWholeList = !view.cursor && !nextCursor;
+  const isFirstPage = view.page.number === 1;
 
   return (
     <div className="flex flex-col gap-4">
@@ -99,25 +104,21 @@ export const ReportTable = async ({ view, staffId }: ReportTableProps) => {
         </Table>
       ) : (
         aboutCaller.length === 0 && (
-          <EmptyState
-            {...(view.cursor ? { title: "No More Reports", description: "That was the last page." } : empty[view.tab])}
-          >
+          <EmptyState {...(isFirstPage ? empty[view.tab] : nothingLeft)}>
             {view.eventId && (
-              <PageLink href={viewHref({ ...view, eventId: null, cursor: null })}>Show All Events</PageLink>
+              <PageLink href={viewHref({ ...view, eventId: null, page: firstPage })}>Show All Events</PageLink>
             )}
           </EmptyState>
         )
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-gray-900">
-          {items.length > 0 &&
-            `${items.length} ${items.length === 1 ? "report" : "reports"}${isWholeList ? "" : " on this page"}`}
-        </p>
-        <div className="flex gap-2">
-          {view.cursor && <PageLink href={viewHref({ ...view, cursor: null })}>First Page</PageLink>}
-          {nextCursor && <PageLink href={viewHref({ ...view, cursor: nextCursor })}>Next Page</PageLink>}
-        </div>
-      </div>
+      <Pagination
+        label="Report Pages"
+        page={view.page}
+        nextCursor={nextCursor}
+        count={items.length}
+        nouns={["report", "reports"]}
+        hrefOf={(page) => viewHref({ ...view, page })}
+      />
     </div>
   );
 };

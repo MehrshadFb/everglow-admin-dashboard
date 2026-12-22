@@ -9,6 +9,7 @@ import { FilterLinks, TabLinks } from "@/components/ui/tab-links";
 import { ReportTable, ReportTableSkeleton } from "@/features/reports/report-table";
 import { readReportId, readView, type ReportView, type Tab, viewHref } from "@/features/reports/report-view";
 import { requireStaff } from "@/lib/auth/staff";
+import { firstPage } from "@/lib/list-page";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -30,7 +31,7 @@ const ReportsPage = async ({ searchParams }: PageProps<"/reports">) => {
   if (reportId) redirect(`/reports/${reportId}`);
 
   const view = readView(params);
-  const href = (change: Partial<ReportView>) => viewHref({ ...view, cursor: null, ...change });
+  const href = (change: Partial<ReportView>) => viewHref({ ...view, page: firstPage, ...change });
   const choice = <K extends keyof ReportView>(key: K, value: ReportView[K], label: string) => ({
     label,
     href: href({ [key]: value }),
