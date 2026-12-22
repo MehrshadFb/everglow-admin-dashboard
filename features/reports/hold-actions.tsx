@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { Note } from "@/components/ui/note";
 import { DateTime } from "@/components/ui/time";
+import { ChangeDone } from "@/features/changes/change-done";
+import { useChange } from "@/features/changes/use-change";
 import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
 import { endOfDay, type HoldReason, holdReasonLabels } from "@/features/reports/holds";
-import { UNCERTAIN } from "@/features/reports/refusals";
 
 type HoldActionsProps = {
   reportId: string;
@@ -184,38 +185,12 @@ const AuthorityDialog = ({ reportId, about, reference, onClose, finish }: HoldDi
 };
 
 export const HoldActions = (props: HoldActionsProps) => {
-  const [asking, setAsking] = useState<Asking | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const result = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // The button that had the focus can be gone, such as Release Hold.
-    if (done && !asking) result.current?.focus();
-  }, [done, asking]);
-
-  const ask = (next: Asking) => {
-    setDone(null);
-    setAsking(next);
-  };
-
-  const finish: HoldDialogProps["finish"] = async (change, message) => {
-    // The browser can lose the answer on the way, after the change was made.
-    const refusal = await change.catch(() => UNCERTAIN);
-    if (!refusal) setDone(message);
-    return refusal;
-  };
-
-  const dialog = { ...props, finish, onClose: () => setAsking(null) };
+  const { asking, done, result, ask, close, finish } = useChange<Asking>();
+  const dialog = { ...props, finish, onClose: close };
 
   return (
     <>
-      {done && (
-        <div ref={result} tabIndex={-1} className="outline-none">
-          <Note tone="green" role="status">
-            {done}
-          </Note>
-        </div>
-      )}
+      <ChangeDone done={done} result={result} />
       <div className="flex flex-col gap-2">
         <Button isWide onClick={() => ask("hold")}>
           {props.heldUntil ? "Change Hold" : "Set Hold"}

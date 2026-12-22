@@ -16,9 +16,9 @@ const isKnown = (timeZone: string) => {
   }
 };
 
+/** The same day, for a sentence. */
+export const formatEventDay = (at: string, timeZone: string) =>
+  formatDate(Date.parse(at), { style: "date", timeZone: isKnown(timeZone) ? timeZone : "UTC" });
+
 /** A day of an event. Its days follow its own time zone, so they are the same for everyone who looks. */
-export const EventDay = ({ at, timeZone }: EventDayProps) => (
-  <time dateTime={at}>
-    {formatDate(Date.parse(at), { style: "date", timeZone: isKnown(timeZone) ? timeZone : "UTC" })}
-  </time>
-);
+export const EventDay = ({ at, timeZone }: EventDayProps) => <time dateTime={at}>{formatEventDay(at, timeZone)}</time>;
