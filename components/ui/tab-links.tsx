@@ -37,7 +37,7 @@ export const FilterLinks = ({ label, items }: LinkChoicesProps) => (
             href={href}
             prefetch={false}
             aria-current={current ? "true" : undefined}
-            className="flex h-8 items-center rounded-control border border-gray-400 bg-background px-3 font-medium hover:bg-gray-100 aria-[current=true]:border-gray-500 aria-[current=true]:bg-gray-200"
+            className="flex h-8 items-center rounded-control border border-gray-400 bg-background px-3 font-medium hover:bg-gray-100 aria-[current=true]:border-gray-1000 aria-[current=true]:bg-gray-200"
           >
             {name}
           </Link>
