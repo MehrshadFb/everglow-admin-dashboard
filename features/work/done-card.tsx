@@ -11,10 +11,17 @@ type Say = (
 
 const SayDone = createContext<Say>(() => {});
 
-/** Says at the top of the card what was done to a comment, also when the comment itself went away with it. */
+/** Says at the top of the card what was done, also when what it was done to went away with it. */
 export const useSayDone = () => useContext(SayDone);
 
-export const CommentsCard = ({ children }: { children: ReactNode }) => {
+type DoneCardProps = {
+  /** Where a link to this card leads. */ id: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+};
+
+export const DoneCard = ({ id, title, description, children }: DoneCardProps) => {
   const [done, setDone] = useState<string | null>(null);
   const card = useRef<HTMLDivElement>(null);
 
@@ -26,8 +33,8 @@ export const CommentsCard = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <div id="comments" ref={card} tabIndex={-1} className="scroll-mt-6 rounded-card outline-none">
-      <Card title="Comments" action={<DoneStatus>{done}</DoneStatus>}>
+    <div id={id} ref={card} tabIndex={-1} className="scroll-mt-6 rounded-card outline-none">
+      <Card title={title} description={description} action={<DoneStatus>{done}</DoneStatus>}>
         <SayDone value={say}>{children}</SayDone>
       </Card>
     </div>

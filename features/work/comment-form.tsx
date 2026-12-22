@@ -7,7 +7,7 @@ import type { Suggestion } from "@/components/editor/suggest";
 import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
 import { sendComment } from "@/features/work/actions";
-import { useSayDone } from "@/features/work/comments-card";
+import { useSayDone } from "@/features/work/done-card";
 import { commentsHref } from "@/features/work/describe-issue";
 import { helpFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
