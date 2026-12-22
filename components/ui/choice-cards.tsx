@@ -8,6 +8,8 @@ type ChoiceCardsProps<Value extends string> = {
   isLabelShown?: boolean;
   name: string;
   choices: Choice<Value>[];
+  /** Beside each other, for a few short words. */
+  isInline?: boolean;
 } & (
   | { value: Value; onChange: (value: Value) => void }
   /** Without `value` the form it is in keeps the choice. */
@@ -20,14 +22,15 @@ export const ChoiceCards = <Value extends string>({
   isLabelShown = false,
   name,
   choices,
+  isInline = false,
   ...state
 }: ChoiceCardsProps<Value>) => (
-  <fieldset className="flex min-w-0 flex-col gap-2">
+  <fieldset className={`flex min-w-0 gap-2 ${isInline ? "flex-wrap" : "flex-col"}`}>
     <legend className={isLabelShown ? "mb-2 text-sm font-medium" : "sr-only"}>{label}</legend>
     {choices.map((choice) => (
       <label
         key={choice.value}
-        className="flex cursor-pointer items-start gap-3 rounded-control border border-gray-200 p-3 text-sm has-checked:border-gray-1000 has-checked:bg-background-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-700"
+        className={`flex cursor-pointer items-start rounded-control border border-gray-200 text-sm ${isInline ? "gap-2 px-3 py-1.75" : "gap-3 p-3"} has-checked:border-gray-1000 has-checked:bg-background-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-700`}
       >
         <input
           type="radio"
