@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatIssueKey, readIssueKey } from "@/features/work/issue-key";
 import { WorkError } from "@/features/work/work-error";
 
 /** Postgres can't store the character with code 0, and nobody types it. */
@@ -14,6 +15,14 @@ export const commentBodySchema = z
   .max(20_000)
   .refine(storable)
   .refine((value) => value.trim() !== "");
+
+/** An issue key someone chose, written the usual way so that "ev-412" and "EV-412" are the same. */
+export const issueKeySchema = z.string().transform((text, context) => {
+  const number = readIssueKey(text);
+  if (number !== null) return formatIssueKey(number);
+  context.addIssue("Not an issue key");
+  return z.NEVER;
+});
 
 /** Checks what a form or an agent sent. A refusal names the fields, never what was in them. */
 export const parseInput = <T extends z.ZodType>(schema: T, input: unknown): z.output<T> => {
