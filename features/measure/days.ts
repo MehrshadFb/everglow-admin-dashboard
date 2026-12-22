@@ -4,6 +4,11 @@ import { longDay, shortDay } from "@/features/measure/period";
 
 /** The first days of counting fill at least a week of the chart, so one day isn't a sliver at its edge. */
 const LEAST_DAYS = 7;
+const LEAST_WEEKS = 4;
+
+/** The charts by week always show these, whatever the period of the page: 30 days are too few to see a direction. */
+export const WEEKS = 12;
+export const WEEK_DAYS = 7;
 
 type Day = { day: string; status?: DayStatus };
 
@@ -25,4 +30,40 @@ export const dayPoints = <T extends Day>(days: T[], valuesOf: (day: T) => Point[
       state: one.status && states[one.status],
     })),
     LEAST_DAYS,
+  );
+
+/** What a week says about itself when its days don't all say the same. */
+const weekState = (week: Day[]): PointState | undefined => {
+  const statuses = new Set(week.map(({ status = "COUNTED" }) => status));
+  if (statuses.size === 1) return states[[...statuses][0]!];
+  // Late days are only a little low. A week with a day missing is short of that whole day.
+  return [...statuses].every((status) => status === "COUNTED" || status === "COUNTED_LATE") ? "late" : "partial";
+};
+
+const sum = (values: (number | null)[]) => {
+  const known = values.filter((value) => value !== null);
+  return known.length > 0 ? known.reduce((total, value) => total + value, 0) : null;
+};
+
+/** Seven days at a time from the first day, so ask for whole weeks. */
+export const weeksOf = <T>(days: T[]): T[][] =>
+  Array.from({ length: Math.ceil(days.length / WEEK_DAYS) }, (_, week) =>
+    days.slice(week * WEEK_DAYS, (week + 1) * WEEK_DAYS),
+  );
+
+/** One step of the chart for each week, with the days added up. */
+export const weekPoints = <T extends Day>(days: T[], valuesOf: (day: T) => Point["values"]): Point[] =>
+  trimBefore(
+    weeksOf(days).map((week) => {
+      const values = week.map(valuesOf);
+      return {
+        label: shortDay(week[0]!.day),
+        name: `${shortDay(week[0]!.day)} to ${shortDay(week.at(-1)!.day)}`,
+        values: Object.fromEntries(
+          Object.keys(values[0]!).map((key) => [key, sum(values.map((value) => value[key] ?? null))]),
+        ),
+        state: weekState(week),
+      };
+    }),
+    LEAST_WEEKS,
   );

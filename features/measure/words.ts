@@ -63,3 +63,21 @@ export const standsOut = (days: { day: string; value: number | null }[]) => {
   const busiest = counted.reduce((most, one) => (one.value > most.value ? one : most));
   return busiest.value === 0 ? "" : `The busiest day was ${longDay(busiest.day)}, with ${formatValue(busiest.value)}.`;
 };
+
+/** Null when there is nothing to take a share of, which isn't 0%. */
+export const share = (part: number | null, whole: number | null) =>
+  part === null || whole === null || whole === 0 ? null : part / whole;
+
+/** "+5 pts" between two shares. */
+export const pointsBetween = (now: number | null, before: number | null, more: "good" | "bad"): Change | undefined => {
+  if (now === null || before === null) return undefined;
+  // From the rounded shares, so it agrees with what is on the screen.
+  const points = Math.round(now * 100) - Math.round(before * 100);
+  if (points === 0) return { text: "No change", tone: "plain" };
+  const text = signed(points, `${Math.abs(points)} ${Math.abs(points) === 1 ? "pt" : "pts"}`);
+  return { text, tone: points > 0 === (more === "good") ? "good" : "bad" };
+};
+
+/** "1 gallery", "204 galleries". */
+export const countOf = (count: number, one: string, many: string) =>
+  `${formatValue(count)} ${count === 1 ? one : many}`;
