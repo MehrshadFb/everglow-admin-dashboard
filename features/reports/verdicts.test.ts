@@ -29,6 +29,22 @@ describe("verdictsFor", () => {
     expect(photosOf("CHILD_SAFETY")).toBe("DELETE");
   });
 
+  it("says what was done, and to whom", () => {
+    const said = (changes: Parameters<typeof sampleReport>[0]) =>
+      verdicts({ eventTitle: "Lake weekend", ...changes }).map(({ done }) => done);
+    expect(said({})).toEqual([
+      "The photo by @petra.lund is removed.",
+      "@petra.lund is removed from “Lake weekend”.",
+      "The report on the photo by @petra.lund is dismissed.",
+    ]);
+    expect(said({ photoId: null, reason: "SPAM" })[0]).toBe("The report on the photo by @petra.lund is upheld.");
+    expect(said({ targetType: "EVENT" })[0]).toBe("The cover of “Lake weekend” is removed.");
+    expect(said({ targetType: "EVENT", reason: "SPAM" })).toEqual([
+      "“Lake weekend” is suspended.",
+      "The report on “Lake weekend” is dismissed.",
+    ]);
+  });
+
   it("asks to type a word only before something is deleted for good", () => {
     const words = (changes: Parameters<typeof sampleReport>[0]) =>
       Object.fromEntries(verdicts(changes).map(({ value, finalWord }) => [value, finalWord]));

@@ -5,6 +5,8 @@ import { GoFurther } from "@/features/reports/go-further";
 import { sampleReport } from "@/testing/sample-report";
 import { stubDialog } from "@/testing/stub-dialog";
 
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/accounts/actions", () => ({ suspendAccount: vi.fn() }));
 vi.mock("@/features/events/actions", () => ({ suspendEvent: vi.fn() }));
@@ -46,6 +48,8 @@ describe("GoFurther", () => {
     expect(suspendAccount).not.toHaveBeenCalled();
     await act(async () => void fireEvent.click(dialog.getByRole("button", { name: "Suspend @petra.lund" })));
     expect(suspendAccount).toHaveBeenCalledWith({ userId: sampleReport().reportedUserId });
+    expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "@petra.lund is suspended." });
+    // The report doesn't say so, and the toast goes.
     expect(document.activeElement!.textContent).toBe("@petra.lund is suspended.");
     expect(buttons()).toEqual(["Suspend Event"]);
   });

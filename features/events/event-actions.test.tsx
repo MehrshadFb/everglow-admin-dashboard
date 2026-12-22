@@ -5,6 +5,8 @@ import { EventActions } from "@/features/events/event-actions";
 import { EventContent } from "@/features/events/event-content";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/events/actions", () => ({
   editTitle: vi.fn(),
@@ -58,9 +60,9 @@ describe("EventActions", () => {
   });
 
   it.each([
-    [{}, "Suspend Event", suspendEvent, "It is hidden.", "The event is suspended."],
-    [{ isSuspended: true }, "Restore Event", restoreEvent, "It is back.", "The event is restored."],
-    [{ isUnderReview: true }, "End Review", endReview, "People can join.", "The review is over."],
+    [{}, "Suspend Event", suspendEvent, "It is hidden.", "“Lake weekend” is suspended."],
+    [{ isSuspended: true }, "Restore Event", restoreEvent, "It is back.", "“Lake weekend” is restored."],
+    [{ isUnderReview: true }, "End Review", endReview, "People can join.", "The review of “Lake weekend” is over."],
   ])("asks, does it, and says so (%j)", async (state, label, action, text, done) => {
     vi.mocked(action).mockResolvedValue(null);
     render(actions(state));
@@ -70,7 +72,8 @@ describe("EventActions", () => {
     expect(action).not.toHaveBeenCalled();
     await confirm(label);
     expect(action).toHaveBeenCalledWith({ eventId: "e1" });
-    expect(document.activeElement!.textContent).toBe(done);
+    expect(toast).toHaveBeenCalledExactlyOnceWith({ message: done });
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Event Status" }));
   });
 
   it("asks for the title when photos are lost with it", async () => {
@@ -101,7 +104,7 @@ describe("EventContent", () => {
     expect(editTitle).not.toHaveBeenCalled();
     await confirm("Edit Title");
     expect(editTitle).toHaveBeenCalledWith({ eventId: "e1", title: "Weekend" });
-    expect(document.activeElement!.textContent).toBe("The title is changed.");
+    expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "The title is now “Weekend”." });
   });
 
   it("removes a cover only once the title is typed", async () => {
@@ -113,6 +116,8 @@ describe("EventContent", () => {
     typeWord("Lake weekend");
     await confirm("Remove Cover");
     expect(removeCover).toHaveBeenCalledWith({ eventId: "e1" });
+    expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "“Lake weekend” has no cover now." });
+    // Nothing else on the page can show it, so this stays.
     expect(document.activeElement!.textContent).toBe("The event has no cover now.");
   });
 });
