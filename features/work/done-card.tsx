@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/card";
 import { DoneStatus } from "@/components/ui/done-status";
 
 type Say = (
-  what: string,
+  /** Null when something new is on its way, so that the last one isn't taken for it. */
+  what: string | null,
   options?: { /** Someone is still typing, so the focus stays there. */ isTyping?: boolean },
 ) => void;
 
@@ -31,7 +32,7 @@ export const DoneCard = ({ id, title, description, children }: DoneCardProps) =>
     if (done && !done.isTyping) card.current?.focus({ preventScroll: true });
   }, [done]);
 
-  const say: Say = (what, { isTyping = false } = {}) => setDone({ what, isTyping });
+  const say: Say = (what, { isTyping = false } = {}) => setDone(what === null ? null : { what, isTyping });
 
   return (
     <div id={id} ref={card} tabIndex={-1} className="scroll-mt-6 rounded-card outline-none">

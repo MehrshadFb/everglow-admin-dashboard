@@ -49,6 +49,21 @@ describe("Revoke", () => {
     expect(document.activeElement?.id).toBe("agents");
   });
 
+  it("no longer says that the last agent was revoked when the next one isn't", async () => {
+    vi.mocked(stopAgent).mockResolvedValueOnce({ saved: null });
+    show();
+    await press("Revoke Claude on Laptop, for Sam Reyes");
+    await press("Revoke Agent");
+    expect(screen.getByRole("status").textContent).toBe("Agent revoked");
+
+    vi.mocked(stopAgent).mockRejectedValue(new Error("lost"));
+    await press("Revoke Claude on Laptop, for Sam Reyes");
+    await press("Revoke Agent");
+    expect(screen.queryByText("Agent revoked")).toBeNull();
+    // Clearing it doesn't take the focus out of the dialog, or to the card.
+    expect(document.activeElement?.id).not.toBe("agents");
+  });
+
   it.each([
     [
       "a refusal",

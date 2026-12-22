@@ -14,6 +14,7 @@ export const RevokeButton = ({ id, name }: RevokeButtonProps) => {
   const sayDone = useSayDone();
 
   const revoke = async () => {
+    sayDone(null);
     const { refusal } = await stopAgent(id).catch(() => ({ refusal: UNCERTAIN }));
     if (refusal) return refusal;
     sayDone("Agent revoked");
