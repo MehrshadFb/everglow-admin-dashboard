@@ -23,13 +23,22 @@ type Look = {
 };
 
 const look = ({ variant = "secondary", size = "medium", isWide = false }: Look) =>
-  `${isWide ? "w-full" : ""} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size]} ${variants[variant]}`;
+  `${isWide ? "w-full" : ""} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${sizes[size]} ${variants[variant]}`;
 
-type ButtonProps = Omit<ComponentProps<"button">, "className"> & Look;
+type ButtonProps = Omit<ComponentProps<"button">, "className"> &
+  Look & {
+    /** Working on it: looks disabled and does nothing, but keeps the focus, which a disabled button would lose. */
+    isBusy?: boolean;
+  };
 
 /** Label it Verb + Noun in Title Case: "Suspend Event". Defaults to type="button" so it never submits by accident. */
-export const Button = ({ variant, size, isWide, type = "button", ...props }: ButtonProps) => (
-  <button type={type} className={look({ variant, size, isWide })} {...props} />
+export const Button = ({ variant, size, isWide, isBusy, type = "button", ...props }: ButtonProps) => (
+  <button
+    type={type}
+    className={look({ variant, size, isWide })}
+    {...props}
+    {...(isBusy && { "aria-disabled": true, type: "button", onClick: undefined })}
+  />
 );
 
 type ButtonLinkProps = Omit<ComponentProps<"a">, "className"> & Look & { href: string };
