@@ -12,7 +12,7 @@ export const ReportsLoading = () => {
   const view = readView({ ...Object.fromEntries(params), after: params.getAll("after") });
 
   return (
-    <ReportsFrame view={view} search={params.get("id") ?? undefined} loadedAt={<LoadedAtSkeleton />}>
+    <ReportsFrame view={view} loadedAt={<LoadedAtSkeleton />}>
       <ReportTableSkeleton tab={view.tab} />
     </ReportsFrame>
   );

@@ -7,27 +7,28 @@ import { ReportTable } from "@/features/reports/report-table";
 import { ReportTableSkeleton } from "@/features/reports/report-table-skeleton";
 import { readView, viewFilters, viewHref } from "@/features/reports/report-view";
 import { ReportsFrame } from "@/features/reports/reports-frame";
-import { listReports } from "@/lib/api/reports";
+import { listReports, type ReportPage } from "@/lib/api/reports";
 import { requireStaff } from "@/lib/auth/staff";
 import { readId } from "@/lib/read-id";
 
 export const metadata: Metadata = { title: "Reports" };
 
+const nothing: ReportPage = { items: [], aboutCaller: [], nextCursor: null };
+
 const ReportsPage = async ({ searchParams }: PageProps<"/reports">) => {
   const { id: staffId } = await requireStaff();
-  const params = await searchParams;
-
-  const search = typeof params.id === "string" ? params.id : undefined;
-  const reportId = search && readId(search);
+  const view = readView(await searchParams);
+  // It opens from any tab, and the address of a report says more than a list with one row.
+  const reportId = view.search && readId(view.search);
   if (reportId) redirect(`/reports/${reportId}`);
 
-  const view = readView(params);
   // A new key for each view, so the old rows never stand under the new tab while it loads.
   const key = viewHref(view);
-  const reports = listReports(viewFilters(view));
+  const filters = viewFilters(view);
+  const reports = filters ? listReports(filters) : Promise.resolve(nothing);
 
   return (
-    <ReportsFrame view={view} search={search} loadedAt={<LoadedAtWhenReady key={key} data={reports} />}>
+    <ReportsFrame view={view} loadedAt={<LoadedAtWhenReady key={key} data={reports} />}>
       <LoadBoundary key={key} what="The reports">
         <Suspense fallback={<ReportTableSkeleton tab={view.tab} />}>
           <ReportTable reports={reports} view={view} staffId={staffId} />

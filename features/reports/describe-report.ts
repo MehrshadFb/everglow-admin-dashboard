@@ -1,6 +1,5 @@
 import type { BadgeTone } from "@/components/ui/badge";
 import type { ReportListItem } from "@/lib/api/reports";
-import { HOUR } from "@/lib/time";
 
 type Reason = ReportListItem["reason"];
 type Escalation = ReportListItem["escalationReasons"][number];
@@ -126,16 +125,8 @@ export const describeClosing = ({ targetType, closedReason, closedByRole, resolv
   }
 };
 
-const later = (at: string, ms: number) => new Date(Date.parse(at) + ms).toISOString();
-
-/**
- * When an open report has to be dealt with: the legal limit if it has one, or else 24 hours after it reached the queue
- * it is in. For the organizers' queue that is when it moves to the moderators.
- */
-export const deadlineOf = ({
-  queue,
-  createdAt,
-  escalatedAt,
-  removalDueAt,
-}: Pick<ReportListItem, "queue" | "createdAt" | "escalatedAt" | "removalDueAt">) =>
-  removalDueAt ?? later(queue === "PLATFORM" ? (escalatedAt ?? createdAt) : createdAt, 24 * HOUR);
+/** What passing `dueAt` means. An organizers' report isn't late for a moderator yet: it only moves to them. */
+export const describeOverdue = ({ queue, removalDueAt }: Pick<ReportListItem, "queue" | "removalDueAt">) => {
+  if (removalDueAt) return "Past Legal Limit";
+  return queue === "ORGANIZERS" ? "Due to Move" : "Overdue";
+};

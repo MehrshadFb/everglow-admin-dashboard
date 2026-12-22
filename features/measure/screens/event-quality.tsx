@@ -207,7 +207,7 @@ const SizeCard = async ({ period }: SectionProps) => {
     <ChartCard
       title={cards.size.title}
       description={`The ${countOf(open, "open gallery", "open galleries")} right now, by number of members.`}
-      howToRead={`Full: ${formatValue(full)} of ${formatValue(open)}, or ${formatValue(full / open, "percent")}, have reached their own member limit, whatever it is. They are in no other row.`}
+      howToRead={`Full: ${formatValue(full)} of ${formatValue(open)}, or ${formatValue(full / open, "percent")}. A full gallery has reached its own member limit, whatever it is, and is in no other row.`}
     >
       <BarList
         bars={[
@@ -244,7 +244,7 @@ const ArrivalCard = async ({ period }: SectionProps) => {
     return (
       <ColumnCard
         {...cards.arrival}
-        answer={`${cards.arrival.question} From ${countOf(most.photos, "photo", "photos")} in ${countOf(most.galleries, "gallery", "galleries")} of ${most.galleryDays} days, the length with the most photos.`}
+        answer={`${cards.arrival.question} From ${countOf(most.photos, "photo", "photos")} in ${countOf(most.galleries, "gallery", "galleries")} of ${countOf(most.galleryDays, "day", "days")}, the length with the most photos.`}
         step="Day"
         points={points}
         series={[{ key: "photos", name: "Of all photos", color: "blue" }]}

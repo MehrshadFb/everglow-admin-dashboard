@@ -23,6 +23,14 @@ describe("aliveInsight", () => {
     expect(aliveInsight(events(2, 2, 2)).text).toBe("At least 3 people added a photo.");
   });
 
+  it("speaks of one event, and of one other", () => {
+    expect(aliveInsight(events(1, 1, 1)).title).toBe("1 of 1 event came alive");
+    expect(aliveInsight(events(2, 1, 2)).text).toBe("At least 3 people added a photo. The other one had a guest.");
+    expect(aliveInsight(events(2, 1, 1)).text).toBe(
+      "At least 3 people added a photo. The other one never had a guest.",
+    );
+  });
+
   it("tells nothing counted from nothing closed", () => {
     expect(aliveInsight(events(null, null, 0)).text).toBe("Nothing is counted yet.");
     expect(aliveInsight(events(0, 0, 0)).text).toBe("No gallery closed in these days.");

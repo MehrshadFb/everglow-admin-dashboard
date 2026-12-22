@@ -54,7 +54,6 @@ export const EventsFrame = ({ view, loadedAt, children }: EventsFrameProps) => (
           label="Search events"
           placeholder="Event title or event ID"
           defaultValue={view.search ?? undefined}
-          isFilter
           keep={{ ...(view.status && { status: view.status }), ...(view.gallery && { gallery: view.gallery }) }}
         />
         <LinkMenu

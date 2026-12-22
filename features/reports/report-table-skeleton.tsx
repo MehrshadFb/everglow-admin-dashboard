@@ -4,11 +4,11 @@ import type { Tab } from "@/features/reports/report-view";
 export const MIN_WIDTH = "min-w-235";
 
 const columns = ([why, when, time]: [string, string, string]): Column[] => [
-  { label: "Report", width: "w-[27%]" },
+  { label: "Report", width: "w-[25%]" },
   { label: "Event", width: "w-[20%]" },
   { label: why, width: "w-[28%]" },
-  { label: when, width: "w-[13%]" },
-  { label: time, width: "w-[12%]", align: "right" },
+  { label: when, width: "w-[12%]" },
+  { label: time, width: "w-[15%]", align: "right" },
 ];
 
 /** They differ by tab, and are here so that the page can show them before its reports. */

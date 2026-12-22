@@ -24,6 +24,7 @@ import { formatIssueKey, readIssueKey } from "@/features/work/issue-key";
 import { IssueDetailsCard } from "@/features/work/issue-details-card";
 import { MemberName } from "@/features/work/issue-marks";
 import { IssueTextCard } from "@/features/work/issue-text-card";
+import { IssueTitle } from "@/features/work/issue-title";
 import { Markdown } from "@/features/work/markdown";
 import { readTrackerPage } from "@/features/work/page";
 import { SubIssues } from "@/features/work/sub-issues";
@@ -51,7 +52,7 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
     <IssueEditor key={issue.key} issue={editable}>
       <PageHeader
         back={{ href: "/issues", label: "Issues" }}
-        title={issue.title}
+        title={<IssueTitle memberId={work.actor.id} />}
         description={
           <>
             {issue.key} · Updated{" "}
@@ -70,11 +71,11 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
       <IssueColumns
         main={
           <>
-            <IssueTextCard issue={editable} people={choices.members} memberId={work.actor.id}>
+            <IssueTextCard people={choices.members} memberId={work.actor.id} drawn={issue.description}>
               {issue.description.trim() ? (
-                <Markdown text={issue.description} mentions={issue.mentions} />
+                <Markdown text={issue.description} mentions={issue.mentions} canTick />
               ) : (
-                <p className="text-gray-900">No description yet.</p>
+                <p className="text-gray-900">Add a description…</p>
               )}
             </IssueTextCard>
             <SubIssues issue={issue} />

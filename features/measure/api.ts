@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ApiError } from "@/lib/api/api-error";
 import { apiGet } from "@/lib/api/client";
 import type {
+  MetricsControllerAppHealthData as GetAppHealth,
   MetricsControllerEventsData as GetEventNumbers,
   MetricsControllerGrowthData as GetGrowth,
   MetricsControllerOverviewData as GetOverview,
@@ -11,6 +12,7 @@ import type {
   MetricsControllerSafetyData as GetSafetyNumbers,
 } from "@/lib/api/generated";
 import {
+  zAppHealthResponseDto,
   zClosedGalleriesDto,
   zEventMetricsResponseDto,
   zGrowthMetricsResponseDto,
@@ -128,3 +130,13 @@ export const getSafetyNumbers = rangeReader(
 );
 
 export type SafetyNumbers = z.infer<typeof safetySchema>;
+
+/**
+ * How things are right now, so it takes no days. The jobs come worst first, and the notifications are those of the last
+ * 24 hours, counted once for each phone. Each request wakes a sleeping database: don't ask on a timer.
+ */
+export const getAppHealth = cache(() =>
+  read(apiGet("/api/v2/admin/metrics/app-health" satisfies GetAppHealth["url"], zAppHealthResponseDto)),
+);
+
+export type AppHealth = z.infer<typeof zAppHealthResponseDto>;

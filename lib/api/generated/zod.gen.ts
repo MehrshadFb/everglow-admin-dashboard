@@ -772,6 +772,51 @@ export const zSafetyMetricsResponseDto = z.object({
     days: z.array(zSafetyDayDto)
 });
 
+/**
+ * LATE: a run was due more than half an hour ago, and none has ended since. FAILING: the latest run failed. NOT_SEEN: nothing recorded yet. SWITCHED_OFF: its setting is off.
+ */
+export const zJobStatus = z.enum([
+    'LATE',
+    'FAILING',
+    'NOT_SEEN',
+    'RUNNING',
+    'HEALTHY',
+    'SWITCHED_OFF'
+]);
+
+export const zJobHealthDto = z.object({
+    job: z.string(),
+    status: zJobStatus,
+    cron: z.string(),
+    timeZone: z.string(),
+    expectedAt: z.iso.datetime().nullable(),
+    lastStartedAt: z.iso.datetime().nullable(),
+    lastSucceededAt: z.iso.datetime().nullable(),
+    lastFailedAt: z.iso.datetime().nullable(),
+    longestMs: z.int().nullable(),
+    runsLast7Days: z.int(),
+    failuresLast7Days: z.int()
+});
+
+export const zNotificationDeliveriesDto = z.object({
+    delivered: z.int(),
+    failed: z.int(),
+    waiting: z.int()
+});
+
+export const zStuckWorkDto = z.object({
+    accountDeletions: z.int(),
+    evidenceCopies: z.int(),
+    notifications: z.int()
+});
+
+export const zAppHealthResponseDto = z.object({
+    checkedAt: z.iso.datetime(),
+    jobs: z.array(zJobHealthDto),
+    notifications: zNotificationDeliveriesDto,
+    stuck: zStuckWorkDto
+});
+
 export const zApiErrorDto = z.object({
     message: z.string(),
     code: z.enum([

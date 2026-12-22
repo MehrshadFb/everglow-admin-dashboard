@@ -12,7 +12,7 @@ export const inPeriod = ({ days, daysCounted, collectedFrom, to }: Range) => {
   const sinceStart = (Date.parse(to) - Date.parse(collectedFrom)) / DAY_MS + 1;
   // Nothing is missing, it only started later.
   if (daysCounted === sinceStart) return `since counting started on ${shortDay(collectedFrom)}`;
-  return `on the ${daysCounted} of ${days} days that were counted`;
+  return `on the ${daysCounted} of ${days} days that ${daysCounted === 1 ? "was" : "were"} counted`;
 };
 
 type Change = { text: string; tone: "good" | "bad" | "plain" };

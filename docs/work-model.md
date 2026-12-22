@@ -99,6 +99,7 @@ Descriptions and comments are stored exactly as written, by people and by agents
 ## Changing things from a screen
 
 - **Go through an action in `features/work/actions.ts`.** Each one asks again who this is, calls one of the functions above, and answers a refusal in words from `refusals.ts`. Never take the person, or what they may do, from the browser.
+- **One value, one click.** What someone picks on the issue page goes through `useIssueEditor()`, which shows it at once, sends changes one after the other and never puts one over someone else's. A box in the description is ticked only while the text around it is the one that was drawn; otherwise it says so, and never ticks another one.
 - **Send the version that was on the screen.** When someone else was first, keep what was typed, show the newer version, and replace it only when the person saves again.
 - **Keep what someone types in a draft** (`lib/use-draft.ts`) until it is saved. After an action Next.js draws the whole page again, so in an outage a message takes the place of the form.
 - **When no answer comes,** say that it may or may not have happened. The change can be saved and only the answer lost.
