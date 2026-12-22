@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addIssue } from "@/features/work/actions";
+import { addIssue, saveIssue } from "@/features/work/actions";
 import { createIssue } from "@/features/work/create-issue";
 import { emptyForm, toInput } from "@/features/work/issue-form";
 import type { IssueDetails } from "@/features/work/issue-shape";
+import { getIssue } from "@/features/work/get-issue";
+import { updateIssue } from "@/features/work/update-issue";
 import { getWorkAccess } from "@/features/work/work-access";
 import { WorkError, type WorkErrorCode } from "@/features/work/work-error";
 import { ApiError } from "@/lib/api/api-error";
@@ -11,6 +13,8 @@ const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/features/work/work-access", () => ({ getWorkAccess: vi.fn() }));
 vi.mock("@/features/work/create-issue", () => ({ createIssue: vi.fn() }));
+vi.mock("@/features/work/update-issue", () => ({ updateIssue: vi.fn() }));
+vi.mock("@/features/work/get-issue", () => ({ getIssue: vi.fn() }));
 
 const actor = { kind: "PERSON", id: "member" } as const;
 const input = toInput({ ...emptyForm, title: "Title" });
@@ -73,5 +77,52 @@ describe("a refusal", () => {
   it("leaves a mistake of ours to the error page and the log", async () => {
     vi.mocked(createIssue).mockRejectedValue(new TypeError("a bug"));
     await expect(addIssue(input)).rejects.toThrow("a bug");
+  });
+});
+
+describe("saveIssue", () => {
+  const issue = {
+    key: "EV-9",
+    version: 4,
+    title: "Newer title",
+    description: "",
+    status: "DONE",
+    priority: "NONE",
+    type: { id: "t", name: "Bug" },
+    area: { id: "a", name: "API" },
+    project: null,
+    assignee: null,
+    labels: [],
+    parent: null,
+    blockedBy: [],
+  } as unknown as IssueDetails;
+
+  it("saves for the person who is signed in", async () => {
+    vi.mocked(updateIssue).mockResolvedValue(issue);
+    await expect(saveIssue("EV-9", { version: 3, title: "Mine" })).resolves.toMatchObject({
+      saved: { version: 4, form: { title: "Newer title" } },
+    });
+    expect(updateIssue).toHaveBeenCalledExactlyOnceWith(actor, "EV-9", { version: 3, title: "Mine" });
+  });
+
+  it("brings the newer version when someone else was first", async () => {
+    vi.mocked(updateIssue).mockRejectedValue(new WorkError("CHANGED_SINCE"));
+    vi.mocked(getIssue).mockResolvedValue(issue);
+    const answer = await saveIssue("EV-9", { version: 3, title: "Mine" });
+    expect(answer).toMatchObject({
+      refusal: { next: "reload" },
+      newer: { version: 4, form: { title: "Newer title" } },
+    });
+  });
+
+  it("still refuses in words when the newer version can't be read", async () => {
+    vi.mocked(updateIssue).mockRejectedValue(new WorkError("CHANGED_SINCE"));
+    vi.mocked(getIssue).mockRejectedValue(new WorkError("UNAVAILABLE"));
+    expect((await saveIssue("EV-9", { version: 3 })).refusal?.message).toContain("Someone changed this");
+  });
+
+  it("takes only a text as the key", async () => {
+    expect((await saveIssue({ evil: true } as unknown as string, { version: 3 })).refusal?.next).toBe("reload");
+    expect(updateIssue).not.toHaveBeenCalled();
   });
 });
