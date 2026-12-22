@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { PageLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageStatus } from "@/components/ui/pagination";
 import { TabLinks } from "@/components/ui/tab-links";
 import { Cell, type Column, RowHeader, Table, TableRow } from "@/components/ui/table";
 import { agentTools } from "@/features/mcp/agent-tools";
-import { agentsHref, type AgentsView } from "@/features/mcp/agents-view";
+import { agentsHref, type AgentsView, CONNECT_PATH } from "@/features/mcp/agents-view";
 import { CHANGES_PER_HOUR } from "@/features/work/agent-rules";
 import { LinesSkeleton } from "@/features/work/card-skeleton";
 import { DoneCard } from "@/features/work/done-card";
@@ -69,6 +70,15 @@ export const AgentsFrame = ({ view, children, changes }: AgentsFrameProps) => (
     <IssueColumns
       main={
         <>
+          <Card
+            title="Connect an Agent"
+            description="Works with Claude Code, Cursor and any tool that supports MCP. You make a key for it, and it acts for you."
+            action={
+              <PageLink variant="primary" href={CONNECT_PATH}>
+                Connect Agent
+              </PageLink>
+            }
+          />
           <DoneCard id="agents" title="Agents and Their Access">
             <TabLinks
               label="Agents"

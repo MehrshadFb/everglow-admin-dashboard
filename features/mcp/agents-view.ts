@@ -12,6 +12,7 @@ export const readAgentsView = ({ show, ...rest }: SearchParams): AgentsView => (
 });
 
 export const AGENTS_PATH = "/agents";
+export const CONNECT_PATH = "/agents/new";
 
 export const agentsHref = ({ hasEnded, page = firstPage }: { hasEnded: boolean; page?: ListPage }) => {
   const params = new URLSearchParams(hasEnded ? { show: "ended" } : {});
