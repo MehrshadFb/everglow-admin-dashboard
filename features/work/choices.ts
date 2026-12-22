@@ -29,6 +29,8 @@ export const listChoices = (_actor: Actor) =>
     };
   });
 
+export type Choices = Awaited<ReturnType<typeof listChoices>>;
+
 export type ChosenIds = {
   typeId?: string;
   areaId?: string;

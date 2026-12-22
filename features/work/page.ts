@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { WorkError } from "@/features/work/work-error";
+import { firstPage, readPage } from "@/lib/list-page";
 
 /** Where a page ended: the time and the id of its last row. The id decides between rows with the same time. */
 type Position = { at: Date; id: string };
@@ -17,6 +18,20 @@ export const readCursor = (cursor: string | null | undefined): Position | null =
   } catch {
     throw new WorkError("INVALID_INPUT", { fields: ["cursor"] });
   }
+};
+
+const isCursor = (value: string) => {
+  try {
+    return readCursor(value) !== null;
+  } catch {
+    return false;
+  }
+};
+
+/** The page in the address, or the first one when the tracker wouldn't know its cursors. */
+export const readTrackerPage = (params: Parameters<typeof readPage>[0]) => {
+  const page = readPage(params);
+  return page.cursors.every(isCursor) ? page : firstPage;
 };
 
 export const pageSchema = z.strictObject({
