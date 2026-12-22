@@ -1,0 +1,83 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
+import { KeepAsEvidence } from "@/features/reports/keep-as-evidence";
+import { sampleReport } from "@/testing/sample-report";
+import { stubDialog } from "@/testing/stub-dialog";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/features/reports/actions", () => ({
+  holdReport: vi.fn(),
+  recordReferral: vi.fn(),
+  releaseReport: vi.fn(),
+}));
+
+const now = Date.parse("2026-12-18T10:00:00.000Z");
+const reportId = sampleReport().id;
+const show = (changes: Parameters<typeof sampleReport>[0] = {}) =>
+  render(<KeepAsEvidence report={sampleReport(changes)} now={now} />);
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const confirm = (name: string) =>
+  act(async () => void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name })));
+const HELD = { holdUntil: "2027-06-01T00:00:00.000Z", holdReason: "INTIMATE_IMAGE" as const };
+
+beforeAll(stubDialog);
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+describe("KeepAsEvidence", () => {
+  it("holds through the end of the day that was picked", async () => {
+    vi.mocked(holdReport).mockResolvedValue(null);
+    show();
+    expect(screen.queryByRole("button", { name: "Release Hold" })).toBeNull();
+    click("Set Hold");
+    fireEvent.change(screen.getByLabelText("Hold Until"), { target: { value: "2027-03-01" } });
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "LEGAL" } });
+    await confirm("Set Hold");
+    expect(holdReport).toHaveBeenCalledWith({ reportId, until: "2027-03-01T23:59:59.999Z", reason: "LEGAL" });
+  });
+
+  it("starts a change from the hold there is", () => {
+    show(HELD);
+    click("Change Hold");
+    expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2027-06-01");
+    expect((screen.getByLabelText("Reason") as HTMLSelectElement).value).toBe("INTIMATE_IMAGE");
+  });
+
+  it("warns that releasing a removed intimate image deletes our copy at once", async () => {
+    vi.mocked(releaseReport).mockResolvedValue(null);
+    show({ ...HELD, status: "ACTIONED" });
+    click("Release Hold");
+    expect(screen.getByText(/deleted at once/)).toBeDefined();
+    await confirm("Release Hold");
+    expect(releaseReport).toHaveBeenCalledWith({ reportId });
+  });
+
+  it("says that a report to the authorities keeps it held anyway", () => {
+    show({
+      ...HELD,
+      status: "ACTIONED",
+      holdUntil: "2028-12-01T00:00:00.000Z",
+      authorityReportedAt: "2026-12-01T00:00:00.000Z",
+    });
+    click("Release Hold");
+    expect(screen.getByText(/stay held until/)).toBeDefined();
+    expect(screen.queryByText(/deleted at once/)).toBeNull();
+  });
+
+  it("writes down the number the authorities gave", async () => {
+    vi.mocked(recordReferral).mockResolvedValue(null);
+    show({ reason: "CHILD_SAFETY" });
+    click("Record Authority Report");
+    fireEvent.change(screen.getByLabelText("Report Number"), { target: { value: "SAMPLE-1234" } });
+    const at = (screen.getByLabelText("Reported On") as HTMLInputElement).value;
+    await confirm("Record Report");
+    expect(recordReferral).toHaveBeenCalledWith({
+      reportId,
+      reference: "SAMPLE-1234",
+      submittedAt: new Date(at).toISOString(),
+    });
+  });
+});

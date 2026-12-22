@@ -1,0 +1,183 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SelectField, TextField } from "@/components/ui/field";
+import { Note } from "@/components/ui/note";
+import { DateTime } from "@/components/ui/time";
+import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
+import { endOfDay, type HoldReason, holdReasonLabels } from "@/features/reports/holds";
+import { UNCERTAIN } from "@/features/reports/refusals";
+
+type HoldActionsProps = {
+  reportId: string;
+  /** Null when it isn't held. */
+  heldUntil: string | null;
+  canRelease: boolean;
+  /** What a release leaves, if anything. */
+  keptUntil: string | null;
+  isChildSafety: boolean;
+  /** Releasing deletes our copy of a removed intimate image at once. */
+  isCopyDeleted: boolean;
+  days: { first: string; usual: string; last: string };
+  reason: HoldReason;
+  reference: string | null;
+};
+
+type Asking = "hold" | "release" | "authority";
+
+const text = (fields: FormData, name: string) => {
+  const value = fields.get(name);
+  return typeof value === "string" ? value : "";
+};
+
+/** "2026-12-21T19:40", the way a date and time field writes a moment in the reader's own time. */
+const localMinute = (at: Date) =>
+  new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, "yyyy-mm-ddThh:mm".length);
+
+const HoldDialog = ({ heldUntil, days, reason, reportId, onClose }: HoldActionsProps & { onClose: () => void }) => {
+  const current = heldUntil?.slice(0, 10);
+  const day = current && current >= days.first && current <= days.last ? current : days.usual;
+
+  return (
+    <ConfirmDialog
+      title={heldUntil ? "Change Hold" : "Set Hold"}
+      action={heldUntil ? "Change Hold" : "Set Hold"}
+      onClose={onClose}
+      onConfirm={(fields) =>
+        holdReport({
+          reportId,
+          until: endOfDay(text(fields, "until")),
+          reason: text(fields, "reason") as HoldReason,
+        }).catch(() => UNCERTAIN)
+      }
+    >
+      <p>
+        The report and its evidence are kept through this day, even after the report closes.
+        {heldUntil && " This replaces the hold it has now, also when the new day is earlier."}
+      </p>
+      <TextField
+        label="Hold Until"
+        name="until"
+        type="date"
+        required
+        min={days.first}
+        max={days.last}
+        defaultValue={day}
+        hint="A preservation request by the police is usually for 90 days. 3 years is the most."
+      />
+      <SelectField
+        label="Reason"
+        name="reason"
+        defaultValue={reason}
+        options={Object.entries(holdReasonLabels).map(([value, label]) => ({ value, label }))}
+      />
+    </ConfirmDialog>
+  );
+};
+
+const ReleaseDialog = (props: HoldActionsProps & { onClose: () => void }) => {
+  const { reportId, keptUntil, isChildSafety, isCopyDeleted, onClose } = props;
+  return (
+    <ConfirmDialog
+      title="Release Hold"
+      action="Release Hold"
+      variant="error"
+      onClose={onClose}
+      onConfirm={() => releaseReport({ reportId }).catch(() => UNCERTAIN)}
+    >
+      {isChildSafety && (
+        <Note tone="amber" title="Child Safety">
+          These are held for a year so that an investigation can still get the evidence. Release it only if it turned
+          out to be something else.
+        </Note>
+      )}
+      {keptUntil ? (
+        <p>
+          It went to the authorities, so the report and its evidence stay held until{" "}
+          <DateTime at={keptUntil} style="date" />, a year after that.
+        </p>
+      ) : (
+        <p>
+          The report and its evidence are then deleted a year after the report closes, or tonight if that has passed.
+        </p>
+      )}
+      {isCopyDeleted && <p>Our own copy of the image is deleted at once. This can’t be undone.</p>}
+    </ConfirmDialog>
+  );
+};
+
+const AuthorityDialog = ({ reportId, reference, onClose }: HoldActionsProps & { onClose: () => void }) => {
+  // Opened by a click, so this is the browser's own clock and time zone.
+  const [now] = useState(() => localMinute(new Date()));
+
+  return (
+    <ConfirmDialog
+      title="Record Authority Report"
+      action="Record Report"
+      onClose={onClose}
+      onConfirm={(fields) =>
+        recordReferral({
+          reportId,
+          reference: text(fields, "reference"),
+          submittedAt: new Date(text(fields, "submittedAt")).toISOString(),
+        }).catch(() => UNCERTAIN)
+      }
+    >
+      <p>
+        This only writes it down: report it to the authorities yourself first. The report and its evidence are then held
+        for at least a year from the day you did.
+      </p>
+      <TextField
+        label="Report Number"
+        name="reference"
+        required
+        maxLength={100}
+        // At least one character that isn't a space.
+        pattern=".*\S.*"
+        title="The number they gave you"
+        autoComplete="off"
+        spellCheck={false}
+        defaultValue={reference ?? ""}
+        hint="From the CyberTipline, Cybertip.ca or the police. If there is more than one, write them all here: this replaces what was recorded before."
+      />
+      <TextField
+        label="Reported On"
+        name="submittedAt"
+        type="datetime-local"
+        required
+        min="2020-01-02T00:00"
+        max={now}
+        defaultValue={now}
+        hint="In your own time zone."
+      />
+    </ConfirmDialog>
+  );
+};
+
+export const HoldActions = (props: HoldActionsProps) => {
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const onClose = () => setAsking(null);
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <Button isWide onClick={() => setAsking("hold")}>
+          {props.heldUntil ? "Change Hold" : "Set Hold"}
+        </Button>
+        {props.canRelease && (
+          <Button isWide onClick={() => setAsking("release")}>
+            Release Hold
+          </Button>
+        )}
+        <Button isWide onClick={() => setAsking("authority")}>
+          {props.reference ? "Change Authority Report" : "Record Authority Report"}
+        </Button>
+      </div>
+      {asking === "hold" && <HoldDialog {...props} onClose={onClose} />}
+      {asking === "release" && <ReleaseDialog {...props} onClose={onClose} />}
+      {asking === "authority" && <AuthorityDialog {...props} onClose={onClose} />}
+    </>
+  );
+};
