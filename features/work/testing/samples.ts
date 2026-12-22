@@ -1,4 +1,5 @@
 import type { Actor } from "@/features/work/access";
+import { connectAgent, type ConnectAgentInput, findAgent } from "@/features/work/agent-connections";
 import { type CreateIssueInput, createIssue } from "@/features/work/create-issue";
 import { withWorkDatabase } from "@/features/work/database";
 
@@ -19,11 +20,14 @@ export const addPerson = async (name = "Sam Reyes", handle = "sam.r") => {
   return { kind: "PERSON", id } satisfies Actor;
 };
 
-export const addAgent = async (person: Actor, { canWrite = true } = {}) => {
-  const data = { kind: "AGENT", name: "Claude", handle: "claude" } as const;
-  const { id } = await withWorkDatabase((db) => db.member.create({ data }));
-  return { kind: "AGENT", id, actingForId: person.id, canWrite } satisfies Actor;
+/** An agent with a key that works, for a person the API has just let in. */
+export const connect = async (person: Actor, input: Partial<ConnectAgentInput> = {}) => {
+  await withWorkDatabase((db) => db.member.update({ where: { id: person.id }, data: { confirmedAt: new Date() } }));
+  return connectAgent(person, { agent: "CLAUDE", label: "Laptop", canWrite: true, days: 90, ...input });
 };
+
+export const addAgent = async (person: Actor, { canWrite = true } = {}) =>
+  (await findAgent((await connect(person, { canWrite })).key)).actor;
 
 export const addProject = async (name = "Photo saving") =>
   (await withWorkDatabase((db) => db.project.create({ data: { name } }))).id;

@@ -34,10 +34,10 @@ const NoAccessPage = async () => {
   if (access.status === "staff") redirect("/");
   if (access.status === "signed-out") redirect(signInUrl({ notice: "ended" }));
 
-  // Only for this reason: a suspended account may not use the tracker either.
-  const work = access.reason === "not-staff" ? await getWorkAccess() : null;
-  if (work?.status === "in") redirect("/issues");
-  const isUnsure = work?.status === "down" && work.reason === "UNAVAILABLE";
+  // Also for a suspended account: it doesn't get in, and asking is what stops its agents.
+  const work = await getWorkAccess();
+  if (work.status === "in") redirect("/issues");
+  const isUnsure = work.status === "down" && work.reason === "UNAVAILABLE";
 
   const { title, text } = messages[isUnsure ? "unsure" : access.reason];
   const email = (await getAuth0().getSession())?.user.email;

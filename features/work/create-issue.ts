@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { type Actor, requireWrite } from "@/features/work/access";
 import { madeBy, recordActivity } from "@/features/work/activity";
+import { fingerprintOf, recordAgentChange, requireMayChange } from "@/features/work/agent-changes";
 import { requireChoices } from "@/features/work/choices";
 import { inWorkTransaction } from "@/features/work/database";
 import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
@@ -44,9 +45,12 @@ export type CreateIssueInput = z.input<typeof createIssueSchema>;
 
 export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
   requireWrite(actor);
-  const { labelIds, parentKey, blockedByKeys, ...values } = parseInput(createIssueSchema, input);
+  const issueInput = parseInput(createIssueSchema, input);
+  const { labelIds, parentKey, blockedByKeys, ...values } = issueInput;
+  const fingerprint = fingerprintOf("CREATED", issueInput);
 
   return inWorkTransaction(async (tx) => {
+    await requireMayChange(tx, actor, fingerprint);
     if (parentKey || blockedByKeys.length) await lockRelations(tx);
     await requireChoices(tx, { ...values, labelIds });
     const { parentId, blockedByIds = [] } = await findRelated(tx, null, { parentKey, blockedByKeys });
@@ -68,6 +72,7 @@ export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
     });
     await saveMentions(tx, { issueId: id, commentId: null, markdown: values.description });
     await recordActivity(tx, { actor, at, issueId: id, entries: [{ kind: "CREATED", data: {} }] });
+    await recordAgentChange(tx, { actor, at, issueId: id, kind: "CREATED", fingerprint });
 
     const issue = await requireIssue(tx, id);
     if (parentKey || blockedByKeys.length) await requireSoundRelations(tx, id, issue);

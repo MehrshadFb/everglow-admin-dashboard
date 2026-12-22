@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { type Actor, enterWork } from "@/features/work/access";
+import { type Actor, enterWork, stopAgentsOf } from "@/features/work/access";
 import { WorkError } from "@/features/work/work-error";
 import type { Staff } from "@/lib/api/admin-me";
 import { getAuth0 } from "@/lib/auth/auth0";
@@ -35,15 +35,29 @@ const enter = async (staff: Staff | null): Promise<WorkAccess> => {
   }
 };
 
+/** A suspended person's agents stop too. When the tracker is down they can't do anything either way. */
+const stopAgents = async () => {
+  const subject = (await getAuth0().getSession())?.user.sub;
+  if (!subject) return;
+  try {
+    await stopAgentsOf(subject);
+  } catch (error) {
+    if (!(error instanceof WorkError)) throw error;
+    if (error.code !== "NOT_CONFIGURED") console.error(error.message);
+  }
+};
+
 /**
  * Who this is to the tracker, once per page view. The Everglow API is asked first, and the tracker only after one of
  * two clear answers: "staff", or "not staff", which is the only thing passed on as `staff: null`. A suspended account
- * or an ended session stops here, and an outage throws, as it does for every other page.
+ * or an ended session stops here, and an outage throws, as it does for every other page. Only a suspension is a reason
+ * to stop someone's agents: the other two say nothing about the person.
  */
 export const getWorkAccess = cache(async (): Promise<WorkAccess> => {
   const access = await getAccess();
   if (access.status === "staff") return enter(access.staff);
   if (access.status === "no-access" && access.reason === "not-staff") return enter(null);
+  if (access.status === "no-access") await stopAgents();
   return access;
 });
 
