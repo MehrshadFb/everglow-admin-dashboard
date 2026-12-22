@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { PageLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
-import { Cell, type Column, RowHeader, Table, TableRow, TableSkeleton } from "@/components/ui/table";
+import { Cell, RowHeader, Table, TableRow } from "@/components/ui/table";
 import { DateTime, TimeAgo, TimeLeft } from "@/components/ui/time";
 import {
   deadlineOf,
@@ -16,26 +15,10 @@ import {
   reasonTone,
 } from "@/features/reports/describe-report";
 import { ReportsAboutYou } from "@/features/reports/reports-about-you";
-import { type ReportView, type Tab, viewFilters, viewHref } from "@/features/reports/report-view";
-import { listReports, type ReportListItem } from "@/lib/api/reports";
-import { firstPage } from "@/lib/list-page";
+import { columnsOf, MIN_WIDTH } from "@/features/reports/report-table-skeleton";
+import { type ReportView, type Tab, viewHref } from "@/features/reports/report-view";
+import type { ReportListItem, ReportPage } from "@/lib/api/reports";
 import { serverNow } from "@/lib/time";
-
-const MIN_WIDTH = "min-w-235";
-
-const columns = ([why, when, time]: [string, string, string]): Column[] => [
-  { label: "Report", width: "w-[27%]" },
-  { label: "Event", width: "w-[20%]" },
-  { label: why, width: "w-[28%]" },
-  { label: when, width: "w-[13%]" },
-  { label: time, width: "w-[12%]", align: "right" },
-];
-
-const columnsOf: Record<Tab, Column[]> = {
-  platform: columns(["Why It’s Here", "Filed", "Time Left"]),
-  organizers: columns(["Why It’s Here", "Filed", "Moves to You In"]),
-  closed: columns(["What Happened", "Closed", "Outcome"]),
-};
 
 const why = (report: ReportListItem, staffId: string) => {
   if (report.status !== "OPEN") return describeClosing(report, staffId);
@@ -86,12 +69,17 @@ const empty: Record<Tab, { title: string; description: string }> = {
 /** Reports leave the queue when they are closed, so a page that had some can be empty later. */
 const nothingLeft = { title: "Nothing Left on This Page", description: "The pages before it may still have reports." };
 
-type ReportTableProps = { view: ReportView; staffId: string };
+const emptyOf = ({ tab, eventId, page }: ReportView) => {
+  if (page.number > 1) return nothingLeft;
+  // The note above the table has the way back to all events.
+  return eventId ? { title: "No Reports Here", description: "This event has none in this list." } : empty[tab];
+};
 
-export const ReportTable = async ({ view, staffId }: ReportTableProps) => {
-  const { items, aboutCaller, nextCursor } = await listReports(viewFilters(view));
+type ReportTableProps = { reports: Promise<ReportPage>; view: ReportView; staffId: string };
+
+export const ReportTable = async ({ reports, view, staffId }: ReportTableProps) => {
+  const { items, aboutCaller, nextCursor } = await reports;
   const now = serverNow();
-  const isFirstPage = view.page.number === 1;
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,13 +91,7 @@ export const ReportTable = async ({ view, staffId }: ReportTableProps) => {
           ))}
         </Table>
       ) : (
-        aboutCaller.length === 0 && (
-          <EmptyState {...(isFirstPage ? empty[view.tab] : nothingLeft)}>
-            {view.eventId && (
-              <PageLink href={viewHref({ ...view, eventId: null, page: firstPage })}>Show All Events</PageLink>
-            )}
-          </EmptyState>
-        )
+        aboutCaller.length === 0 && <EmptyState {...emptyOf(view)} />
       )}
       <Pagination
         label="Report Pages"
@@ -122,7 +104,3 @@ export const ReportTable = async ({ view, staffId }: ReportTableProps) => {
     </div>
   );
 };
-
-export const ReportTableSkeleton = ({ tab }: { tab: Tab }) => (
-  <TableSkeleton label="Reports" columns={columnsOf[tab]} minWidth={MIN_WIDTH} rowHeight="h-12.5" />
-);
