@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { ThemeChoice } from "@/components/shell/theme-choice";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -15,7 +16,7 @@ export type Account = {
 
 const roles = { MODERATOR: "Moderator", ADMIN: "Admin" };
 
-/** Who is signed in, and the way out. */
+/** Who is signed in, the colors they want, and the way out. */
 export const AccountMenu = ({ name, username, role }: Account) => {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export const AccountMenu = ({ name, username, role }: Account) => {
   };
 
   return (
-    <div ref={container} onKeyDown={closeOnEscape} className="relative border-t border-gray-200 pt-2">
+    <div ref={container} onKeyDown={closeOnEscape} className="relative border-t border-gray-400 pt-2">
       <button
         ref={button}
         type="button"
@@ -76,7 +77,8 @@ export const AccountMenu = ({ name, username, role }: Account) => {
         className="mt-1 mb-2 rounded-card bg-background p-3 shadow-card lg:absolute lg:inset-x-0 lg:bottom-full"
       >
         {handle && name && <p className="truncate px-1 pb-3 text-[13px] leading-4.5 text-gray-900">{handle}</p>}
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-3">
+          <ThemeChoice />
           <ButtonLink href={LOGOUT_PATH}>Sign Out</ButtonLink>
         </div>
       </div>

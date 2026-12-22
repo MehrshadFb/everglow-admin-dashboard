@@ -2,7 +2,7 @@ import { type ComponentProps, type ReactNode, useId } from "react";
 
 type FieldProps = { label: string; hint?: ReactNode };
 
-const control = "h-10 w-full min-w-0 rounded-control border border-gray-200 bg-background px-3 text-sm text-gray-1000";
+const control = "h-10 w-full min-w-0 rounded-control border border-gray-700 bg-background px-3 text-sm text-gray-1000";
 
 const Field = ({ id, label, hint, children }: FieldProps & { id: string; children: ReactNode }) => (
   <div className="flex flex-col gap-1.5 text-sm">

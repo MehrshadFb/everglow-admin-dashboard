@@ -11,14 +11,14 @@ export type Column = {
 
 const alignment = ({ align }: Pick<Column, "align">) => (align === "right" ? "text-right" : "text-left");
 
-const cell = "border-b border-gray-200 p-3 align-middle font-normal group-last/row:border-b-0";
+const cell = "border-b border-gray-400 p-3 align-middle font-normal group-last/row:border-b-0";
 
 /**
  * On a wide screen the page scrolls and the header stays at its top. A table the screen is too narrow for has to scroll
  * sideways, and then its header can only stay at the top of the table, so the table scrolls both ways by itself.
  */
 const region =
-  "max-h-[calc(100dvh-2rem)] overflow-auto rounded-table ring-1 ring-gray-200 @min-[60rem]:max-h-none @min-[60rem]:overflow-visible";
+  "max-h-[calc(100dvh-2rem)] overflow-auto rounded-table ring-1 ring-gray-400 @min-[60rem]:max-h-none @min-[60rem]:overflow-visible";
 
 const HeaderRow = ({ columns }: { columns: Column[] }) => (
   <thead>
@@ -27,7 +27,7 @@ const HeaderRow = ({ columns }: { columns: Column[] }) => (
         <th
           key={label}
           scope="col"
-          className={`sticky top-0 z-1 border-b border-gray-200 bg-background-subtle px-3 py-2.5 text-[13px] font-medium text-gray-900 first:rounded-tl-table last:rounded-tr-table ${width} ${alignment({ align })}`}
+          className={`sticky top-0 z-1 border-b border-gray-400 bg-background-subtle px-3 py-2.5 text-[13px] font-medium text-gray-900 first:rounded-tl-table last:rounded-tr-table ${width} ${alignment({ align })}`}
         >
           {label}
         </th>
@@ -81,7 +81,7 @@ type TableSkeletonProps = Omit<TableProps, "children"> & {
 /** The same table before its rows arrive. */
 export const TableSkeleton = ({ label, columns, minWidth, rows = 5, rowHeight = "h-12" }: TableSkeletonProps) => (
   <Loading label={`Loading ${label}`}>
-    <div className="overflow-hidden rounded-table ring-1 ring-gray-200">
+    <div className="overflow-hidden rounded-table ring-1 ring-gray-400">
       <table className={`w-full border-separate border-spacing-0 ${minWidth}`}>
         <HeaderRow columns={columns} />
         <tbody>
