@@ -53,6 +53,10 @@ There are no sessions: every request checks the key again, so revoking works in 
 
 A new tool goes through `toolAdder()` and gets a line in `agent-tools.ts`. Its text goes under `untrustedText`.
 
+## The Agents page
+
+Staff see and can revoke everyone's agents, because revoking is the only way to stop one at once. Someone with Work Only access sees their own. A revoked or expired one stays under "Ended", with who revoked it. "Paused" means that its person hasn't opened the dashboard for 72 hours, so the Everglow API hasn't confirmed them.
+
 ## The log
 
 One line for each call: the connection's id, the tool, how it went and how long it took. Never the key, what was asked or what was answered.
