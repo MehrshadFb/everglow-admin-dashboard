@@ -27,6 +27,20 @@ describe("ReportsAboutYou", () => {
     expect(screen.queryByText(/another moderator today/)).toBeNull();
   });
 
+  it.each([
+    ["open, for another moderator", {}],
+    ["open, with nobody else to take it", { waitsForAnotherModerator: false }],
+    ["closed", { status: "ACTIONED" }],
+  ] as const)("reads the same for an intimate image as for spam of the same age: %s", (_name, changes) => {
+    // The legal limit is all that tells them apart here. This one has passed.
+    const [spam, intimateImage] = [null, "2026-12-18T12:00:00.000Z"].map((removalDueAt) => {
+      const { container } = render(<ReportsAboutYou reports={[{ ...report, ...changes, removalDueAt }]} now={now} />);
+      return container.innerHTML;
+    });
+    expect(spam).toContain(report.id);
+    expect(intimateImage).toBe(spam);
+  });
+
   it("isn't there without any", () => {
     const { container } = render(<ReportsAboutYou reports={[]} now={now} />);
     expect(container.innerHTML).toBe("");
