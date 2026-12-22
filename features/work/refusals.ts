@@ -65,6 +65,7 @@ const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
     "stop",
     ["parentKey", "blockedByKeys"],
   ),
+  SIMILAR_ISSUES: refuse("Open issues with a similar title exist, so nothing was saved."),
   TOO_MANY_CHANGES: AGENT_STOPPED,
   UNAVAILABLE: UNCERTAIN,
 };
@@ -78,6 +79,7 @@ export const describeRefusal = ({ code, fields }: { code: WorkErrorCode; fields:
 const fieldHelp: Record<string, string> = {
   title: "Write a title of 1 to 200 characters.",
   description: "Make it shorter. At most 50,000 characters fit.",
+  label: "Say where it runs, in 1 to 60 characters.",
   body: "Write something, in at most 20,000 characters.",
   typeId: "This type is no longer on the list. Choose another.",
   areaId: "Choose an area from the list.",

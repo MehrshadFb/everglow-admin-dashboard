@@ -86,7 +86,7 @@ describe("navigationFor", () => {
     navigationFor(who).flatMap(({ items }) => items.map(({ href }) => href));
 
   it("shows someone with Work Only access nothing but the tracker", () => {
-    expect(shown({ isStaff: false, hasTracker: true })).toEqual(["/issues"]);
+    expect(shown({ isStaff: false, hasTracker: true })).toEqual(["/issues", "/agents"]);
   });
 
   it("leaves the tracker out when it has no database", () => {

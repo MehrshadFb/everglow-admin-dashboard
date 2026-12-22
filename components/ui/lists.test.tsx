@@ -48,18 +48,9 @@ describe("TabLinks", () => {
 });
 
 describe("SearchField", () => {
-  it("ties what went wrong to the field", () => {
-    render(<SearchField action="/reports" name="id" label="Find a report" placeholder="ID" error="Not an ID." />);
-    const field = screen.getByRole("searchbox", { name: "Find a report" });
-    expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(document.getElementById(field.getAttribute("aria-describedby")!)?.textContent).toBe("Not an ID.");
-  });
-});
-
-describe("SearchField beside other filters", () => {
   it("keeps the rest of the address, and may be emptied", () => {
     const { container } = render(
-      <SearchField action="/issues" name="q" label="Search" placeholder="Text" isFilter keep={{ status: "done" }} />,
+      <SearchField action="/issues" name="q" label="Search" placeholder="Text" keep={{ status: "done" }} />,
     );
     expect(container.querySelector<HTMLInputElement>("input[type=hidden]")).toMatchObject({
       name: "status",

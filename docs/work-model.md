@@ -99,6 +99,7 @@ Descriptions and comments are stored exactly as written, by people and by agents
 ## Changing things from a screen
 
 - **Go through an action in `features/work/actions.ts`.** Each one asks again who this is, calls one of the functions above, and answers a refusal in words from `refusals.ts`. Never take the person, or what they may do, from the browser.
+- **One value, one click.** What someone picks on the issue page goes through `useIssueEditor()`, which shows it at once, sends changes one after the other and never puts one over someone else's. A box in the description is ticked only while the text around it is the one that was drawn; otherwise it says so, and never ticks another one.
 - **Send the version that was on the screen.** When someone else was first, keep what was typed, show the newer version, and replace it only when the person saves again.
 - **Keep what someone types in a draft** (`lib/use-draft.ts`) until it is saved. After an action Next.js draws the whole page again, so in an outage a message takes the place of the form.
 - **When no answer comes,** say that it may or may not have happened. The change can be saved and only the answer lost.
@@ -108,7 +109,6 @@ Descriptions and comments are stored exactly as written, by people and by agents
 None of these change the tables above.
 
 - **GitHub.** `PullRequest` holds the number, title, branch, state and checks, and `IssuePullRequest` links it to issues and says whether merging closes them. The rules table says which event moves an issue where. GitHub becomes a third kind of member, so "Moved to In Review" has an author, and the entry's `data` names the pull request. It goes through `updateIssue()`, so a merge can't close an issue with open sub-issues either.
-- **The MCP server for agents,** and the page where people connect one.
 - **Import from Linear.** `LinearImport` maps each Linear id to a row here, so running it again updates instead of adding. It writes the numbers and dates directly and then moves the sequence past the highest number. It has to run **before the first issue is made here**, or that issue takes a number Linear already used. It has to choose a type and an area for issues without one, and report loops and open issues under closed parents.
 - **Also possible:** a template on `IssueType`, a "duplicate of" link on `Issue`, notifications from `Mention`.
 

@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { changeComment, removeComment } from "@/features/work/actions";
 import { MAX_COMMENT, newCommentDraft } from "@/features/work/comment-form";
-import { useSayDone } from "@/features/work/comments-card";
+import { useSayDone } from "@/features/work/done-card";
 import { EditForm } from "@/features/work/edit-form";
 import { helpFor, UNCERTAIN } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";

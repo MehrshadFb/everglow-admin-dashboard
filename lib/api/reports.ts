@@ -39,7 +39,7 @@ export type ReportListItem = ReportPage["items"][number];
 export type ReportAboutCaller = ReportPage["aboutCaller"][number];
 export type ReportFilters = NonNullable<ListReports["query"]>;
 
-/** One page of a queue, oldest first. The API logs which reports it showed to whom. */
+/** One page of the reports. The API logs which ones it showed to whom. */
 export const listReports = (query: ReportFilters): Promise<ReportPage> =>
   apiGet(apiPath<ListReports>({ url: "/api/v2/admin/reports", query }), reportPageSchema);
 

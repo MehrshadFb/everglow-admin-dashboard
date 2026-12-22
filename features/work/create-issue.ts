@@ -9,6 +9,7 @@ import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
 import { issueKeySchema, markdownSchema, parseInput, titleSchema } from "@/features/work/input";
 import { requireIssue } from "@/features/work/issue-shape";
 import { saveMentions } from "@/features/work/mentions";
+import { refuseSimilar } from "@/features/work/similar-issues";
 import { findRelated, lockRelations, recordOnParent, requireSoundRelations } from "@/features/work/relations";
 
 /** The values an issue holds, checked one by one. Editing uses the same ones. */
@@ -43,7 +44,16 @@ const createIssueSchema = z.strictObject({
 
 export type CreateIssueInput = z.input<typeof createIssueSchema>;
 
-export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
+type CreateOptions = {
+  /** For an agent: issues with a similar title that it looked at and found to be about something else. */
+  notDuplicateOf?: string[];
+};
+
+export const createIssue = async (
+  actor: Actor,
+  input: CreateIssueInput,
+  { notDuplicateOf = [] }: CreateOptions = {},
+) => {
   requireWrite(actor);
   const issueInput = parseInput(createIssueSchema, input);
   const { labelIds, parentKey, blockedByKeys, ...values } = issueInput;
@@ -51,6 +61,11 @@ export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
 
   return inWorkTransaction(async (tx) => {
     await requireMayChange(tx, actor, fingerprint);
+    if (actor.kind === "AGENT") {
+      // After the check for a repeated call, which would otherwise find the issue its first call made. The parent and the
+      // blockers are known already.
+      await refuseSimilar(tx, values.title, [...notDuplicateOf, ...blockedByKeys, parentKey ?? ""]);
+    }
     if (parentKey || blockedByKeys.length) await lockRelations(tx);
     await requireChoices(tx, { ...values, labelIds });
     const { parentId, blockedByIds = [] } = await findRelated(tx, null, { parentKey, blockedByKeys });

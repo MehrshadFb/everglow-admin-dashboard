@@ -31,15 +31,15 @@ const About = ({ other, report }: { other: ReportListItem; report: Report }) => 
   );
 };
 
-/** The API finds reports by event, not by person, so this is where a pattern can show. */
+/** What else is open in the event, in both queues: a pattern can show here. */
 const findOthers = async (report: Report, eventId: string) => {
-  const pages = await Promise.all(
-    (["PLATFORM", "ORGANIZERS"] as const).map((queue) => listReports({ queue: [queue], status: ["OPEN"], eventId })),
-  );
-  return {
-    reports: pages.flatMap((page) => page.items).filter(({ id }) => id !== report.id),
-    isMore: pages.some((page) => page.nextCursor),
-  };
+  const page = await listReports({
+    queue: ["PLATFORM", "ORGANIZERS"],
+    status: ["OPEN"],
+    sort: "TIME_LEFT",
+    eventId,
+  });
+  return { reports: page.items.filter(({ id }) => id !== report.id), isMore: page.nextCursor !== null };
 };
 
 const OthersTable = async ({ report, eventId }: { report: Report; eventId: string }) => {

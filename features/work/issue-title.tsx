@@ -1,0 +1,117 @@
+"use client";
+
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { useIssueEditor } from "@/features/work/issue-editor";
+import { useDraft, useIsReady } from "@/lib/use-draft";
+
+const MAX_TITLE = 200;
+
+/** The same letters in the same place, so that nothing moves when the title turns into a field. */
+const look = "-mx-2 -my-1 rounded-control px-2 py-1 text-left tracking-[inherit] wrap-anywhere";
+
+type IssueTitleProps = {
+  /** Whose draft it is. */
+  memberId: string;
+};
+
+/** The title, to be changed where it stands: Enter or a press elsewhere saves it, Escape leaves it as it was. */
+export const IssueTitle = ({ memberId }: IssueTitleProps) => {
+  const { issue, form, change } = useIssueEditor();
+  const id = useId();
+  const isReady = useIsReady();
+  // Kept until it is saved, so that an outage or a refusal doesn't lose it.
+  const [draft, setDraft] = useDraft(`${memberId}:title:${issue.key}`, "");
+  const [isOpen, setIsOpen] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  /** Whether the focus goes back to the title. Not after a press elsewhere. */
+  const isGivingBack = useRef(false);
+  const isEditing = isOpen || (!isSending && draft !== null && draft !== form.title);
+
+  useEffect(() => {
+    if (isOpen) {
+      field.current?.focus();
+      field.current?.select();
+    } else if (isGivingBack.current) button.current?.focus();
+    isGivingBack.current = false;
+  }, [isOpen]);
+
+  const close = () => {
+    setDraft(null);
+    setIsEmpty(false);
+    setIsOpen(false);
+  };
+
+  const save = async () => {
+    const title = (draft ?? form.title).replace(/\s+/g, " ").trim();
+    if (!title) return setIsEmpty(true);
+    setIsEmpty(false);
+    setIsOpen(false);
+    setIsSending(true);
+    const isSaved = await change("title", title);
+    setIsSending(false);
+    // What was typed comes back with the field, behind the dialog that says why it wasn't saved.
+    if (isSaved) setDraft(null);
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Enter also ends a word being composed, such as in Japanese.
+    if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+    event.preventDefault();
+    isGivingBack.current = true;
+    if (event.key === "Enter") void save();
+    else close();
+  };
+
+  if (!isEditing) {
+    return (
+      <button
+        ref={button}
+        type="button"
+        onClick={() => isReady && setIsOpen(true)}
+        aria-describedby={`${id}-help`}
+        className={`${look} cursor-text select-text hover:bg-gray-100`}
+      >
+        {form.title}
+        <span id={`${id}-help`} hidden>
+          Edit Title
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <>
+      <textarea
+        ref={field}
+        aria-label="Title"
+        aria-invalid={isEmpty || undefined}
+        aria-describedby={isEmpty ? `${id}-error` : undefined}
+        rows={1}
+        maxLength={MAX_TITLE}
+        enterKeyHint="done"
+        value={draft ?? form.title}
+        onChange={({ target }) => {
+          setIsEmpty(false);
+          setIsOpen(true);
+          setDraft(target.value);
+        }}
+        onKeyDown={onKeyDown}
+        // An empty title can't be saved, and someone who left didn't mean to be held up by it.
+        onBlur={() => isOpen && ((draft ?? form.title).trim() ? void save() : close())}
+        className={`${look} block field-sizing-content w-[calc(100%+1rem)] resize-none bg-background text-gray-1000`}
+      />
+      {isEmpty && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1.5 text-[13px] leading-4.5 font-normal tracking-normal text-red-900"
+        >
+          Write a title of 1 to 200 characters.
+        </p>
+      )}
+    </>
+  );
+};

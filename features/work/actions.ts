@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { Actor } from "@/features/work/access";
+import { connectAgent, type ConnectAgentInput, revokeAgent } from "@/features/work/agent-connections";
 import { addComment, deleteComment, editComment } from "@/features/work/comments";
 import { createIssue } from "@/features/work/create-issue";
 import { type EditableIssue, toEditable } from "@/features/work/editable-issue";
@@ -114,5 +115,16 @@ export const changeComment = async (at: CommentAt, body: string): Promise<Answer
 export const removeComment = async (at: CommentAt): Promise<Answer<null>> =>
   run(async (actor) => {
     await deleteComment(actor, at.id, { version: at.version });
+    return null;
+  });
+
+/** Lets an agent act for whoever asks. Answers with its key, which can't be read again. */
+export const connectOwnAgent = async (input: ConnectAgentInput): Promise<Answer<string>> =>
+  run(async (actor) => (await connectAgent(actor, input)).key);
+
+/** Stops an agent at once: one of your own, or anyone's when you are staff. */
+export const stopAgent = async (connectionId: string): Promise<Answer<null>> =>
+  run(async (actor) => {
+    await revokeAgent(actor, connectionId);
     return null;
   });

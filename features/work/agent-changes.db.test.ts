@@ -117,7 +117,9 @@ describe("the hourly limit", () => {
     const { title } = await updateIssue(claude, key, { version: 1 });
     await updateIssue(claude, key, { version: 1, title });
     await expect(updateIssue(claude, key, { version: 9, title: "X" })).rejects.toMatchObject({ code: "CHANGED_SINCE" });
-    await expect(addIssue(claude, { parentKey: "EV-999999" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
+    await expect(addIssue(claude, { title: "New", parentKey: "EV-999999" })).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
     expect(await changes()).toHaveLength(0);
   });
 

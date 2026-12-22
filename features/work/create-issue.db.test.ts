@@ -55,7 +55,7 @@ describe("createIssue", () => {
     const sam = await addPerson();
     const claude = await addAgent(sam);
     const byHand = await addIssue(sam);
-    const byAgent = await addIssue(claude);
+    const byAgent = await addIssue(claude, { title: "Rotate the backup keys" });
 
     expect(byAgent).toMatchObject({ createdBy: { name: "Claude", kind: "AGENT" }, createdFor: { name: "Sam Reyes" } });
     expect(await activityOf(byHand.key)).toEqual([{ kind: "CREATED", data: {}, actorId: sam.id, actingForId: null }]);
