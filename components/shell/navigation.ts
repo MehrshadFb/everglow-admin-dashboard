@@ -22,7 +22,10 @@ export const navigation: NavGroup[] = [
   },
   {
     label: "Measure",
-    items: [{ label: "Growth", href: "/growth", icon: "growth" }],
+    items: [
+      { label: "Growth", href: "/growth", icon: "growth" },
+      { label: "Event Quality", href: "/event-quality", icon: "star" },
+    ],
   },
   { label: "Record", items: [{ label: "Audit Log", href: "/audit-log", icon: "audit" }] },
   { label: WORK, items: [{ label: "Issues", href: "/issues", icon: "issues" }] },

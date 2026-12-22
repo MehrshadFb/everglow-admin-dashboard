@@ -20,6 +20,15 @@ const states: Record<DayStatus, PointState | undefined> = {
   BEFORE_COLLECTION: "before",
 };
 
+/** The state of a day, for a column of a CSV. */
+export const statusNames: Record<DayStatus, string> = {
+  COUNTED: "Counted",
+  COUNTED_LATE: "Counted later",
+  PARTIAL: "Not complete",
+  MISSING: "Not counted",
+  BEFORE_COLLECTION: "Before counting started",
+};
+
 /** One step of the chart for each day. Days without a status are read from the rows themselves and have no gaps. */
 export const dayPoints = <T extends Day>(days: T[], valuesOf: (day: T) => Point["values"]): Point[] =>
   trimBefore(

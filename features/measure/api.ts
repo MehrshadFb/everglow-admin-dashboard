@@ -3,8 +3,11 @@ import { cache } from "react";
 import type { z } from "zod";
 import { ApiError } from "@/lib/api/api-error";
 import { apiGet } from "@/lib/api/client";
-import type { MetricsControllerGrowthData as GetGrowth } from "@/lib/api/generated";
-import { zGrowthMetricsResponseDto } from "@/lib/api/generated/zod.gen";
+import type {
+  MetricsControllerEventsData as GetEventNumbers,
+  MetricsControllerGrowthData as GetGrowth,
+} from "@/lib/api/generated";
+import { zEventMetricsResponseDto, zGrowthMetricsResponseDto } from "@/lib/api/generated/zod.gen";
 import { apiPath } from "@/lib/api/path";
 
 /** The days that numbers are about. */
@@ -50,3 +53,14 @@ export const getGrowth = rangeReader(
 );
 
 export type Growth = z.infer<typeof zGrowthMetricsResponseDto>;
+
+/**
+ * About galleries that closed in the range, from the summary kept when each closed. "Live" means photos from at least
+ * `liveContributors` different people. `openGalleries` are right now, whatever the range.
+ */
+export const getEventNumbers = rangeReader(
+  "/api/v2/admin/metrics/events" satisfies GetEventNumbers["url"],
+  zEventMetricsResponseDto,
+);
+
+export type EventNumbers = z.infer<typeof zEventMetricsResponseDto>;
