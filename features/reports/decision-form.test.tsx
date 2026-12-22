@@ -4,7 +4,7 @@ import { decideReport, suspendReportedEvent } from "@/features/reports/actions";
 import { DecisionForm } from "@/features/reports/decision-form";
 import { verdictsFor } from "@/features/reports/verdicts";
 import { sampleReport } from "@/testing/sample-report";
-import { stubDialog } from "@/testing/stub-dialog";
+import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/reports/actions", () => ({ decideReport: vi.fn(), suspendReportedEvent: vi.fn() }));
@@ -15,6 +15,7 @@ const form = (changes: Parameters<typeof sampleReport>[0] = {}, closing: string 
     <DecisionForm
       reportId={report.id}
       eventId={report.eventId}
+      about="Photo by @petra.lund in “Lake weekend”"
       verdicts={closing ? [] : verdictsFor(report, 0)}
       closing={closing}
     />
@@ -44,10 +45,13 @@ describe("DecisionForm", () => {
 
   it("asks what happens to a member's other photos", async () => {
     vi.mocked(decideReport).mockResolvedValue(null);
-    render(form());
-    fireEvent.click(screen.getByRole("radio", { name: /^Remove Member/ }));
+    render(form({ targetType: "MEMBER", reason: "SPAM", photoId: null }));
     click("Remove Member");
+    expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /^Delete Photos/ }));
+    await confirm("Remove Member");
+    expect(decideReport).not.toHaveBeenCalled();
+    typeWord("Petra.Lund");
     await confirm("Remove Member");
     expect(decideReport).toHaveBeenCalledWith({
       reportId: sampleReport().id,
@@ -68,6 +72,7 @@ describe("DecisionForm", () => {
     vi.mocked(decideReport).mockRejectedValue(new TypeError("failed"));
     render(form());
     click("Remove Photo");
+    typeWord("petra.lund");
     await confirm("Remove Photo");
     expect(screen.getByRole("alert").textContent).toContain("may or may not");
   });
@@ -76,6 +81,7 @@ describe("DecisionForm", () => {
     vi.mocked(decideReport).mockResolvedValue({ message: "Someone else closed it.", next: "reload" });
     const { rerender } = render(form());
     click("Remove Photo");
+    typeWord("petra.lund");
     await confirm("Remove Photo");
     rerender(form({}, "Dismissed by a moderator."));
     expect(screen.getByRole("alert").textContent).toBe("Someone else closed it.");

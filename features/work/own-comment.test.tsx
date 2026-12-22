@@ -18,6 +18,7 @@ const show = ({ isFirstPage = true, memberId = `person-${++person}` } = {}) => {
       {comment && (
         <OwnComment
           comment={{ id: "c1", ...comment }}
+          whose="Your comment"
           issueKey="EV-9"
           people={[]}
           memberId={memberId}
@@ -194,6 +195,7 @@ describe("OwnComment", () => {
     show();
     await press("Delete Comment");
     expect(removeComment).not.toHaveBeenCalled();
+    expect(screen.getByText("Your comment on EV-9: “Old words”")).toBeDefined();
     const buttons = screen.getAllByRole("button", { name: "Delete Comment" });
     await act(async () => fireEvent.click(buttons.at(-1)!));
     expect(removeComment).toHaveBeenCalledExactlyOnceWith({ id: "c1", version: 1 });

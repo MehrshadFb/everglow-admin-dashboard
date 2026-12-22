@@ -147,6 +147,8 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
       {isDiscarding && (
         <ConfirmDialog
           title="Discard Issue"
+          about={form.title.trim() || "A new issue without a title"}
+          finalWord={null}
           action="Discard Issue"
           variant="error"
           onConfirm={discard}
