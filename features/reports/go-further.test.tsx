@@ -1,12 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { suspendReportedAccount } from "@/features/reports/actions";
+import { suspendAccount } from "@/features/accounts/actions";
 import { GoFurther } from "@/features/reports/go-further";
 import { sampleReport } from "@/testing/sample-report";
 import { stubDialog } from "@/testing/stub-dialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/features/reports/actions", () => ({ suspendReportedAccount: vi.fn(), suspendReportedEvent: vi.fn() }));
+vi.mock("@/features/accounts/actions", () => ({ suspendAccount: vi.fn() }));
+vi.mock("@/features/events/actions", () => ({ suspendEvent: vi.fn() }));
 
 const show = (changes: Parameters<typeof sampleReport>[0] = {}) =>
   render(<GoFurther report={sampleReport(changes)} now={0} />);
@@ -37,14 +38,14 @@ describe("GoFurther", () => {
   });
 
   it("asks first, warns that this report stays open, and says when it is done", async () => {
-    vi.mocked(suspendReportedAccount).mockResolvedValue(null);
+    vi.mocked(suspendAccount).mockResolvedValue(null);
     show();
     fireEvent.click(screen.getByRole("button", { name: "Suspend @petra.lund" }));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText(/It stays open/)).toBeDefined();
-    expect(suspendReportedAccount).not.toHaveBeenCalled();
+    expect(suspendAccount).not.toHaveBeenCalled();
     await act(async () => void fireEvent.click(dialog.getByRole("button", { name: "Suspend @petra.lund" })));
-    expect(suspendReportedAccount).toHaveBeenCalledWith({ userId: sampleReport().reportedUserId });
+    expect(suspendAccount).toHaveBeenCalledWith({ userId: sampleReport().reportedUserId });
     expect(document.activeElement!.textContent).toBe("@petra.lund is suspended.");
     expect(buttons()).toEqual(["Suspend Event"]);
   });
