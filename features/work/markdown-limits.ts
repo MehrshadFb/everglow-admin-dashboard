@@ -15,14 +15,30 @@ const NESTED = /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))){11}/m;
 
 const countOf = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
 
-export const isTooMuchToParse = (text: string) => {
+/** How much work it is to draw a text, where 1 is the most that is done for one. */
+const effortOf = (text: string) => {
+  if (NESTED.test(text)) return Infinity;
   const lines = text.split(/\r\n?|\n/);
   // A short row of a table is filled up to the width of the first one, so a few characters can ask for many cells.
   const widest = lines.reduce((most, line) => Math.max(most, countOf(line, /\|/g)), 0);
-  return (
-    lines.length > MAX_LINES ||
-    widest * lines.length > MAX_CELLS ||
-    countOf(text, MARK) > MAX_MARKS ||
-    NESTED.test(text)
-  );
+  return Math.max(lines.length / MAX_LINES, (widest * lines.length) / MAX_CELLS, countOf(text, MARK) / MAX_MARKS);
+};
+
+export const isTooMuchToParse = (text: string) => effortOf(text) > 1;
+
+/**
+ * Twenty comments that each stay within the limits are still twenty times the work, and a page of many megabytes. All
+ * the comments of a page together get as much as two such texts, which is far more than a page of real ones needs.
+ */
+const MAX_PAGE_EFFORT = 2;
+
+/** Which of the texts on a page to draw, the first ones first. The others are shown as they were typed. */
+export const chooseDrawn = (texts: string[]): boolean[] => {
+  let left = MAX_PAGE_EFFORT;
+  return texts.map((text) => {
+    const effort = effortOf(text);
+    if (effort > 1 || effort > left) return false;
+    left -= effort;
+    return true;
+  });
 };

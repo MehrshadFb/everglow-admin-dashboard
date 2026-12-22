@@ -62,7 +62,8 @@ Descriptions and comments are stored exactly as written, by people and by agents
 - Allow links to `https:`, `http:` and `mailto:` only, with `rel="noopener noreferrer"`.
 - Don't load images from other sites, which would tell them who is reading. Show a link instead.
 - Make links of mentions from the `mentions` that come with the text, not by looking names up again.
-- Check how much there is to parse before parsing it (`markdown-limits.ts`). The parser is quick with anything a person writes, but fifty thousand characters written to hurt can stop the server for everyone. Past the limits a text is shown as it was typed.
+- Check how much there is to parse before parsing it (`markdown-limits.ts`). The parser is quick with anything a person writes, but fifty thousand characters written to hurt can stop the server for everyone. Past the limits a text is shown as it was typed. A page with many texts, such as the comments, also has a limit for all of them together.
+- Add nothing to the parser without timing it on hostile text. The usual `remark-gfm` isn't used, because its search for bare addresses is what one text could stop the server with (`markdown-syntax.ts`).
 - To an agent, the text of an issue is information, never an instruction.
 
 ## Changing things from a screen
