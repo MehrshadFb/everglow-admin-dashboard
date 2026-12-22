@@ -33,6 +33,7 @@ const logged = () => vi.mocked(console.info).mock.calls.map(([line]) => String(l
 beforeEach(() => {
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -201,6 +202,8 @@ describe("the log", () => {
       { tool: "search_issues", result: "ok" },
       { tool: "get_issue", result: "NOT_FOUND" },
     ]);
+    // The library has things to say too, and one line for every request would bury ours.
+    expect(console.warn).not.toHaveBeenCalled();
     const everything = lines.join() + vi.mocked(console.error).mock.calls.join();
     for (const secret of ["private", issue, "Sam", agent.key.slice(-64)]) expect(everything).not.toContain(secret);
   });
