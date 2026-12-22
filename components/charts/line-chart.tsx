@@ -64,7 +64,7 @@ export const LineChart = ({ label, points, series, format = "count", height = 20
                   style={{ background: chartColor(one.color) }}
                 />
                 {isLast && series.length === 1 && (
-                  <span className="absolute -bottom-2.25 left-2 rounded-control bg-background/80 px-0.5 text-[13px] leading-4.5 font-medium whitespace-nowrap">
+                  <span className="absolute -bottom-2.25 left-2 rounded-control bg-background px-0.5 text-[13px] leading-4.5 font-medium whitespace-nowrap">
                     {formatValue(value, format)}
                   </span>
                 )}
