@@ -8,6 +8,7 @@ import type {
   MetricsControllerGrowthData as GetGrowth,
   MetricsControllerOverviewData as GetOverview,
   MetricsControllerPlansData as GetPlans,
+  MetricsControllerSafetyData as GetSafetyNumbers,
 } from "@/lib/api/generated";
 import {
   zClosedGalleriesDto,
@@ -16,6 +17,8 @@ import {
   zOverviewMetricsResponseDto,
   zPlanDayDto,
   zPlanMetricsResponseDto,
+  zReportsByReasonDto,
+  zSafetyMetricsResponseDto,
   zStandingDto,
   zStorageBySizeDto,
   zStoredDto,
@@ -109,3 +112,19 @@ const plansSchema = zPlanMetricsResponseDto.extend({
 export const getPlans = rangeReader("/api/v2/admin/metrics/plans" satisfies GetPlans["url"], plansSchema);
 
 export type Plans = z.infer<typeof plansSchema>;
+
+const safetySchema = zSafetyMetricsResponseDto.extend({
+  /** Everglow can add a reason before this dashboard knows its name. One new word must not empty the whole screen. */
+  byReason: z.array(zReportsByReasonDto.extend({ reason: z.string() })),
+});
+
+/**
+ * `open`, and `open` and `overdue` of `intimateImages`, are right now, whatever the range. `byReason` leaves out the
+ * reports about the person looking, who may not know the reason: `aboutCaller` counts them.
+ */
+export const getSafetyNumbers = rangeReader(
+  "/api/v2/admin/metrics/safety" satisfies GetSafetyNumbers["url"],
+  safetySchema,
+);
+
+export type SafetyNumbers = z.infer<typeof safetySchema>;
