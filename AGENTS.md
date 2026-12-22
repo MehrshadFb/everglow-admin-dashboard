@@ -21,7 +21,7 @@ The rules for this repo, for people and for coding agents. This is the only plac
 ## Code
 
 - **Folders:** `app/` holds routes and stays thin. `features/<area>/` holds what an area needs (`reports`, `accounts`, `work`, `mcp`). `components/ui/` holds shared controls. `lib/` holds code with no screen. Create a folder when its first file needs it.
-- **Names:** kebab-case files. A test sits next to its file, as `name.test.ts`.
+- **Names:** kebab-case files. A test sits next to its file, as `name.test.ts`, or `name.db.test.ts` when it needs a real Postgres.
 - **Style:** arrow functions, named exports except where Next.js needs a default one. Prettier and ESLint decide the rest.
 - **Shared controls:** look in `components/ui/` before making one. A new look for the same job is a variant there, not a copy in a screen.
 - **Colors and radii:** use the Geist names in `app/globals.css`, never a raw hex value.
@@ -31,6 +31,7 @@ The rules for this repo, for people and for coding agents. This is the only plac
 ## Data
 
 - **App data comes from the Everglow API**, under `/admin`. This repo never connects to the app's database.
+- **The issue tracker is the one thing kept here,** in its own Postgres. It never holds anything about the app's users. Read [docs/work-model.md](docs/work-model.md) before changing it.
 - **The API decides who may do what.** Hiding a button is for clarity, never for safety.
 - **The API is called from the server.** Its access token never reaches the browser.
 - **The API client** goes in `lib/api/generated/`, is generated from the API's OpenAPI spec with only the routes the dashboard uses, and is never edited by hand. The pull request that updates it names the spec's commit.
@@ -45,4 +46,4 @@ The rules for this repo, for people and for coding agents. This is the only plac
 
 ## Before you push
 
-Run `pnpm check`. It runs what CI runs, except the secret scan.
+Run `pnpm check`. It runs what CI runs, except the secret scan and the database tests. After a change to `features/work/` or `prisma/`, also run `pnpm test:db`.

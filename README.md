@@ -24,6 +24,9 @@ pnpm dev                     # http://localhost:3100
 | `pnpm test`         | Runs the tests                                   |
 | `pnpm typecheck`    | Checks the types                                 |
 | `pnpm api:generate` | Rebuilds the API client from Everglow's spec     |
+| `pnpm db:up`        | Starts the tracker's Postgres in Docker          |
+| `pnpm db:migrate`   | Brings that database up to date                  |
+| `pnpm test:db`      | Runs the tests that need a real Postgres         |
 
 `openapi-ts.config.ts` says which commit of Everglow the API client follows and which routes it covers.
 
@@ -40,8 +43,9 @@ The server checks these when it starts and names any that are missing or wrong. 
 | `AUTH0_CLIENT_SECRET` | That application's secret                                                     |
 | `AUTH0_AUDIENCE`      | The Everglow API's identifier in Auth0                                        |
 | `AUTH0_SECRET`        | Encrypts the session cookie: 64 hex characters, different in each environment |
+| `WORK_DATABASE_URL`   | Optional. The issue tracker's own Postgres                                    |
 
-Both URLs must be `https`, except on `localhost`.
+The dashboard's and the API's URLs must be `https`, except on `localhost`.
 
 ## Signing in
 
@@ -61,6 +65,22 @@ The dashboard has its own application in the Everglow tenant, apart from the pho
 - Allowed Logout URLs: `<APP_BASE_URL>/sign-in`
 - Connections: Google only
 - API access: user access to the Everglow API, and no refresh tokens
+
+## The issue tracker's database
+
+The tracker keeps the team's issues in a small Postgres of its own. It holds nothing about the app's users and never connects to the app's database. [docs/work-model.md](docs/work-model.md) explains what is in it.
+
+Everything else runs without it. On your own machine, with Docker:
+
+```bash
+pnpm db:up        # Postgres on port 5434
+# in .env.local: WORK_DATABASE_URL=postgresql://work:work@127.0.0.1:5434/work
+pnpm db:migrate
+```
+
+- **To change a table,** edit `prisma/schema.prisma`, run `pnpm prisma migrate dev --name <what-changed>` and commit both. Never edit a migration that is on `main`. The client in `features/work/generated/` is made from the schema by the install, `dev`, `typecheck`, `build` and `test:db`, and isn't committed.
+- **`pnpm test:db`** makes a separate database, `work_test`, on the same server and deletes it on the next run. Set `WORK_TEST_SERVER_URL` to use another local server.
+- **A deployed database** needs an address ending in `?sslmode=verify-full`, so the server's certificate is checked, and `pnpm db:migrate` run before each deploy.
 
 ## Working on it
 
