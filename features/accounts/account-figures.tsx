@@ -1,6 +1,7 @@
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
-import { describeReports, formatCount, isOwn } from "@/features/accounts/describe-account";
+import { describeReports, isOwn } from "@/features/accounts/describe-account";
 import type { Account } from "@/lib/api/accounts";
+import { formatCount } from "@/lib/format-count";
 
 const upheldAside = ({ upheld }: Account["reportsReceived"], tone: "bad" | "plain") =>
   upheld > 0 ? { text: `${formatCount(upheld)} upheld`, tone } : undefined;

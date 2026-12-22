@@ -1,4 +1,5 @@
 import type { Account } from "@/lib/api/accounts";
+import { formatCount } from "@/lib/format-count";
 
 type Named = Pick<Account, "name" | "username">;
 
@@ -9,8 +10,6 @@ export const usernameOf = ({ username }: Named) => (username ? `@${username}` : 
 
 /** Whether it is the account of the person looking. The API tells everyone else how many blocked it. */
 export const isOwn = ({ blocksReceived }: Pick<Account, "blocksReceived">) => blocksReceived === null;
-
-export const formatCount = (count: number) => count.toLocaleString("en-US");
 
 const sentence = (count: number, what: string) => count > 0 && `${formatCount(count)} ${what}.`;
 
