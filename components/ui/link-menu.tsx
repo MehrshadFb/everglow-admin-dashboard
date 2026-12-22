@@ -10,6 +10,7 @@ type LinkMenuProps = {
   label: string;
   /** What is chosen now. */
   value: string;
+  /** The first one takes the filter away, such as "Any Assignee". */
   items: LinkChoice[];
 };
 
@@ -17,7 +18,9 @@ type LinkMenuProps = {
 export const LinkMenu = ({ label, value, items }: LinkMenuProps) => (
   <Popover
     accessibleName={`${label}: ${value}`}
-    buttonClassName="flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control border border-gray-400 bg-background px-3 hover:bg-gray-100"
+    buttonClassName={`flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control border px-3 hover:bg-gray-100 ${
+      items[0]?.current ? "border-gray-400 bg-background" : "border-gray-1000 bg-gray-200"
+    }`}
     label={
       <>
         <span className="truncate">{value}</span>
