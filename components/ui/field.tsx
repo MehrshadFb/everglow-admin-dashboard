@@ -1,4 +1,5 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
+import { Icon } from "@/components/ui/icon";
 
 type FieldProps = {
   label: string;
@@ -7,7 +8,8 @@ type FieldProps = {
   error?: string;
 };
 
-const control = "h-10 w-full min-w-0 rounded-control border border-gray-700 bg-background px-3 text-sm text-gray-1000";
+const control =
+  "h-10 w-full min-w-0 rounded-control border border-gray-700 bg-background px-3 text-sm text-gray-1000 placeholder:text-gray-900";
 
 const describe = (id: string, { hint, error }: Omit<FieldProps, "label">) => ({
   "aria-invalid": error ? true : undefined,
@@ -53,13 +55,23 @@ export const SelectField = ({ label, hint, error, options, ...props }: SelectFie
   const id = useId();
   return (
     <Field id={id} label={label} hint={hint} error={error}>
-      <select id={id} {...describe(id, { hint, error })} className={control} {...props}>
-        {options.map(({ value, label: text }) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          id={id}
+          {...describe(id, { hint, error })}
+          className={`${control} cursor-pointer appearance-none pr-9 text-ellipsis`}
+          {...props}
+        >
+          {options.map(({ value, label: text }) => (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <Icon name="chevron" />
+        </span>
+      </div>
     </Field>
   );
 };
