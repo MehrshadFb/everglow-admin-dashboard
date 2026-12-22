@@ -43,6 +43,13 @@ describe("describeEscalations", () => {
     ]);
   });
 
+  it("keeps the line about nudity and violence to those reasons", () => {
+    const report = sampleReport({ escalationReasons: ["SEVERE_REASON", "CHILD_SAFETY"] });
+    expect(describeEscalations(report)).toEqual([
+      "Child safety: only moderators handle these. The photo is hidden from everyone.",
+    ]);
+  });
+
   it.each([[["UNKNOWN" as const]], [[]]])("always says something, even for %j", (escalationReasons) => {
     expect(describeEscalations(sampleReport({ escalationReasons }))).toHaveLength(1);
   });
