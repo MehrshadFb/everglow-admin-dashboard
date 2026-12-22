@@ -17,7 +17,7 @@ type LinkMenuProps = {
 export const LinkMenu = ({ label, value, items }: LinkMenuProps) => (
   <Popover
     accessibleName={`${label}: ${value}`}
-    buttonClassName="flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control border border-gray-200 bg-background px-3 hover:bg-gray-100"
+    buttonClassName="flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control border border-gray-400 bg-background px-3 hover:bg-gray-100"
     label={
       <>
         <span className="truncate">{value}</span>
