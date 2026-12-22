@@ -35,16 +35,16 @@ pnpm dev                     # http://localhost:3100
 
 The server checks these when it starts and names any that are missing or wrong. A build needs none of them.
 
-| Variable              | What it is                                                                    |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `EVERGLOW_API_URL`    | Base URL of the Everglow API                                                  |
-| `APP_BASE_URL`        | Where this dashboard runs, with no path                                       |
-| `AUTH0_DOMAIN`        | The Auth0 tenant, without `https://`                                          |
-| `AUTH0_CLIENT_ID`     | The dashboard's own Auth0 application                                         |
-| `AUTH0_CLIENT_SECRET` | That application's secret                                                     |
-| `AUTH0_AUDIENCE`      | The Everglow API's identifier in Auth0                                        |
-| `AUTH0_SECRET`        | Encrypts the session cookie: 64 hex characters, different in each environment |
-| `WORK_DATABASE_URL`   | Optional. The issue tracker's own Postgres                                    |
+| Variable              | What it is                                                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EVERGLOW_API_URL`    | Base URL of the Everglow API                                                                                                                                                     |
+| `APP_BASE_URL`        | Where this dashboard runs, with no path                                                                                                                                          |
+| `AUTH0_DOMAIN`        | The Auth0 tenant, without `https://`                                                                                                                                             |
+| `AUTH0_CLIENT_ID`     | The dashboard's own Auth0 application                                                                                                                                            |
+| `AUTH0_CLIENT_SECRET` | That application's secret                                                                                                                                                        |
+| `AUTH0_AUDIENCE`      | The Everglow API's identifier in Auth0                                                                                                                                           |
+| `AUTH0_SECRET`        | Encrypts the session cookie and marks the keys of AI agents as ours: 64 hex characters, different in each environment. Changing it signs everyone out and ends every agent’s key |
+| `WORK_DATABASE_URL`   | Optional. The issue tracker's own Postgres                                                                                                                                       |
 
 The dashboard's and the API's URLs must be `https`, except on `localhost`.
 
