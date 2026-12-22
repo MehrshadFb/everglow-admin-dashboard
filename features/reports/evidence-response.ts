@@ -1,7 +1,7 @@
 import "server-only";
-import { readReportId } from "@/features/reports/report-view";
 import { ApiError } from "@/lib/api/api-error";
 import { openEvidence } from "@/lib/api/evidence";
+import { readId } from "@/lib/read-id";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -13,7 +13,7 @@ const refuse = (code: string, status: number, retryAfter: number | null = null) 
 
 /** Passes the photo on to the browser as it arrives. Nothing keeps a copy on the way, and the token stays here. */
 export const evidenceResponse = async (id: string, signal: AbortSignal): Promise<Response> => {
-  const reportId = readReportId(id);
+  const reportId = readId(id);
   if (!reportId) return refuse("NOT_FOUND", 404);
 
   try {

@@ -5,10 +5,11 @@ import { LoadBoundary } from "@/components/ui/load-boundary";
 import { LoadedAtWhenReady } from "@/components/ui/loaded-at-when-ready";
 import { ReportTable } from "@/features/reports/report-table";
 import { ReportTableSkeleton } from "@/features/reports/report-table-skeleton";
-import { readReportId, readView, viewFilters, viewHref } from "@/features/reports/report-view";
+import { readView, viewFilters, viewHref } from "@/features/reports/report-view";
 import { ReportsFrame } from "@/features/reports/reports-frame";
 import { listReports } from "@/lib/api/reports";
 import { requireStaff } from "@/lib/auth/staff";
+import { readId } from "@/lib/read-id";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -17,7 +18,7 @@ const ReportsPage = async ({ searchParams }: PageProps<"/reports">) => {
   const params = await searchParams;
 
   const search = typeof params.id === "string" ? params.id : undefined;
-  const reportId = search && readReportId(search);
+  const reportId = search && readId(search);
   if (reportId) redirect(`/reports/${reportId}`);
 
   const view = readView(params);

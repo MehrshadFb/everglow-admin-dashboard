@@ -18,9 +18,9 @@ import { ReportDetails } from "@/features/reports/report-details";
 import { ReportEvidence } from "@/features/reports/report-evidence";
 import { ChildSafetySteps, DeadlineNote } from "@/features/reports/report-guidance";
 import { historyOf } from "@/features/reports/report-history";
-import { readReportId } from "@/features/reports/report-view";
 import type { Report } from "@/lib/api/reports";
 import { requireStaff } from "@/lib/auth/staff";
+import { readId } from "@/lib/read-id";
 import { serverNow } from "@/lib/time";
 
 /** For the decisions, which run as this page's own actions: the API gets 30 seconds to make a change. */
@@ -40,7 +40,7 @@ const StatusBadge = ({ status }: Pick<Report, "status">) =>
 
 const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
   const { id: staffId } = await requireStaff();
-  const reportId = readReportId((await params).reportId);
+  const reportId = readId((await params).reportId);
   if (!reportId) notFound();
 
   const opened = await openReport(reportId);

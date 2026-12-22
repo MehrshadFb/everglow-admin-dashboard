@@ -13,7 +13,7 @@ const WORK = "Work";
 export const navigation: NavGroup[] = [
   { label: null, items: [{ label: "Overview", href: "/", icon: "overview" }] },
   { label: "Review", items: [{ label: "Reports", href: "/reports", icon: "reports" }] },
-  { label: "Manage", items: [] },
+  { label: "Manage", items: [{ label: "Accounts", href: "/accounts", icon: "accounts" }] },
   { label: "Measure", items: [] },
   { label: "Record", items: [{ label: "Audit Log", href: "/audit-log", icon: "audit" }] },
   { label: WORK, items: [{ label: "Issues", href: "/issues", icon: "issues" }] },
