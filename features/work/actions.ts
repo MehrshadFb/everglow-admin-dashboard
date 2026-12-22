@@ -3,12 +3,17 @@
 import { refresh } from "next/cache";
 import type { Actor } from "@/features/work/access";
 import { createIssue } from "@/features/work/create-issue";
+import { type EditableIssue, toEditable } from "@/features/work/editable-issue";
+import { getIssue } from "@/features/work/get-issue";
 import { describeRefusal, NOT_NOW, type Refusal } from "@/features/work/refusals";
+import { updateIssue, type UpdateIssueInput } from "@/features/work/update-issue";
 import { getWorkAccess } from "@/features/work/work-access";
 import { WorkError } from "@/features/work/work-error";
 import { ApiError } from "@/lib/api/api-error";
 
-export type Answer<T> = { saved: T; refusal?: undefined } | { refusal: Refusal };
+export type Answer<T> =
+  | { saved: T; refusal?: undefined }
+  | { refusal: Refusal; /** With "someone changed this": how it is now. */ newer?: EditableIssue };
 
 /** Never redirects, unlike a page: someone is writing, and leaving would take their text away. */
 const whoAsks = async (): Promise<Actor | Refusal> => {
@@ -27,7 +32,10 @@ const whoAsks = async (): Promise<Actor | Refusal> => {
  * functions check every value and whether this person may do it. The guard has already refused a request from another
  * site or without a session.
  */
-const run = async <T>(change: (actor: Actor) => Promise<T>): Promise<Answer<T>> => {
+const run = async <T>(
+  change: (actor: Actor) => Promise<T>,
+  readNewer?: (actor: Actor) => Promise<EditableIssue>,
+): Promise<Answer<T>> => {
   const actor = await whoAsks();
   if ("message" in actor) return { refusal: actor };
 
@@ -40,10 +48,28 @@ const run = async <T>(change: (actor: Actor) => Promise<T>): Promise<Answer<T>> 
     if (!(error instanceof WorkError)) throw error;
     // A refusal is an everyday answer. An outage belongs in the log, and the message never holds what was written.
     if (error.code === "UNAVAILABLE") console.error(error.message);
-    return { refusal: describeRefusal(error) };
+    const refusal = describeRefusal(error);
+    if (error.code !== "CHANGED_SINCE" || !readNewer) return { refusal };
+    // Without the newer version the refusal still says what to do.
+    return { refusal, newer: await readNewer(actor).catch(() => undefined) };
   }
 };
 
 /** The new issue's key. */
 export const addIssue = async (input: Parameters<typeof createIssue>[1]): Promise<Answer<string>> =>
   run(async (actor) => (await createIssue(actor, input)).key);
+
+const requireText = (value: unknown) => {
+  if (typeof value !== "string") throw new WorkError("NOT_FOUND");
+  return value;
+};
+
+/** Saves the fields that are named, if the issue is still at this version. */
+export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<Answer<null>> =>
+  run(
+    async (actor) => {
+      await updateIssue(actor, requireText(key), input);
+      return null;
+    },
+    async (actor) => toEditable(await getIssue(actor, key)),
+  );
