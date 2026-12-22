@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeOf, inPeriod, standsOut } from "@/features/measure/words";
+import { changeOf, inPeriod, pointsBetween, share, standsOut } from "@/features/measure/words";
 
 describe("inPeriod", () => {
   const range = { from: "2026-11-21", to: "2026-12-20", days: 30, collectedFrom: "2026-01-01", daysCounted: 30 };
@@ -79,5 +79,27 @@ describe("standsOut", () => {
 
   it("has nothing to add to zeros", () => {
     expect(standsOut(days(14, () => 0))).toBe("");
+  });
+});
+
+describe("share", () => {
+  it("is unknown, not 0%, when there is nothing to divide by", () => {
+    expect(share(0, 0)).toBeNull();
+    expect(share(null, 5)).toBeNull();
+    expect(share(1, 4)).toBe(0.25);
+  });
+});
+
+describe("pointsBetween", () => {
+  it.each([
+    [0.55, 0.5, { text: "+5 pts", tone: "good" }],
+    [0.49, 0.5, { text: "−1 pt", tone: "bad" }],
+    [0.501, 0.499, { text: "No change", tone: "plain" }],
+  ])("compares %d with %d", (now, before, change) => {
+    expect(pointsBetween(now, before, "good")).toEqual(change);
+  });
+
+  it("says nothing when one side is unknown", () => {
+    expect(pointsBetween(0.5, null, "good")).toBeUndefined();
   });
 });
