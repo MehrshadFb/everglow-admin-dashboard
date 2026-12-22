@@ -321,3 +321,38 @@ export type PlatformModerationControllerGetReportResponses = {
 };
 
 export type PlatformModerationControllerGetReportResponse = PlatformModerationControllerGetReportResponses[keyof PlatformModerationControllerGetReportResponses];
+
+export type PlatformModerationControllerEvidenceData = {
+    body?: never;
+    path: {
+        reportId: string;
+    };
+    query?: never;
+    url: '/api/v2/admin/reports/{reportId}/evidence';
+};
+
+export type PlatformModerationControllerEvidenceErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type PlatformModerationControllerEvidenceError = PlatformModerationControllerEvidenceErrors[keyof PlatformModerationControllerEvidenceErrors];
+
+export type PlatformModerationControllerEvidenceResponses = {
+    /**
+     * The reported image
+     */
+    200: Blob | File;
+};
+
+export type PlatformModerationControllerEvidenceResponse = PlatformModerationControllerEvidenceResponses[keyof PlatformModerationControllerEvidenceResponses];
