@@ -1,0 +1,100 @@
+import "server-only";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import ReactMarkdown, { type Options } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Icon } from "@/components/ui/icon";
+import { isTooMuchToParse } from "@/features/work/markdown-limits";
+import { keepLineBreaks, limitDepth, linkMentions, type Mentions } from "@/features/work/markdown-plugins";
+
+/** Everything else, such as `javascript:`, a page of this dashboard or an address without a protocol, isn't a link. */
+const SAFE_URL = /^(https?:\/\/|mailto:)/i;
+
+const link = "text-blue-900 underline underline-offset-2 wrap-anywhere hover:text-gray-1000";
+
+const OutsideLink = ({ href, children }: { href: string | undefined; children: ReactNode }) =>
+  href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={link}>
+      {children}
+    </a>
+  ) : (
+    <>{children}</>
+  );
+
+/** All one size, and below the title of the card they are in. */
+const Heading = ({ children }: { children?: ReactNode }) => <h3 className="font-semibold">{children}</h3>;
+
+const components: Options["components"] = {
+  h1: Heading,
+  h2: Heading,
+  h3: Heading,
+  h4: Heading,
+  h5: Heading,
+  h6: Heading,
+  a: ({ href, title, children, node }) =>
+    node?.properties.dataMention === undefined ? (
+      <OutsideLink href={href}>{children}</OutsideLink>
+    ) : (
+      <Link href={href ?? ""} title={title} prefetch={false} className={link}>
+        {children}
+      </Link>
+    ),
+  // Loading a picture from another site would tell that site who is reading, so it is only a link to it.
+  img: ({ src, alt }) => (
+    <OutsideLink href={typeof src === "string" ? src : undefined}>Image{alt ? `: ${alt}` : ""}</OutsideLink>
+  ),
+  // The boxes of a checklist. They are ticked by editing the text.
+  input: ({ checked }) => (
+    <span
+      role="img"
+      aria-label={checked ? "Done:" : "To do:"}
+      className={`absolute top-0.5 left-0 flex size-4 items-center justify-center rounded-[3px] border ${checked ? "border-gray-1000 bg-gray-1000 text-background" : "border-gray-500"}`}
+    >
+      {checked && <Icon name="check" />}
+    </span>
+  ),
+  // Without the ids and labels of footnotes, which would repeat with every comment on the page.
+  li: ({ className, children }) =>
+    className?.includes("task-list-item") ? (
+      <li className="relative -ml-5 list-none pl-6.5">{children}</li>
+    ) : (
+      <li>{children}</li>
+    ),
+  section: ({ children }) => <section className="flex flex-col gap-2">{children}</section>,
+  table: ({ children }) => (
+    <div role="region" aria-label="Table" tabIndex={0} className="overflow-x-auto rounded-table ring-1 ring-gray-200">
+      <table className="w-full text-left [&_td]:border-t [&_td]:border-gray-200 [&_td]:px-3 [&_td]:py-2 [&_th]:bg-background-subtle [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
+        {children}
+      </table>
+    </div>
+  ),
+};
+
+const blocks =
+  "flex min-w-0 flex-col gap-3 text-pretty wrap-anywhere [&_ul]:list-disc [&_ol]:list-decimal [&_:is(ul,ol)]:flex [&_:is(ul,ol)]:flex-col [&_:is(ul,ol)]:gap-1.5 [&_:is(ul,ol)]:pl-5 [&_li>:is(ul,ol,pre)]:mt-1.5 [&_li>p+p]:mt-1.5 [&_blockquote]:flex [&_blockquote]:flex-col [&_blockquote]:gap-2 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-500 [&_blockquote]:pl-3 [&_blockquote]:text-gray-900 [&_hr]:border-gray-200 [&_code]:rounded-[4px] [&_code]:bg-gray-100 [&_code]:px-1.25 [&_code]:py-px [&_code]:font-mono [&_code]:text-[13px] [&_pre]:rounded-table [&_pre]:bg-background-subtle [&_pre]:p-3 [&_pre]:whitespace-pre-wrap [&_pre_code]:bg-transparent [&_pre_code]:p-0";
+
+/** Called and not rendered, so that a text it can't take is caught here instead of taking the whole page down. */
+const draw = (text: string, mentions: Mentions) => {
+  const asTyped = <p className="whitespace-pre-wrap">{text}</p>;
+  if (isTooMuchToParse(text)) return asTyped;
+  try {
+    return ReactMarkdown({
+      children: text,
+      remarkPlugins: [remarkGfm, limitDepth, linkMentions(mentions), keepLineBreaks],
+      components,
+      urlTransform: (url, _key, { properties }) =>
+        properties.dataMention !== undefined || SAFE_URL.test(url) ? url : undefined,
+    });
+  } catch {
+    return asTyped;
+  }
+};
+
+/**
+ * Shows what someone wrote. People and agents write it, so it is treated as hostile: it becomes React elements and
+ * never HTML, HTML in it is shown as text, and no address in it is loaded or followed by itself. The rules are in
+ * docs/work-model.md.
+ */
+export const Markdown = ({ text, mentions }: { text: string; mentions: Mentions }) => (
+  <div className={blocks}>{draw(text, mentions)}</div>
+);
