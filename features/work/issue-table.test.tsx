@@ -69,13 +69,17 @@ describe("a row of the list", () => {
   });
 
   it("names every issue in one dialog when the connection is gone", async () => {
+    let disconnect = () => {};
     vi.mocked(saveIssue).mockImplementation(
-      () => new Promise((_, reject) => setTimeout(() => reject(new Error("offline")), 20)),
+      () =>
+        new Promise((_, reject) => {
+          disconnect = () => reject(new Error("offline"));
+        }),
     );
     render(table(issues));
     await pick(`${keys[0]} Status: Todo`, "Done");
     await pick(`${keys[1]} Status: Todo`, "Done");
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 40)));
+    await act(async () => disconnect());
     expect(saveIssue).toHaveBeenCalledOnce();
     expect(screen.getByRole("dialog").textContent).toContain(`${keys[0]} Save photos, ${keys[1]} Save photos`);
     expect(screen.getAllByRole("button", { name: /Status: Todo/ })).toHaveLength(2);
