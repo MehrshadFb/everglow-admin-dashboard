@@ -8,7 +8,8 @@ import { issueFields } from "@/features/work/create-issue";
 import { inWorkTransaction, type WorkTransaction } from "@/features/work/database";
 import { parseInput } from "@/features/work/input";
 import { requireIssueNumber } from "@/features/work/issue-key";
-import { type IssueDetails, issueDetailsSelect, toIssue } from "@/features/work/issue-shape";
+import { type IssueDetails, requireIssue } from "@/features/work/issue-shape";
+import { saveMentions } from "@/features/work/mentions";
 import { WorkError } from "@/features/work/work-error";
 
 const updateIssueSchema = z.strictObject({
@@ -83,7 +84,7 @@ export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueI
 
   return inWorkTransaction(async (tx) => {
     const id = await lockIssue(tx, number);
-    const before = toIssue(await tx.issue.findUniqueOrThrow({ where: { id }, select: issueDetailsSelect }));
+    const before = await requireIssue(tx, id);
     if (before.version !== version) throw new WorkError("CHANGED_SINCE");
 
     const changed = pickChanged(valuesOf(before), wanted);
@@ -95,13 +96,14 @@ export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueI
     const at = new Date();
     const { labelIds, ...values } = changed;
     const labels = labelIds && { deleteMany: {}, create: labelIds.map((labelId) => ({ labelId })) };
-    const after = toIssue(
-      await tx.issue.update({
-        where: { id },
-        data: { ...values, labels, version: { increment: 1 }, updatedAt: at },
-        select: issueDetailsSelect,
-      }),
-    );
+    await tx.issue.update({
+      where: { id },
+      data: { ...values, labels, version: { increment: 1 }, updatedAt: at },
+    });
+    if (values.description !== undefined) {
+      await saveMentions(tx, { issueId: id, commentId: null, markdown: values.description });
+    }
+    const after = await requireIssue(tx, id);
     const entries = describeChanges(before, after, changed).map((data) => ({ kind: "CHANGED", data }) as const);
     await recordActivity(tx, { actor, at, issueId: id, entries });
     return after;

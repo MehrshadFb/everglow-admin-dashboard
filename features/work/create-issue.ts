@@ -6,7 +6,8 @@ import { requireChoices } from "@/features/work/choices";
 import { inWorkTransaction } from "@/features/work/database";
 import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
 import { markdownSchema, parseInput, titleSchema } from "@/features/work/input";
-import { issueDetailsSelect, toIssue } from "@/features/work/issue-shape";
+import { requireIssue } from "@/features/work/issue-shape";
+import { saveMentions } from "@/features/work/mentions";
 
 /** The values an issue holds, checked one by one. Editing uses the same ones. */
 export const issueFields = {
@@ -42,7 +43,7 @@ export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
 
     const at = new Date();
     const { actorId, actingForId } = madeBy(actor);
-    const { id, ...issue } = await tx.issue.create({
+    const { id } = await tx.issue.create({
       data: {
         ...values,
         labels: { create: labelIds.map((labelId) => ({ labelId })) },
@@ -51,9 +52,10 @@ export const createIssue = async (actor: Actor, input: CreateIssueInput) => {
         createdAt: at,
         updatedAt: at,
       },
-      select: { id: true, ...issueDetailsSelect },
+      select: { id: true },
     });
+    await saveMentions(tx, { issueId: id, commentId: null, markdown: values.description });
     await recordActivity(tx, { actor, at, issueId: id, entries: [{ kind: "CREATED", data: {} }] });
-    return toIssue(issue);
+    return requireIssue(tx, id);
   });
 };
