@@ -64,6 +64,28 @@ export const zPlatformAccountResponseDto = z.object({
     role: zPlatformRole
 });
 
+export const zAccountListItemDto = z.object({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    username: z.string().max(30).nullable(),
+    createdAt: z.iso.datetime(),
+    suspendedAt: z.iso.datetime().nullable(),
+    deletionStartedAt: z.iso.datetime().nullable(),
+    eventCount: z.number(),
+    reportsReceivedCount: z.number()
+});
+
+export const zAccountListResponseDto = z.object({
+    items: z.array(zAccountListItemDto),
+    nextCursor: z.string().nullable()
+});
+
+export const zAccountStatus = z.enum([
+    'ACTIVE',
+    'SUSPENDED',
+    'DELETING'
+]);
+
 /**
  * Why the report closed. Null while OPEN, and on reports closed before it was recorded.
  */
