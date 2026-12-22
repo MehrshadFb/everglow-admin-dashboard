@@ -7,6 +7,12 @@ const setOpen = (isOpen: boolean) => document.querySelectorAll("dialog").forEach
  * browser has to check the rest.
  */
 export const stubDialog = () => {
+  // Nothing has a size here, so nothing ever changes it.
+  window.ResizeObserver ??= class {
+    observe = () => {};
+    unobserve = () => {};
+    disconnect = () => {};
+  };
   Object.assign(HTMLDialogElement.prototype, { showModal: () => setOpen(true), close: () => setOpen(false) });
   // A dialog ignores the second click of a double click. Here every look at the clock is a second later.
   const now = Date.now;
