@@ -1,0 +1,61 @@
+import type { Refusal } from "@/components/ui/confirm-dialog";
+
+const refusals: Record<string, Refusal> = {
+  REPORT_ALREADY_RESOLVED: {
+    message: "Someone else closed this report first, so nothing was done. Reload to see what they decided.",
+    next: "reload",
+  },
+  REPORTED_MEMBER_GONE: {
+    message:
+      "Their account has been deleted since, so there is nobody to remove. Reload to see what is left to decide.",
+    next: "reload",
+  },
+  REPORTED_PHOTO_GONE: {
+    message: "There is no photo left to remove. Reload to see what is left to decide.",
+    next: "reload",
+  },
+  NOT_FOUND: { message: "It doesn’t exist any more, so nothing was done. Reload to see what is left.", next: "reload" },
+  LAST_ORGANIZER: {
+    message: "They are the event’s only organizer, so they can’t be removed. Suspend the event or the account instead.",
+    next: "stop",
+  },
+  CANNOT_RESOLVE_OWN_REPORT: {
+    message:
+      "You filed a report on this, or it is about you. Another moderator has to decide it: send them the report’s ID.",
+    next: "stop",
+  },
+  CANNOT_HANDLE_OWN_REPORT: {
+    message: "This is about you. Another moderator has to handle it: send them the report’s ID.",
+    next: "stop",
+  },
+  CANNOT_DECIDE_OWN_CASE: {
+    message: "You are part of this case. Another moderator has to decide it: send them the report’s ID.",
+    next: "stop",
+  },
+  CANNOT_SUSPEND_MODERATOR: {
+    message: "This account belongs to a moderator, and those can’t be suspended.",
+    next: "stop",
+  },
+  PLATFORM_MODERATOR_ONLY: { message: "Your account no longer has access, so nothing was done.", next: "stop" },
+  ACCOUNT_SUSPENDED: { message: "Your account no longer has access, so nothing was done.", next: "stop" },
+  UNAUTHORIZED: { message: "Your sign-in ended, so nothing was done. Reload to sign in again.", next: "reload" },
+  RATE_LIMIT_EXCEEDED: { message: "Too many requests, so nothing was done. Try again in a minute.", next: "retry" },
+};
+
+/** For when the answer got lost: the change may have been made, so nobody should send it again blindly. */
+export const UNCERTAIN: Refusal = {
+  message:
+    "Everglow didn’t give a clear answer, so this may or may not have happened. Reload to see before you try again.",
+  next: "reload",
+};
+
+/** The API's refusal in words that say what to do now. */
+export const describeRefusal = ({ code, status }: { code: string; status: number | null }): Refusal => {
+  const known = Object.hasOwn(refusals, code) ? refusals[code] : undefined;
+  if (known) return known;
+  // The API turned it down, for a reason this dashboard doesn't know.
+  if (status !== null && status >= 400 && status < 500) {
+    return { message: "Everglow didn’t accept this, so nothing was done.", next: "stop" };
+  }
+  return UNCERTAIN;
+};
