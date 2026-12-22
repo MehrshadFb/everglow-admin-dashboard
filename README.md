@@ -54,6 +54,7 @@ Staff sign in with Google, through Auth0. The API then decides who gets in: `GET
 
 - **Every page and route needs a session.** `proxy.ts` runs before all of them, and the few exceptions are named in `lib/auth/guard.ts`. A new page is protected without doing anything.
 - **Every staff page also starts with `requireStaff()`**, which asks the API again on the server.
+- **The issue tracker's pages start with `requireWork()` instead**, because it also lets in people who may use only the tracker. They see nothing else, and [docs/work-model.md](docs/work-model.md) says who they are. These pages live in `app/(work)/`, apart from the staff pages in `app/(staff)/`.
 - **The access token stays on the server**, inside an encrypted cookie that scripts can't read.
 - **A session ends** after an hour without use, and after 12 hours at most.
 
@@ -71,7 +72,7 @@ The dashboard has its own application in the Everglow tenant, apart from the pho
 
 The tracker keeps the team's issues in a small Postgres of its own. It holds nothing about the app's users and never connects to the app's database. [docs/work-model.md](docs/work-model.md) explains what is in it.
 
-Everything else runs without it. On your own machine, with Docker:
+Everything else runs without it: with no `WORK_DATABASE_URL`, the sidebar has no Work section. On your own machine, with Docker:
 
 ```bash
 pnpm db:up        # Postgres on port 5434

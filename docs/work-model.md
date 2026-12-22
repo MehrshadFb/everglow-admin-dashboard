@@ -48,6 +48,8 @@ The Everglow API decides who is staff. The tracker adds people who may use only 
 
 - **A person is matched by their Auth0 id** (`authSubject`), taken from the checked session. It is the same for staff and for others, and it doesn't change when a name or an email address does. No email address is stored.
 - **`WHOLE_DASHBOARD` here opens nothing by itself.** Accounts, events and reports still ask the API on every page, and a Work Only person has no role there.
+- **`requireWork()` is the way in for a page.** It asks the API, and passes "not staff" on to the tracker only for the one answer that says so (`403 PLATFORM_MODERATOR_ONLY`). When the tracker is down, staff see that on its pages and the rest of the dashboard still works; nobody else gets in until it is back.
+- **A Work Only person who opens another page** is refused by the API as before, sent to `/no-access`, and from there to the issues.
 - **`enterWork()` gives an `Actor`**, and every function takes one first. Never make an `Actor` from something a browser sent.
 - **Adding a Work Only person** will make a record without an Auth0 id and a link that works once. Whoever signs in through the link gets their id saved on it. That needs one more table, for the links.
 
