@@ -3,11 +3,11 @@
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { type Account, AccountMenu } from "@/components/shell/account-menu";
 import { NavLinks } from "@/components/shell/nav-links";
-import { navigation } from "@/components/shell/navigation";
+import type { NavGroup } from "@/components/shell/navigation";
 import { Icon } from "@/components/ui/icon";
 
 /** A column beside the page. On a narrow screen, a bar above it that opens with the Menu button. */
-export const Sidebar = ({ account }: { account: Account }) => {
+export const Sidebar = ({ account, groups }: { account: Account; groups: NavGroup[] }) => {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -46,7 +46,7 @@ export const Sidebar = ({ account }: { account: Account }) => {
       <div id={panelId} className={`min-h-0 flex-1 flex-col gap-2 pt-3 lg:flex ${open ? "flex" : "hidden"}`}>
         {/* The padding leaves room for the focus ring, which scrolling would cut off. */}
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto p-1">
-          <NavLinks groups={navigation} onNavigate={() => setOpen(false)} />
+          <NavLinks groups={groups} onNavigate={() => setOpen(false)} />
         </div>
         <AccountMenu {...account} />
       </div>
