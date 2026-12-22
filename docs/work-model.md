@@ -106,7 +106,7 @@ Descriptions and comments are stored exactly as written, by people and by agents
 None of these change the tables above.
 
 - **GitHub.** `PullRequest` holds the number, title, branch, state and checks, and `IssuePullRequest` links it to issues and says whether merging closes them. The rules table says which event moves an issue where. GitHub becomes a third kind of member, so "Moved to In Review" has an author, and the entry's `data` names the pull request. It goes through `updateIssue()`, so a merge can't close an issue with open sub-issues either.
-- **The MCP server for agents,** and the page where people connect one.
+- **The page where people connect an agent.** The address agents call is there: [mcp.md](mcp.md).
 - **Import from Linear.** `LinearImport` maps each Linear id to a row here, so running it again updates instead of adding. It writes the numbers and dates directly and then moves the sequence past the highest number. It has to run **before the first issue is made here**, or that issue takes a number Linear already used. It has to choose a type and an area for issues without one, and report loops and open issues under closed parents.
 - **Also possible:** a template on `IssueType`, a "duplicate of" link on `Issue`, notifications from `Mention`.
 

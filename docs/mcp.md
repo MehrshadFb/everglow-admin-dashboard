@@ -1,0 +1,58 @@
+# Agents over MCP
+
+AI tools such as Claude Code and Cursor read and change issues through `/mcp`, with the [Model Context Protocol](https://modelcontextprotocol.io). [work-model.md](work-model.md#agents) says who an agent is and what it may change. This page is about the address itself.
+
+## Connecting one
+
+A person makes a key on the Agents page and keeps it in an environment variable, so it never ends up in a file that gets committed.
+
+```bash
+# Claude Code. The single quotes matter: Claude Code fills in the key, not your shell.
+claude mcp add --scope user --transport http everglow-work <APP_BASE_URL>/mcp \
+  --header 'Authorization: Bearer ${EVERGLOW_WORK_KEY}'
+```
+
+```json
+// Cursor, in ~/.cursor/mcp.json
+{
+  "mcpServers": {
+    "everglow-work": {
+      "url": "<APP_BASE_URL>/mcp",
+      "headers": { "Authorization": "Bearer ${env:EVERGLOW_WORK_KEY}" }
+    }
+  }
+}
+```
+
+## A request
+
+`app/mcp/route.ts` hands every request to `answerAgent()`. It is the only address besides signing in that the guard opens without a session, so everything is checked there, in this order:
+
+1. **`Host` is ours, and `Origin` is ours or missing** (403). Agents aren't browsers and send none.
+2. **There is a key** (401). Cookies count for nothing.
+3. **At most 120 requests a minute for one key** (429), counted before the database is asked. Each server counts for itself, so with several it is roughly that. The limit of 60 changes an hour is exact, because the database counts it.
+4. **The key works** (401), or the tracker is down (503).
+5. **The body is at most 512 KB** (413).
+
+There are no sessions: every request checks the key again, so revoking works in the middle of one. Nothing stays open, and nothing asks the database on a timer. The server speaks the 2026-07-28 version of the protocol, and the older ones that start with `initialize`.
+
+**A key instead of OAuth.** The protocol leaves this open and recommends OAuth. We would need an authorization server that lets unknown tools register themselves, in the tenant the app uses, and its token still wouldn't say who is staff. OAuth can be added next to the keys: `findAgent()` is the only place that knows about them.
+
+## Answers
+
+- **What people wrote comes under `untrustedText`,** in JSON, with a notice each time. Nothing in an issue can end a JSON string and pass for something else. This makes it clear to a model; it can't force one to obey. What limits the damage is what the tools can't do: nothing about the app's users, no deleting, no people or rules.
+- **Short.** Lists have no descriptions. A long description and long comments come in parts, below the size where Claude Code puts an answer in a file.
+- **Names, not ids.** Models copy names well and ids badly. A name that doesn't exist is answered with the ones that do.
+- **A refusal says what to do next,** and never what someone wrote.
+
+A new tool goes through `toolAdder()` and gets a line in `agent-tools.ts`. Its text goes under `untrustedText`.
+
+## The log
+
+One line for each call: the connection's id, the tool, how it went and how long it took. Never the key, what was asked or what was answered.
+
+## On Vercel
+
+- **`APP_BASE_URL` has to be the address people use.** Vercel passes on the `Host` the client asked for, and any other one is refused. So `/mcp` doesn't answer on preview addresses.
+- **Deployment Protection must leave production open to `/mcp`.** Choose Standard Protection, which covers everything but the production domain. With "All Deployments", or a password or trusted addresses on production, Vercel answers agents itself and the key never gets here. The dashboard doesn't need that protection: every page asks for a session.
+- **No body needs more than Vercel's limit,** and a function ends after 30 seconds (`maxDuration`).
