@@ -46,3 +46,23 @@ export const FilterLinks = ({ label, items }: LinkChoicesProps) => (
     </ul>
   </nav>
 );
+
+/** Other ways to show the same things, such as a list or a board. */
+export const SwitchLinks = ({ label, items }: LinkChoicesProps) => (
+  <nav aria-label={label} className="rounded-control bg-gray-100 p-0.5">
+    <ul className="flex gap-0.5">
+      {items.map(({ label: name, href, current }) => (
+        <li key={name}>
+          <Link
+            href={href}
+            prefetch={false}
+            aria-current={current ? "page" : undefined}
+            className="flex h-7 items-center rounded-control px-3 font-medium text-gray-900 hover:text-gray-1000 aria-[current=page]:bg-background aria-[current=page]:text-gray-1000 aria-[current=page]:shadow-card"
+          >
+            {name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </nav>
+);
