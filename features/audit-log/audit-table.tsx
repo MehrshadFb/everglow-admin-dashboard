@@ -7,7 +7,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Cell, RowHeader, Table, TableRow } from "@/components/ui/table";
 import { DateTime } from "@/components/ui/time";
 import { actionLabels } from "@/features/audit-log/action-labels";
-import { nameOf, PersonLine } from "@/features/audit-log/audit-person";
+import { AccountName, nameOf, PersonLine } from "@/features/audit-log/audit-person";
 import { columns, MIN_WIDTH } from "@/features/audit-log/audit-table-skeleton";
 import { type AuditView, isFiltered, viewHref } from "@/features/audit-log/audit-view";
 import { EntryDetails } from "@/features/audit-log/entry-details";
@@ -68,7 +68,11 @@ const About = ({ report, event, account }: AuditEntry) => {
   if (report) return <ReportAbout report={report} event={event} />;
   if (event) return <span className="wrap-anywhere">{event.title ?? "Deleted event"}</span>;
   // The ID is in the next column.
-  return account && <TwoLines first={nameOf(account)} second={account.name && <PersonLine person={account} />} />;
+  return (
+    account && (
+      <TwoLines first={<AccountName person={account} />} second={account.name && <PersonLine person={account} />} />
+    )
+  );
 };
 
 const SubjectId = ({ report, event, account }: AuditEntry) => {

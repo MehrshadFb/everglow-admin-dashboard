@@ -42,6 +42,20 @@ describe("AuditTable", () => {
     expect(row.queryByRole("link", { name: /Report/ })).toBeNull();
   });
 
+  it("leads to an account, and not to one whose name is gone", async () => {
+    const account = { id: "a0000000-0000-4000-8000-000000000001", name: "Petra Lund", username: "petra.lund" };
+    await show([
+      sampleAuditEntry({ action: "REPORT_MEMBER_REMOVED", account }),
+      sampleAuditEntry({ id: "2", action: "ACCOUNT_SUSPENDED", report: null, event: null, account }),
+      sampleAuditEntry({ id: "3", action: "ACCOUNT_SUSPENDED", report: null, event: null, account: noName }),
+    ]);
+    const links = screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/accounts"));
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      `/accounts/${account.id}`,
+      `/accounts/${account.id}`,
+    ]);
+  });
+
   it.each<[Partial<AuditEntry>, string]>([
     [{ action: "REPORT_DISMISSED", details: { closedReports: 1, deletedPhotos: 0 } }, "Dismissed a report"],
     [
