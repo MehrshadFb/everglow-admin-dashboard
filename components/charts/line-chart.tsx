@@ -22,12 +22,13 @@ export const LineChart = ({ label, points, series, format = "count", height = 20
     up: largestOf(points, (point) => Math.max(0, ...series.map((one) => valueOf(point, one) ?? 0))),
     format,
   });
+  const lastNumber = series.length === 1 ? dotsOf(points, series[0]!).find(({ isLast }) => isLast) : undefined;
 
   return (
     <div className="flex flex-col gap-4">
       {series.length > 1 && <Legend series={series} mark="line" />}
       {/* The room on the right is for the last number, which stands beside its dot. */}
-      <div className={series.length === 1 ? "pr-8" : ""}>
+      <div style={{ paddingRight: lastNumber && `${formatValue(lastNumber.value, format).length}ch` }}>
         <ChartFrame
           label={label}
           points={points}
@@ -63,7 +64,7 @@ export const LineChart = ({ label, points, series, format = "count", height = 20
                   className="absolute -bottom-1.5 -left-1.5 size-3 rounded-full border-2 border-background"
                   style={{ background: chartColor(one.color) }}
                 />
-                {isLast && series.length === 1 && (
+                {isLast && lastNumber && (
                   <span className="absolute -bottom-2.25 left-2 rounded-control bg-background px-0.5 text-[13px] leading-4.5 font-medium whitespace-nowrap">
                     {formatValue(value, format)}
                   </span>
