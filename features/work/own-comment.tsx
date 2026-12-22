@@ -72,6 +72,7 @@ export const OwnComment = ({ comment, whose, issueKey, people, memberId, header,
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!hasDraft) return close();
+    sayDone(null);
     const version = isNewer ? comment.version : draft.version;
     const answer = await send(() => changeComment({ id: comment.id, version }, body));
     if (!answer) return;
@@ -98,6 +99,7 @@ export const OwnComment = ({ comment, whose, issueKey, people, memberId, header,
   };
 
   const remove = async () => {
+    sayDone(null);
     const answer = await removeComment({ id: comment.id, version: comment.version }).catch(() => ({
       refusal: UNCERTAIN,
     }));

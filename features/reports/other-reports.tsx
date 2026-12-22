@@ -34,7 +34,7 @@ const About = ({ other, report }: { other: ReportListItem; report: Report }) => 
 /** The API finds reports by event, not by person, so this is where a pattern can show. */
 const findOthers = async (report: Report, eventId: string) => {
   const pages = await Promise.all(
-    (["PLATFORM", "ORGANIZERS"] as const).map((queue) => listReports({ queue, status: "OPEN", eventId })),
+    (["PLATFORM", "ORGANIZERS"] as const).map((queue) => listReports({ queue: [queue], status: ["OPEN"], eventId })),
   );
   return {
     reports: pages.flatMap((page) => page.items).filter(({ id }) => id !== report.id),

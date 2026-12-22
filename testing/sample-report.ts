@@ -21,6 +21,7 @@ export const sampleReport = (changes: Partial<Report> = {}): Report => ({
   escalationReasons: ["SEVERE_REASON", "INTIMATE_IMAGE"],
   escalatedAt: "2026-12-17T10:12:00.000Z",
   removalDueAt: "2026-12-19T10:12:00.000Z",
+  dueAt: "2026-12-19T10:12:00.000Z",
   authorityReportedAt: null,
   holdUntil: null,
   holdReason: null,

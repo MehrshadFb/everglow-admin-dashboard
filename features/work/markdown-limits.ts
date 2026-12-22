@@ -7,8 +7,11 @@ const MAX_MARKS = 3_000;
 const MAX_LINES = 3_000;
 const MAX_CELLS = 20_000;
 
-/** Each of these may open something that the parser then looks for the end of, or a list or a quote. */
-const MARK = /[*_~[\]!<>`&@\\]|[-+](?=[ \t])|\d[.)](?=[ \t])/g;
+/**
+ * Each of these may open something that the parser then looks for the end of, or a list or a quote. An address becomes a
+ * link that is many times longer. In "[a](https://…" and "<https://…" the brackets already count for it.
+ */
+const MARK = /[*_~[\]!<>`&@\\]|(?<!\]\(|<)https?:\/\/|[-+](?=[ \t])|\d[.)](?=[ \t])/gi;
 
 const countOf = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
 
