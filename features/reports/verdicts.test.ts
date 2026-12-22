@@ -24,9 +24,23 @@ describe("verdictsFor", () => {
 
   it("deletes a member's other photos to begin with only for child safety", () => {
     const photosOf = (reason: "SPAM" | "CHILD_SAFETY") =>
-      verdicts({ reason }).find(({ value }) => value === "REMOVE_MEMBER")!.otherPhotos;
+      verdicts({ reason }).find(({ value }) => value === "REMOVE_MEMBER")!.otherPhotos?.initial;
     expect(photosOf("SPAM")).toBe("KEEP");
     expect(photosOf("CHILD_SAFETY")).toBe("DELETE");
+  });
+
+  it("asks to type a word only before something is deleted for good", () => {
+    const words = (changes: Parameters<typeof sampleReport>[0]) =>
+      Object.fromEntries(verdicts(changes).map(({ value, finalWord }) => [value, finalWord]));
+    expect(words({})).toEqual({ REMOVE_PHOTO: "petra.lund", REMOVE_MEMBER: "petra.lund", DISMISS: null });
+    // Removing a member deletes nothing by itself: the ban can be lifted.
+    expect(words({ targetType: "MEMBER", reason: "SPAM", photoId: null })).toEqual({
+      REMOVE_MEMBER: null,
+      DISMISS: null,
+    });
+    expect(words({ photoId: null, reason: "SPAM" })).toMatchObject({ REMOVE_PHOTO: null });
+    expect(words({ targetType: "EVENT", reason: "SPAM" })).toEqual({ SUSPEND_EVENT: null, DISMISS: null });
+    expect(words({ targetType: "EVENT" })).toMatchObject({ REMOVE_PHOTO: sampleReport().eventTitle });
   });
 
   it("asks to report child abuse first, until a number is recorded, but never before a dismissal", () => {

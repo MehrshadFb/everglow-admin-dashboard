@@ -4,6 +4,7 @@ import { ChartEmpty, ChartError, ReloadButton, TextSkeleton } from "@/components
 import { ChartTable } from "@/components/charts/chart-table";
 import { ColumnChart } from "@/components/charts/column-chart";
 import type { ValueFormat } from "@/components/charts/format";
+import { LineChart } from "@/components/charts/line-chart";
 import { hasNumbers, type Point, type Series } from "@/components/charts/points";
 import { LoadBoundary } from "@/components/ui/load-boundary";
 import type { Period } from "@/features/measure/period";
@@ -74,7 +75,7 @@ export const NothingCounted = () => (
   </ChartEmpty>
 );
 
-type ColumnCardProps = CardText & {
+type TimeCardProps = CardText & {
   /** The answer in words. Shown in the place of the question once there are numbers. */
   answer: ReactNode;
   step: "Day" | "Week";
@@ -86,19 +87,11 @@ type ColumnCardProps = CardText & {
   whatToDo?: ReactNode;
 };
 
-/** Columns over time with their table, or a word on why there are none yet. */
-export const ColumnCard = ({
-  title,
-  question,
-  answer,
-  step,
-  points,
-  series,
-  format,
-  height,
-  howToRead,
-  whatToDo,
-}: ColumnCardProps) => {
+/** A chart over time with its table, or a word on why there is nothing in it yet. */
+const timeCard = (
+  Chart: typeof ColumnChart | typeof LineChart,
+  { title, question, answer, step, points, series, format, height, howToRead, whatToDo }: TimeCardProps,
+) => {
   if (!hasNumbers(points, series)) {
     return (
       <ChartCard title={title} description={question}>
@@ -115,7 +108,13 @@ export const ColumnCard = ({
       whatToDo={whatToDo}
       table={<ChartTable label={title} step={step} points={points} series={series} format={format} />}
     >
-      <ColumnChart label={title} points={points} series={series} format={format} height={height} />
+      <Chart label={title} points={points} series={series} format={format} height={height} />
     </ChartCard>
   );
 };
+
+/** How much happened in each day or week. */
+export const ColumnCard = (props: TimeCardProps) => timeCard(ColumnChart, props);
+
+/** How something stood at the end of each day, or a rate. */
+export const LineCard = (props: TimeCardProps) => timeCard(LineChart, props);

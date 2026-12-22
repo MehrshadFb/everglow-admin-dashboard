@@ -10,6 +10,8 @@ import { UNCERTAIN } from "@/features/reports/refusals";
 type SuspendButtonProps = {
   target: { userId: string } | { eventId: string };
   label: string;
+  /** Whose account, or which event. */
+  about: string;
   warning?: string;
   /** What the dialog says will happen, a paragraph each. */
   consequences: string[];
@@ -17,7 +19,7 @@ type SuspendButtonProps = {
   done: string;
 };
 
-export const SuspendButton = ({ target, label, warning, consequences, done }: SuspendButtonProps) => {
+export const SuspendButton = ({ target, label, about, warning, consequences, done }: SuspendButtonProps) => {
   const [step, setStep] = useState<"idle" | "asking" | "done">("idle");
   const result = useRef<HTMLDivElement>(null);
 
@@ -53,6 +55,8 @@ export const SuspendButton = ({ target, label, warning, consequences, done }: Su
       {step === "asking" && (
         <ConfirmDialog
           title={label}
+          about={about}
+          finalWord={null}
           action={label}
           variant="error"
           onConfirm={suspend}
