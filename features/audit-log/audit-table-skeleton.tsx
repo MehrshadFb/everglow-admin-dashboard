@@ -11,5 +11,5 @@ export const columns: Column[] = [
 ];
 
 export const AuditTableSkeleton = () => (
-  <TableSkeleton label="Audit Log" columns={columns} minWidth={MIN_WIDTH} rowHeight="h-10" />
+  <TableSkeleton label="Audit Log" columns={columns} minWidth={MIN_WIDTH} rowHeight="h-11" />
 );
