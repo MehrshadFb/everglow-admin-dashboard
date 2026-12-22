@@ -34,7 +34,7 @@ const CommentItem = ({ comment, actor, issueKey, people }: Omit<IssueCommentsPro
   const text = <Markdown text={body} mentions={mentions} />;
 
   return (
-    <li className="flex flex-col gap-2 border-b border-gray-200 pb-5 last:border-b-0 last:pb-0">
+    <li className="flex flex-col gap-2 border-b border-gray-400 pb-5 last:border-b-0 last:pb-0">
       {isTheirs(actor, { authorId: author.id, actingForId: actingFor?.id ?? null }) ? (
         <OwnComment
           comment={{ id, version, body }}
