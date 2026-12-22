@@ -139,7 +139,7 @@ export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdi
   description: "Hides its photos, cover and description from everyone in it, and stops all changes.",
   consequences: [
     `Nobody in “${eventTitle}” can see its photos, cover or description, or change anything. Its open reports about the event itself close as upheld, except those of an intimate image.`,
-    "Its gallery still closes when it is due, and its photos are deleted then. A moderator can restore the event on its page.",
+    "Its photos are kept for as long as it is suspended, also when its gallery closes meanwhile. A moderator can restore the event on its page. A gallery that was still open then gets back the days it lost, rounded up to whole days.",
   ],
   done: `“${eventTitle}” is suspended.`,
   finalWord: null,

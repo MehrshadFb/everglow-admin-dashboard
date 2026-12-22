@@ -45,6 +45,11 @@ describe("verdictsFor", () => {
     ]);
   });
 
+  it("says that a suspended event keeps its photos", () => {
+    const [suspension] = verdicts({ targetType: "EVENT", reason: "SPAM" });
+    expect(suspension!.consequences.join(" ")).toContain("Its photos are kept for as long as it is suspended");
+  });
+
   it("asks to type a word only before something is deleted for good", () => {
     const words = (changes: Parameters<typeof sampleReport>[0]) =>
       Object.fromEntries(verdicts(changes).map(({ value, finalWord }) => [value, finalWord]));
