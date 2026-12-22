@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/card";
 import { DoneStatus } from "@/components/ui/done-status";
 
 type Say = (
-  what: string,
+  /** Null when something new is on its way, so that the last one isn't taken for it. */
+  what: string | null,
   options?: { /** Someone is still typing, so the focus stays there. */ isTyping?: boolean },
 ) => void;
 
@@ -20,7 +21,7 @@ export const CommentsCard = ({ children }: { children: ReactNode }) => {
 
   const say: Say = (what, { isTyping = false } = {}) => {
     setDone(what);
-    if (isTyping) return;
+    if (isTyping || what === null) return;
     // The button that did it may be gone, and the focus would start again at the top of the page.
     card.current?.focus({ preventScroll: true });
   };

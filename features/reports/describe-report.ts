@@ -47,6 +47,14 @@ export const describeCase = (
   report: Pick<ReportListItem, "targetType" | "reportedUserId" | "evidence" | "eventTitle">,
 ) => (report.targetType === "EVENT" ? `“${report.eventTitle}”` : `${describeTarget(report)} in “${report.eventTitle}”`);
 
+/** "the photo by @sam", for a sentence about what was done with it. */
+export const nameTarget = (
+  report: Pick<ReportListItem, "targetType" | "reportedUserId" | "evidence" | "eventTitle">,
+) => {
+  if (report.targetType === "EVENT") return `“${report.eventTitle}”`;
+  return report.targetType === "PHOTO" ? `the photo by ${describeSubject(report)}` : describeSubject(report);
+};
+
 const hidden: Record<ReportListItem["targetType"], string> = {
   PHOTO: " The photo is hidden from everyone.",
   EVENT: " The cover is hidden from everyone.",

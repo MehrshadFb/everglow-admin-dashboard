@@ -473,6 +473,10 @@ export type PlatformReportListItemDto = {
      */
     removalDueAt: string | null;
     /**
+     * When the time to act runs out: removalDueAt when there is one, otherwise 24 hours after it reached the platform's queue. In the organizers' queue, 24 hours after filing, when it moves to the platform's. Null once closed.
+     */
+    dueAt: string | null;
+    /**
      * When it was reported to NCMEC or the police. It is held at least a year from then.
      */
     authorityReportedAt: string | null;
@@ -501,7 +505,7 @@ export type ReportAboutCallerDto = {
 export type PlatformReportListResponseDto = {
     items: Array<PlatformReportListItemDto>;
     /**
-     * The page's reports about the caller, their photo, a cover they set or an event they organize, oldest first. They are left out of items, and count towards the limit.
+     * The reports about the caller, their photo, a cover they set or an event they organize, oldest first. They are never in items. Filled on the first page only, at most 100, and empty when reason, reporterId, subjectUserId or search is used: finding one that way would tell the caller what it says.
      */
     aboutCaller: Array<ReportAboutCallerDto>;
     /**
@@ -509,6 +513,8 @@ export type PlatformReportListResponseDto = {
      */
     nextCursor: string | null;
 };
+
+export type PlatformReportSort = 'OLDEST' | 'TIME_LEFT' | 'RECENTLY_CLOSED';
 
 export type PlatformReportResponseDto = {
     id: string;
@@ -566,6 +572,10 @@ export type PlatformReportResponseDto = {
      * The legal removal deadline: 48 hours from filing for an intimate image, null otherwise.
      */
     removalDueAt: string | null;
+    /**
+     * When the time to act runs out: removalDueAt when there is one, otherwise 24 hours after it reached the platform's queue. In the organizers' queue, 24 hours after filing, when it moves to the platform's. Null once closed.
+     */
+    dueAt: string | null;
     /**
      * When it was reported to NCMEC or the police. It is held at least a year from then.
      */
@@ -1176,6 +1186,172 @@ export type PlanMetricsResponseDto = {
     days: Array<PlanDayDto>;
 };
 
+export type SafetyTotalsDto = {
+    filed: PeriodTotalDto;
+    /**
+     * Reports that closed, for any reason.
+     */
+    closed: PeriodTotalDto;
+    /**
+     * To see reports against how much was shared.
+     */
+    photosAdded: PeriodTotalDto;
+};
+
+export type OpenReportsDto = {
+    /**
+     * With the organizers of their event.
+     */
+    organizers: number;
+    /**
+     * With the platform's moderators.
+     */
+    platform: number;
+    /**
+     * When the one that has been with the moderators the longest reached them. Null when they have none.
+     */
+    oldestPlatformSince: string | null;
+};
+
+export type ReportsByHoursDto = {
+    /**
+     * Took longer than this.
+     */
+    fromHours: number;
+    /**
+     * Took no longer than this. Null for no upper end.
+     */
+    toHours: number | null;
+    reports: number;
+};
+
+export type DecidedReportsDto = {
+    decided: number;
+    /**
+     * Those decided within `goalHours`.
+     */
+    withinGoal: number;
+    /**
+     * Half took no longer. Null when none was decided.
+     */
+    medianMinutes: number | null;
+};
+
+export type PlatformReportsDto = {
+    decided: number;
+    /**
+     * Those decided within `goalHours`.
+     */
+    withinGoal: number;
+    /**
+     * Half took no longer. Null when none was decided.
+     */
+    medianMinutes: number | null;
+    /**
+     * After how many hours a report with the moderators is overdue.
+     */
+    goalHours: number;
+    byHours: Array<ReportsByHoursDto>;
+    /**
+     * The same over the days right before. Null when reports from then may have been deleted.
+     */
+    previous: DecidedReportsDto | null;
+};
+
+export type IntimateImageReportsDto = {
+    /**
+     * The legal limit, from when the report was filed.
+     */
+    limitHours: number;
+    /**
+     * Those that closed in the range. One that closed because its target was gone counts too: that takes a year, so nobody acted in time.
+     */
+    closed: number;
+    /**
+     * Those of them that closed within the limit. The others were late.
+     */
+    inTime: number;
+    /**
+     * Open right now, whatever the range. `overdue` ones included.
+     */
+    open: number;
+    /**
+     * Open right now and past the limit, whatever the range: a deadline is being missed.
+     */
+    overdue: number;
+};
+
+export type ReportsByReasonDto = {
+    open: number;
+    /**
+     * Judged, and something was removed or suspended.
+     */
+    removed: number;
+    /**
+     * Judged, and left as it was.
+     */
+    dismissed: number;
+    /**
+     * Closed because what it was about was deleted. Not a verdict.
+     */
+    targetGone: number;
+    reason: ReportReason;
+    /**
+     * The four below together.
+     */
+    filed: number;
+};
+
+export type ReportOutcomesDto = {
+    open: number;
+    /**
+     * Judged, and something was removed or suspended.
+     */
+    removed: number;
+    /**
+     * Judged, and left as it was.
+     */
+    dismissed: number;
+    /**
+     * Closed because what it was about was deleted. Not a verdict.
+     */
+    targetGone: number;
+};
+
+export type SafetyDayDto = {
+    day: string;
+    /**
+     * COUNTED the night after. COUNTED_LATE: a later run filled it in, without how things stood. PARTIAL: recording began during it, so its numbers may be low. MISSING: not counted, or not yet. BEFORE_COLLECTION: before counting began. The day's numbers are null for the last two.
+     */
+    status: MetricsDayStatus;
+    filed: number | null;
+    photosAdded: number | null;
+    /**
+     * Read from the reports themselves, so never unknown.
+     */
+    outcomes: ReportOutcomesDto;
+};
+
+export type SafetyMetricsResponseDto = {
+    range: MetricsRangeDto;
+    totals: SafetyTotalsDto;
+    open: OpenReportsDto;
+    platform: PlatformReportsDto;
+    intimateImages: IntimateImageReportsDto;
+    /**
+     * Reports filed in the range, without the ones in `aboutCaller`. Every reason is there.
+     */
+    byReason: Array<ReportsByReasonDto>;
+    /**
+     * Reports filed in the range that are about the caller, as in GET /admin/reports. `byReason` leaves them out, since it would give their reason away. Everything else counts them.
+     */
+    aboutCaller: number;
+    /**
+     * Every day of the range, oldest first.
+     */
+    days: Array<SafetyDayDto>;
+};
+
 export type ApiErrorDto = {
     message: string;
     /**
@@ -1550,14 +1726,37 @@ export type PlatformModerationControllerListReportsData = {
         cursor?: string;
         limit?: number;
         /**
-         * Whose queue. The platform can read the organizers' queue too.
+         * OLDEST: first filed first. TIME_LEFT: child safety and intimate images first, then whatever is due soonest (dueAt); for OPEN reports alone. RECENTLY_CLOSED: last closed first; for closed reports alone. 400 with any other status, and for a cursor from another order.
          */
-        queue?: ReportQueue;
-        status?: ReportStatus;
+        sort?: PlatformReportSort;
+        /**
+         * Whose queue (OR). The platform can read the organizers' queue too.
+         */
+        queue?: Array<ReportQueue>;
+        /**
+         * Only reports with one of these statuses (OR).
+         */
+        status?: Array<ReportStatus>;
+        /**
+         * Only reports filed for one of these reasons (OR).
+         */
+        reason?: Array<ReportReason>;
         /**
          * Only this event's reports.
          */
         eventId?: string;
+        /**
+         * Only reports this account filed.
+         */
+        reporterId?: string;
+        /**
+         * Only reports about this account: it was reported, or its photo, or a cover it set. Reports about an event it organizes are not found by this; ask for them by eventId.
+         */
+        subjectUserId?: string;
+        /**
+         * Only reports whose event title, as reported, contains this, whatever the case, or with exactly this id.
+         */
+        search?: string;
     };
     url: '/api/v2/admin/reports';
 };
@@ -1581,7 +1780,7 @@ export type PlatformModerationControllerListReportsError = PlatformModerationCon
 
 export type PlatformModerationControllerListReportsResponses = {
     /**
-     * Reports, oldest first
+     * Reports, in the order asked for
      */
     200: {
         data: PlatformReportListResponseDto;
@@ -2263,3 +2462,48 @@ export type MetricsControllerPlansResponses = {
 };
 
 export type MetricsControllerPlansResponse = MetricsControllerPlansResponses[keyof MetricsControllerPlansResponses];
+
+export type MetricsControllerSafetyData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First day, in Toronto. Defaults to 30 days up to `to`; at most 90 days.
+         */
+        from?: string;
+        /**
+         * Last day, included. Yesterday in Toronto at the latest, which is the default: today isn't over.
+         */
+        to?: string;
+    };
+    url: '/api/v2/admin/metrics/safety';
+};
+
+export type MetricsControllerSafetyErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * PLATFORM_MODERATOR_ONLY: the caller is not a platform moderator. TOKEN_NOT_FOR_ROUTE: the token is the phone app's, where only the dashboard's are accepted.
+     */
+    403: unknown;
+    /**
+     * Rate limit exceeded; retry after the number of seconds in the Retry-After header
+     */
+    429: ApiErrorDto;
+};
+
+export type MetricsControllerSafetyError = MetricsControllerSafetyErrors[keyof MetricsControllerSafetyErrors];
+
+export type MetricsControllerSafetyResponses = {
+    /**
+     * The numbers of the range
+     */
+    200: {
+        data: SafetyMetricsResponseDto;
+        meta: ResponseMetaDto;
+    };
+};
+
+export type MetricsControllerSafetyResponse = MetricsControllerSafetyResponses[keyof MetricsControllerSafetyResponses];
