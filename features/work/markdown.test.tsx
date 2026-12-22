@@ -172,6 +172,31 @@ describe("hostile text", () => {
     expect(container.querySelectorAll("a")).toHaveLength(120);
   });
 
+  const manyLists = `${"- ".repeat(2_900)}a${"\n".repeat(2_900)}b`;
+  it.each([
+    ["behind a byte order mark", `\uFEFF${manyLists}`],
+    ["in a footnote", `[^a]: ${manyLists}`],
+    ["in a footnote with a bracket in its name", `[^\\]]: ${manyLists}`],
+    ["behind spaces that aren't spaces", `\u00a0\n\u2028\n${manyLists}`],
+    ["with old line ends", manyLists.replaceAll("\n", "\r")],
+    [
+      "line by line, each five tabs deeper",
+      Array.from({ length: 99 }, (_, line) => `${"\t".repeat(5 * line)}${"- ".repeat(10)}a`).join("\n"),
+    ],
+  ])("stops at once at thousands of lists in each other, %s, and shows the text", (_, text) => {
+    const startedAt = performance.now();
+    expect(show(text).textContent).toBe(text);
+    expect(performance.now() - startedAt).toBeLessThan(1_000);
+  });
+
+  it("counts only the lists and quotes that are open", () => {
+    const container = show("- a\n  - b\n\n> c\n\ntext\n\n".repeat(200));
+    expect(container.querySelectorAll("blockquote")).toHaveLength(200);
+    expect(container.querySelectorAll("ul ul")).toHaveLength(200);
+    expect(show(`${"> ".repeat(20)}a`).querySelectorAll("blockquote")).toHaveLength(20);
+    expect(show(`${"> ".repeat(21)}a`).querySelector("blockquote")).toBeNull();
+  });
+
   it("shows a text it won't draw as it was typed", () => {
     const steps = Array.from({ length: 100 }, (_, step) => `${"  ".repeat(step)}- a`).join("\n");
     for (const text of [steps, `${">".repeat(5_000)} hello`]) expect(show(text).textContent).toBe(text);
@@ -182,10 +207,10 @@ describe("a page of texts", () => {
   const table = `|a|b|c|d|e|f\n|-|-|-|-|-|-\n${"|a|b|c|d|e|f\n".repeat(1_400)}`;
 
   it("draws the first ones, and shows the rest as they were typed when it gets too much", () => {
-    const drawn = chooseDrawn([...Array.from({ length: 20 }, () => table), "**Short**", ">".repeat(50)]);
+    const drawn = chooseDrawn([...Array.from({ length: 20 }, () => table), "**Short**"]);
     expect(drawn.slice(0, 4)).toEqual([true, true, true, true]);
     expect(drawn.slice(4, 20)).not.toContain(true);
-    expect(drawn.slice(20)).toEqual([true, false]);
+    expect(drawn[20]).toBe(true);
     const { container } = render(<Markdown text="**Short**" mentions={{ members: [], issues: [] }} isDrawn={false} />);
     expect(container.textContent).toBe("**Short**");
   });
