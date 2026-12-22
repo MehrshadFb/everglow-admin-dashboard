@@ -11,12 +11,32 @@ export const formatMembers = (usage: Limited["usage"], limits: Limited["limits"]
 
 export type Moment = { at: string; title: string; description?: string };
 
-const removalOf = ({ galleryState, galleryClosedAt }: EventDetail) =>
-  galleryState !== "CLOSED"
-    ? "Photos are removed within an hour. The event stays."
-    : galleryClosedAt
-      ? "Its photos were removed, except those an open report needs."
-      : "Its photos will be removed within an hour, except those an open report needs.";
+type Photos = "SHOWN" | "KEPT_BY_REVIEW" | "BEING_REMOVED" | "GONE";
+
+/**
+ * What becomes of an event's photos. Everglow's hourly job removes those of a closed gallery, but a review keeps them
+ * all until it ends. Don't read `galleryClosedAt` for this: the job sets it during a review too, and leaves the photos.
+ */
+export const photosOf = ({ galleryState, underReviewAt, usage }: EventDetail): Photos => {
+  if (galleryState !== "CLOSED") return "SHOWN";
+  if (usage.storageBytes === "0") return "GONE";
+  return underReviewAt ? "KEPT_BY_REVIEW" : "BEING_REMOVED";
+};
+
+const removals: Record<Photos, string> = {
+  SHOWN: "Photos are removed within an hour. The event stays.",
+  KEPT_BY_REVIEW:
+    "The review keeps its photos. They are deleted within an hour of it ending, except those an open report needs.",
+  BEING_REMOVED: "Its photos are deleted within an hour, except those an open report needs.",
+  GONE: "It has no photos any more.",
+};
+
+const removalOf = (event: EventDetail) => {
+  const photos = photosOf(event);
+  return photos === "SHOWN" && event.underReviewAt
+    ? "The review keeps its photos for as long as it lasts. The event stays."
+    : removals[photos];
+};
 
 /** What has happened to an event and what comes next, in order. */
 export const scheduleOf = (event: EventDetail): Moment[] => {

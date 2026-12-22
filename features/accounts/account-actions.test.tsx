@@ -4,6 +4,8 @@ import { AccountActions } from "@/features/accounts/account-actions";
 import { liftSuspension, suspendAccount } from "@/features/accounts/actions";
 import { stubDialog } from "@/testing/stub-dialog";
 
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/features/accounts/actions", () => ({ liftSuspension: vi.fn(), suspendAccount: vi.fn() }));
 
@@ -12,6 +14,7 @@ const actions = (isSuspended: boolean) => (
     userId="a1"
     isSuspended={isSuspended}
     person="Petra Lund (@petra.lund)"
+    name="@petra.lund"
     suspension={["They are out."]}
     lifting={["They are back."]}
   />
@@ -28,8 +31,8 @@ afterEach(() => {
 
 describe("AccountActions", () => {
   it.each([
-    [false, "Suspend Account", suspendAccount, "They are out.", "The account is suspended."],
-    [true, "Lift Suspension", liftSuspension, "They are back.", "The suspension is lifted."],
+    [false, "Suspend Account", suspendAccount, "They are out.", "@petra.lund is suspended."],
+    [true, "Lift Suspension", liftSuspension, "They are back.", "@petra.lund is no longer suspended."],
   ])("asks, does it, and says so while the page changes (suspended: %s)", async (before, label, change, text, done) => {
     vi.mocked(change).mockResolvedValue(null);
     const { rerender } = render(actions(before));
@@ -48,7 +51,8 @@ describe("AccountActions", () => {
     await confirm(label);
     expect(change).toHaveBeenCalledWith({ userId: "a1" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement!.textContent).toBe(done);
+    expect(toast).toHaveBeenCalledExactlyOnceWith({ message: done });
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Account Status" }));
     expect(buttons()).not.toEqual([label]);
   });
 
@@ -58,7 +62,7 @@ describe("AccountActions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Suspend Account" }));
     await confirm("Suspend Account");
     expect(screen.getByRole("alert").textContent).toBe("This account belongs to a moderator.");
-    expect(screen.queryByText("The account is suspended.")).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("says to check first when the answer is lost", async () => {

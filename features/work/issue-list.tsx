@@ -1,15 +1,15 @@
 import { PageLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { LoadedAt, LoadedAtSkeleton } from "@/components/ui/loaded-at";
+import { LoadedAt } from "@/components/ui/loaded-at";
 import { Pagination } from "@/components/ui/pagination";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { Actor } from "@/features/work/access";
 import { countOf, STATUSES_BY_URGENCY, statusLabels } from "@/features/work/describe-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
 import { StatusBadge } from "@/features/work/issue-marks";
-import { IssueTable, IssueTableSkeleton } from "@/features/work/issue-table";
-import { filterOf, isNarrowed, issuesHref, type IssueView, unfiltered } from "@/features/work/issue-view";
+import { IssueTable } from "@/features/work/issue-table";
+import { filterOf, isNarrowed, issuesHref, type IssueView } from "@/features/work/issue-view";
 import { countIssues, listIssues } from "@/features/work/list-issues";
+import { NoIssuesYet, NothingMatches } from "@/features/work/no-issues";
 import { cursorOf, firstPage } from "@/lib/list-page";
 import { serverNow } from "@/lib/time";
 
@@ -66,12 +66,6 @@ const FoldedGroup = ({ view, status, count }: Omit<GroupProps, "actor" | "now">)
   </section>
 );
 
-const NothingMatches = ({ view }: { view: IssueView }) => (
-  <EmptyState title="No Issues Match" description="Try fewer words, or take a filter away.">
-    <PageLink href={issuesHref({ ...view, ...unfiltered })}>Clear Filters</PageLink>
-  </EmptyState>
-);
-
 const EmptyPage = ({ view, status }: { view: IssueView; status: IssueStatus }) => {
   // Issues move to another status, so a page that had some can be empty later.
   if (view.page.number > 1) {
@@ -124,11 +118,7 @@ const Groups = async ({ actor, view, now }: IssueListProps & { now: number }) =>
 
   const statuses = STATUSES_BY_URGENCY.filter((status) => countIn(status) > 0);
   if (!statuses.length) {
-    return isNarrowed(view) ? (
-      <NothingMatches view={view} />
-    ) : (
-      <EmptyState title="No Issues Yet" description="The first one shows up here when someone makes it." />
-    );
+    return isNarrowed(view) ? <NothingMatches view={view} /> : <NoIssuesYet />;
   }
 
   return statuses.map((status) => {
@@ -153,20 +143,3 @@ export const IssueList = (props: IssueListProps) => {
     </div>
   );
 };
-
-/** Two groups, because most views have at least that many. */
-export const IssueListSkeleton = () => (
-  <div className="flex flex-col gap-6">
-    <div className="-mb-3 flex justify-end">
-      <LoadedAtSkeleton />
-    </div>
-    {[1, 2].map((group) => (
-      <div key={group} className="flex flex-col gap-3">
-        <span aria-hidden="true" className="flex h-6 items-center">
-          <Skeleton className="w-36" />
-        </span>
-        <IssueTableSkeleton />
-      </div>
-    ))}
-  </div>
-);
