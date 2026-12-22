@@ -41,6 +41,23 @@ export const dayPoints = <T extends Day>(days: T[], valuesOf: (day: T) => Point[
     LEAST_DAYS,
   );
 
+/**
+ * For how things stood at the end of a day, which can't be counted later. Its gaps come from the numbers themselves:
+ * a day without one is a gap, and everything before the first one is from before counting started.
+ */
+export const measuredPoints = <T extends Day>(days: T[], key: string, valueOf: (day: T) => number | null): Point[] => {
+  const first = days.findIndex((one) => valueOf(one) !== null);
+  return dayPoints(
+    days.map((one, index) => ({
+      day: one.day,
+      value: valueOf(one),
+      status:
+        valueOf(one) !== null ? "COUNTED" : first === -1 || index < first ? "BEFORE_COLLECTION" : ("MISSING" as const),
+    })),
+    ({ value }) => ({ [key]: value }),
+  );
+};
+
 /** What a week says about itself when its days don't all say the same. */
 const weekState = (week: Day[]): PointState | undefined => {
   const statuses = new Set(week.map(({ status = "COUNTED" }) => status));
