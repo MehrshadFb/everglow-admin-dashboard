@@ -1,0 +1,61 @@
+import { Card } from "@/components/ui/card";
+import { DetailsList } from "@/components/ui/details-list";
+import { DateTime } from "@/components/ui/time";
+import { HoldActions } from "@/features/reports/hold-actions";
+import {
+  canRelease,
+  type HoldReason,
+  holdDays,
+  holdReasonLabels,
+  isHeld,
+  keptAfterRelease,
+} from "@/features/reports/holds";
+import type { Report } from "@/lib/api/reports";
+
+/** Where to start when it isn't held yet: a hold is most often asked for by the police. */
+const usualReason = ({ holdReason, reason }: Report): HoldReason => {
+  if (holdReason) return holdReason;
+  if (reason === "CHILD_SAFETY") return "CHILD_SAFETY";
+  return reason === "NON_CONSENSUAL_INTIMATE_IMAGE" ? "INTIMATE_IMAGE" : "LAW_ENFORCEMENT";
+};
+
+export const KeepAsEvidence = ({ report, now }: { report: Report; now: number }) => {
+  const { holdUntil, holdReason, authorityReportedAt, authorityReference } = report;
+  const heldUntil = isHeld(report, now) ? holdUntil : null;
+  const keptUntil = keptAfterRelease(report, now);
+  const details = [
+    ...(heldUntil ? [{ label: "Held Until", value: <DateTime at={heldUntil} style="date" /> }] : []),
+    ...(heldUntil && holdReason ? [{ label: "Reason", value: holdReasonLabels[holdReason] }] : []),
+    ...(authorityReportedAt ? [{ label: "Reported On", value: <DateTime at={authorityReportedAt} /> }] : []),
+    ...(authorityReference ? [{ label: "Report Number", value: authorityReference }] : []),
+  ];
+
+  return (
+    <Card
+      title="Keep as Evidence"
+      description={
+        heldUntil
+          ? "A hold keeps this report and its evidence, even after it closes."
+          : "Closed reports are deleted after a year. A hold keeps this one longer, up to 3 years."
+      }
+    >
+      {details.length > 0 && <DetailsList details={details} />}
+      <HoldActions
+        reportId={report.id}
+        heldUntil={heldUntil}
+        canRelease={canRelease(report, now)}
+        keptUntil={keptUntil}
+        isChildSafety={report.reason === "CHILD_SAFETY"}
+        isCopyDeleted={
+          report.reason === "NON_CONSENSUAL_INTIMATE_IMAGE" && report.status === "ACTIONED" && keptUntil === null
+        }
+        days={holdDays(now)}
+        reason={usualReason(report)}
+        reference={authorityReference}
+      />
+      <p className="text-[13px] leading-4.5 text-pretty text-gray-900">
+        Record a CyberTipline, Cybertip.ca or police number here. The report is then held for at least a year.
+      </p>
+    </Card>
+  );
+};

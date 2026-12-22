@@ -9,6 +9,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TimeAgo } from "@/components/ui/time";
 import { Timeline } from "@/components/ui/timeline";
 import { describeOutcome, reasonLabels } from "@/features/reports/describe-report";
+import { GoFurther } from "@/features/reports/go-further";
+import { KeepAsEvidence } from "@/features/reports/keep-as-evidence";
 import { openReport } from "@/features/reports/open-report";
 import { OtherReports } from "@/features/reports/other-reports";
 import { ReportDecision } from "@/features/reports/report-decision";
@@ -91,6 +93,8 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         </div>
         <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
           <ReportDecision key={report.id} report={report} staffId={staffId} now={now} />
+          <KeepAsEvidence report={report} now={now} />
+          <GoFurther key={`${report.id}-further`} report={report} now={now} />
         </div>
       </div>
     </>

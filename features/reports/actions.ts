@@ -5,8 +5,9 @@ import { z } from "zod";
 import type { Refusal } from "@/components/ui/confirm-dialog";
 import { describeRefusal } from "@/features/reports/refusals";
 import { ApiError } from "@/lib/api/api-error";
-import { resolveReport } from "@/lib/api/reports";
-import { suspendEvent } from "@/lib/api/suspensions";
+import { zReportHoldReason } from "@/lib/api/generated/zod.gen";
+import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
+import { suspendAccount, suspendEvent } from "@/lib/api/suspensions";
 
 /**
  * Anyone can call these with anything: a browser sends the values. So each checks their shape, and the API decides
@@ -42,3 +43,27 @@ const eventSchema = z.object({ eventId: z.uuid() });
 
 export const suspendReportedEvent = async (input: z.infer<typeof eventSchema>): Promise<Refusal | null> =>
   run(eventSchema, input, ({ eventId }) => suspendEvent(eventId));
+
+const accountSchema = z.object({ userId: z.uuid() });
+
+export const suspendReportedAccount = async (input: z.infer<typeof accountSchema>): Promise<Refusal | null> =>
+  run(accountSchema, input, ({ userId }) => suspendAccount(userId));
+
+const holdSchema = z.object({ reportId: z.uuid(), until: z.iso.datetime(), reason: zReportHoldReason });
+
+export const holdReport = async (input: z.infer<typeof holdSchema>): Promise<Refusal | null> =>
+  run(holdSchema, input, ({ reportId, ...hold }) => setHold(reportId, hold));
+
+const reportSchema = z.object({ reportId: z.uuid() });
+
+export const releaseReport = async (input: z.infer<typeof reportSchema>): Promise<Refusal | null> =>
+  run(reportSchema, input, ({ reportId }) => releaseHold(reportId));
+
+const authoritySchema = z.object({
+  reportId: z.uuid(),
+  reference: z.string().trim().min(1).max(100),
+  submittedAt: z.iso.datetime(),
+});
+
+export const recordReferral = async (input: z.infer<typeof authoritySchema>): Promise<Refusal | null> =>
+  run(authoritySchema, input, ({ reportId, ...body }) => recordAuthorityReport(reportId, body));
