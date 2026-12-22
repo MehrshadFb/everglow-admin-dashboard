@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { Note } from "@/components/ui/note";
 import { DateTime } from "@/components/ui/time";
@@ -27,6 +27,12 @@ type HoldActionsProps = {
 
 type Asking = "hold" | "release" | "authority";
 
+type HoldDialogProps = HoldActionsProps & {
+  onClose: () => void;
+  /** Waits for the change, and says `done` on the page when it worked. */
+  finish: (change: Promise<Refusal | null>, done: string) => Promise<Refusal | null>;
+};
+
 const text = (fields: FormData, name: string) => {
   const value = fields.get(name);
   return typeof value === "string" ? value : "";
@@ -36,7 +42,7 @@ const text = (fields: FormData, name: string) => {
 const localMinute = (at: Date) =>
   new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, "yyyy-mm-ddThh:mm".length);
 
-const HoldDialog = ({ heldUntil, days, reason, reportId, onClose }: HoldActionsProps & { onClose: () => void }) => {
+const HoldDialog = ({ heldUntil, days, reason, reportId, onClose, finish }: HoldDialogProps) => {
   const current = heldUntil?.slice(0, 10);
   const day = current && current >= days.first && current <= days.last ? current : days.usual;
 
@@ -46,11 +52,14 @@ const HoldDialog = ({ heldUntil, days, reason, reportId, onClose }: HoldActionsP
       action={heldUntil ? "Change Hold" : "Set Hold"}
       onClose={onClose}
       onConfirm={(fields) =>
-        holdReport({
-          reportId,
-          until: endOfDay(text(fields, "until")),
-          reason: text(fields, "reason") as HoldReason,
-        }).catch(() => UNCERTAIN)
+        finish(
+          holdReport({
+            reportId,
+            until: endOfDay(text(fields, "until")),
+            reason: text(fields, "reason") as HoldReason,
+          }),
+          heldUntil ? "The hold is changed." : "The hold is set.",
+        )
       }
     >
       <p>
@@ -77,15 +86,20 @@ const HoldDialog = ({ heldUntil, days, reason, reportId, onClose }: HoldActionsP
   );
 };
 
-const ReleaseDialog = (props: HoldActionsProps & { onClose: () => void }) => {
-  const { reportId, keptUntil, isChildSafety, isCopyDeleted, onClose } = props;
+const ReleaseDialog = (props: HoldDialogProps) => {
+  const { reportId, keptUntil, isChildSafety, isCopyDeleted, onClose, finish } = props;
   return (
     <ConfirmDialog
       title="Release Hold"
       action="Release Hold"
       variant="error"
       onClose={onClose}
-      onConfirm={() => releaseReport({ reportId }).catch(() => UNCERTAIN)}
+      onConfirm={() =>
+        finish(
+          releaseReport({ reportId }),
+          keptUntil ? "The hold now lasts only as long as the authority report needs it." : "The hold is released.",
+        )
+      }
     >
       {isChildSafety && (
         <Note tone="amber" title="Child Safety">
@@ -108,7 +122,7 @@ const ReleaseDialog = (props: HoldActionsProps & { onClose: () => void }) => {
   );
 };
 
-const AuthorityDialog = ({ reportId, reference, onClose }: HoldActionsProps & { onClose: () => void }) => {
+const AuthorityDialog = ({ reportId, reference, onClose, finish }: HoldDialogProps) => {
   // Opened by a click, so this is the browser's own clock and time zone.
   const [now] = useState(() => localMinute(new Date()));
 
@@ -118,11 +132,14 @@ const AuthorityDialog = ({ reportId, reference, onClose }: HoldActionsProps & { 
       action="Record Report"
       onClose={onClose}
       onConfirm={(fields) =>
-        recordReferral({
-          reportId,
-          reference: text(fields, "reference"),
-          submittedAt: new Date(text(fields, "submittedAt")).toISOString(),
-        }).catch(() => UNCERTAIN)
+        finish(
+          recordReferral({
+            reportId,
+            reference: text(fields, "reference"),
+            submittedAt: new Date(text(fields, "submittedAt")).toISOString(),
+          }),
+          "The authority report is recorded.",
+        )
       }
     >
       <p>
@@ -158,26 +175,53 @@ const AuthorityDialog = ({ reportId, reference, onClose }: HoldActionsProps & { 
 
 export const HoldActions = (props: HoldActionsProps) => {
   const [asking, setAsking] = useState<Asking | null>(null);
-  const onClose = () => setAsking(null);
+  const [done, setDone] = useState<string | null>(null);
+  const result = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // The button that had the focus can be gone, such as Release Hold.
+    if (done && !asking) result.current?.focus();
+  }, [done, asking]);
+
+  const ask = (next: Asking) => {
+    setDone(null);
+    setAsking(next);
+  };
+
+  const finish: HoldDialogProps["finish"] = async (change, message) => {
+    // The browser can lose the answer on the way, after the change was made.
+    const refusal = await change.catch(() => UNCERTAIN);
+    if (!refusal) setDone(message);
+    return refusal;
+  };
+
+  const dialog = { ...props, finish, onClose: () => setAsking(null) };
 
   return (
     <>
+      {done && (
+        <div ref={result} tabIndex={-1} className="outline-none">
+          <Note tone="green" role="status">
+            {done}
+          </Note>
+        </div>
+      )}
       <div className="flex flex-col gap-2">
-        <Button isWide onClick={() => setAsking("hold")}>
+        <Button isWide onClick={() => ask("hold")}>
           {props.heldUntil ? "Change Hold" : "Set Hold"}
         </Button>
         {props.canRelease && (
-          <Button isWide onClick={() => setAsking("release")}>
+          <Button isWide onClick={() => ask("release")}>
             Release Hold
           </Button>
         )}
-        <Button isWide onClick={() => setAsking("authority")}>
+        <Button isWide onClick={() => ask("authority")}>
           {props.reference ? "Change Authority Report" : "Record Authority Report"}
         </Button>
       </div>
-      {asking === "hold" && <HoldDialog {...props} onClose={onClose} />}
-      {asking === "release" && <ReleaseDialog {...props} onClose={onClose} />}
-      {asking === "authority" && <AuthorityDialog {...props} onClose={onClose} />}
+      {asking === "hold" && <HoldDialog {...dialog} />}
+      {asking === "release" && <ReleaseDialog {...dialog} />}
+      {asking === "authority" && <AuthorityDialog {...dialog} />}
     </>
   );
 };

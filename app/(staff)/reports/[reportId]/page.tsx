@@ -93,7 +93,7 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         </div>
         <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
           <ReportDecision key={report.id} report={report} staffId={staffId} now={now} />
-          <KeepAsEvidence report={report} now={now} />
+          <KeepAsEvidence key={`${report.id}-kept`} report={report} now={now} />
           <GoFurther key={`${report.id}-further`} report={report} now={now} />
         </div>
       </div>

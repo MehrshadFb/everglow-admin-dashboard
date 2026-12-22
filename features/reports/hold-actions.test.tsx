@@ -37,6 +37,23 @@ describe("KeepAsEvidence", () => {
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "LEGAL" } });
     await confirm("Set Hold");
     expect(holdReport).toHaveBeenCalledWith({ reportId, until: "2027-03-01T23:59:59.999Z", reason: "LEGAL" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const done = screen.getByText("The hold is set.");
+    expect(document.activeElement?.contains(done)).toBe(true);
+
+    click("Record Authority Report");
+    expect(screen.queryByText("The hold is set.")).toBeNull();
+  });
+
+  it("doesn't say it worked when it was refused, and keeps what was typed", async () => {
+    vi.mocked(holdReport).mockResolvedValue({ message: "Too many.", next: "retry" });
+    show();
+    click("Set Hold");
+    fireEvent.change(screen.getByLabelText("Hold Until"), { target: { value: "2027-03-01" } });
+    await confirm("Set Hold");
+    expect(screen.queryByText("The hold is set.")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe("Too many.");
+    expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2027-03-01");
   });
 
   it("starts a change from the hold there is", () => {
