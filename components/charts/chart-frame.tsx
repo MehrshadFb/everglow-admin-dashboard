@@ -45,9 +45,10 @@ export const ChartFrame = ({
   const [focused, setFocused] = useState(false);
   const [position, setPosition] = useState(points.length - 1);
 
-  // A shorter range can arrive while the last spot of the longer one is still remembered.
-  const kept = Math.min(position, points.length - 1);
-  const active = hovered ?? (focused ? kept : null);
+  // A shorter range can arrive while a spot of the longer one is still remembered.
+  const last = points.length - 1;
+  const kept = Math.min(position, last);
+  const active = hovered === null ? (focused ? kept : null) : Math.min(hovered, last);
   const slot = 100 / points.length;
 
   const spotAt = (event: PointerEvent<HTMLDivElement>) => {
