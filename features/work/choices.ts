@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Actor } from "@/features/work/access";
 import { withWorkDatabase, type WorkTransaction } from "@/features/work/database";
 import { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
@@ -8,8 +9,11 @@ import { WorkError } from "@/features/work/work-error";
 const inUse = { archivedAt: null };
 const catalog = { where: inUse, select: { id: true, name: true }, orderBy: { position: "asc" } } as const;
 
-/** Everything there is to choose from when making, editing or filtering issues. */
-export const listChoices = (_actor: Actor) =>
+/**
+ * Everything there is to choose from when making, editing or filtering issues. Asked for once per page: the filters and
+ * the rows both need it.
+ */
+export const listChoices = cache((_actor: Actor) =>
   withWorkDatabase(async (db) => {
     const [types, areas, labels, projects, members] = await Promise.all([
       db.issueType.findMany(catalog),
@@ -27,7 +31,8 @@ export const listChoices = (_actor: Actor) =>
       projects,
       members,
     };
-  });
+  }),
+);
 
 export type Choices = Awaited<ReturnType<typeof listChoices>>;
 

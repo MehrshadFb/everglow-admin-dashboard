@@ -3,14 +3,17 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LoadedAt } from "@/components/ui/loaded-at";
 import { Pagination } from "@/components/ui/pagination";
 import type { Actor } from "@/features/work/access";
+import { listChoices } from "@/features/work/choices";
 import { countOf, STATUSES_BY_URGENCY, statusLabels } from "@/features/work/describe-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
+import { IssuesEditor } from "@/features/work/issue-editor";
 import { StatusBadge } from "@/features/work/issue-marks";
 import { IssueTable } from "@/features/work/issue-table";
 import { filterOf, isNarrowed, issuesHref, type IssueView } from "@/features/work/issue-view";
 import { countIssues, listIssues } from "@/features/work/list-issues";
 import { NoIssuesYet, NothingMatches } from "@/features/work/no-issues";
 import { cursorOf, firstPage } from "@/lib/list-page";
+import { isAfterAction } from "@/lib/after-action";
 import { serverNow } from "@/lib/time";
 
 /** How many of a status the list shows before it offers to show all of them. */
@@ -108,7 +111,7 @@ const WholeStatus = async ({ actor, view, status, count, now }: GroupProps) => {
 
 type IssueListProps = { actor: Actor; view: IssueView };
 
-const Groups = async ({ actor, view, now }: IssueListProps & { now: number }) => {
+const drawGroups = async ({ actor, view, now }: IssueListProps & { now: number }) => {
   const counts = new Map((await countIssues(actor, filterOf(view))).map(({ status, count }) => [status, count]));
   const countIn = (status: IssueStatus) => counts.get(status) ?? 0;
 
@@ -132,14 +135,18 @@ const Groups = async ({ actor, view, now }: IssueListProps & { now: number }) =>
   });
 };
 
-export const IssueList = (props: IssueListProps) => {
+export const IssueList = async (props: IssueListProps) => {
   const now = serverNow();
+  const [choices, groups] = await Promise.all([listChoices(props.actor), drawGroups({ ...props, now })]);
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="-mb-3 flex justify-end">
-        <LoadedAt now={now} />
+    <IssuesEditor choices={choices} memberId={props.actor.id} isAfterAction={await isAfterAction()}>
+      <div className="flex flex-col gap-6">
+        <div className="-mb-3 flex justify-end">
+          <LoadedAt now={now} />
+        </div>
+        {groups}
       </div>
-      <Groups {...props} now={now} />
-    </div>
+    </IssuesEditor>
   );
 };

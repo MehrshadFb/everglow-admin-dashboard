@@ -10,6 +10,7 @@ export const memberSelect = { select: { id: true, kind: true, name: true, handle
 /** What a row in the list or a card on the board shows. */
 export const issueSummarySelect = {
   number: true,
+  version: true,
   title: true,
   status: true,
   priority: true,
@@ -31,12 +32,11 @@ const issueDetailsSelect = {
   // Only the description's own: each comment brings its own.
   mentions: { where: { commentId: null }, ...mentionSelect },
   description: true,
-  version: true,
   createdAt: true,
   createdBy: memberSelect,
   createdFor: memberSelect,
   parent: { select: linkSelect },
-  subIssues: { select: { ...linkSelect, assignee: memberSelect }, orderBy: { number: "asc" } },
+  subIssues: { select: issueSummarySelect, orderBy: { number: "asc" } },
   blockedBy: { select: { blockedBy: { select: linkSelect } }, orderBy: { blockedBy: { number: "asc" } } },
 } satisfies Prisma.IssueSelect;
 
@@ -92,7 +92,7 @@ export const readIssue = async (db: WorkTransaction, where: Prisma.IssueWhereUni
     ...toIssue(issue),
     mentions: toMentions(mentions),
     parent: parent && toLink(parent),
-    subIssues: subIssues.map(toLink),
+    subIssues: subIssues.map(toIssue),
     subIssueProgress: progressOf(subIssues),
     blockedBy: blockedBy.map((block) => toLink(block.blockedBy)),
   };
