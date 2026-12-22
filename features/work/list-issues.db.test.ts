@@ -100,6 +100,11 @@ describe("filters", () => {
 });
 
 describe("search", () => {
+  it("refuses the character Postgres can't take, before Postgres does", async () => {
+    const sam = await addPerson();
+    await expect(titles(sam, { search: "a\0b" })).rejects.toMatchObject({ code: "INVALID_INPUT", fields: ["search"] });
+  });
+
   it("finds words in the title and the text, in any order and any case", async () => {
     const sam = await addPerson();
     await addIssue(sam, { title: "Retry cover uploads", description: "After a lost connection" });

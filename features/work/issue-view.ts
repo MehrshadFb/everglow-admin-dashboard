@@ -23,7 +23,8 @@ const idOrNone = z
 const viewSchema = z.object({
   search: z
     .string()
-    .transform((text) => text.trim().slice(0, 200) || null)
+    // Postgres refuses the character with code 0.
+    .transform((text) => text.replaceAll("\0", "").trim().slice(0, 200) || null)
     .nullable()
     .catch(null),
   assignee: idOrNone,
