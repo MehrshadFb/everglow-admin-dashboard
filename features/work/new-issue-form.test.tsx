@@ -1,0 +1,110 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addIssue } from "@/features/work/actions";
+import { NewIssueForm } from "@/features/work/new-issue-form";
+import { describeRefusal } from "@/features/work/refusals";
+import { stubDialog } from "@/testing/stub-dialog";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("@/features/work/actions", () => ({ addIssue: vi.fn() }));
+
+const named = (...names: string[]) => names.map((name) => ({ id: `id-${name}`, name }));
+const choices = {
+  types: named("Feature", "Bug"),
+  areas: named("API", "Mobile"),
+  labels: named("Contract change"),
+  projects: [],
+  members: [{ id: "id-sam", name: "Sam Reyes", handle: "sam.r", kind: "PERSON" as const }],
+};
+
+let person = 0;
+const show = (parent: string | null = null, memberId = `person-${++person}`) => {
+  render(<NewIssueForm choices={choices} parent={parent} memberId={memberId} />);
+  return memberId;
+};
+const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
+const fill = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
+const create = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Create Issue" })));
+
+beforeAll(stubDialog);
+beforeEach(() => {
+  vi.resetAllMocks();
+  sessionStorage.clear();
+  vi.mocked(addIssue).mockResolvedValue({ saved: "EV-9" });
+});
+afterEach(cleanup);
+
+describe("NewIssueForm", () => {
+  it("creates what was filled in and opens it", async () => {
+    show("EV-4");
+    fill("Title", "Pick several photos");
+    fill("Area", "id-Mobile");
+    fireEvent.click(field("Contract change"));
+    await create();
+    expect(addIssue).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: "Pick several photos",
+        typeId: "id-Feature",
+        areaId: "id-Mobile",
+        labelIds: ["id-Contract change"],
+        parentKey: "EV-4",
+      }),
+    );
+    expect(push).toHaveBeenCalledExactlyOnceWith("/issues/EV-9");
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("changes the template with the type until someone writes", () => {
+    show();
+    expect(field("Description").value).toContain("## Problem");
+    fireEvent.click(field("Bug"));
+    expect(field("Description").value).toContain("## What happens");
+    fill("Description", "My own words");
+    fireEvent.click(field("Feature"));
+    expect(field("Description").value).toBe("My own words");
+  });
+
+  it("keeps everything on a refusal, and shows which field to change", async () => {
+    vi.mocked(addIssue).mockResolvedValue({
+      refusal: describeRefusal({ code: "INVALID_INPUT", fields: ["parentKey"] }),
+    });
+    show();
+    fill("Title", "A title");
+    fill("Area", "id-API");
+    fill("Parent Issue", "EV-99999");
+    await create();
+    expect(screen.getByRole("alert").textContent).toContain("Look for the note under a field");
+    expect(document.activeElement).toBe(field("Parent Issue"));
+    expect(field("Title").value).toBe("A title");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("keeps everything when the answer is lost, also after a reload", async () => {
+    vi.mocked(addIssue).mockRejectedValue(new Error("Failed to fetch"));
+    const memberId = show();
+    fill("Title", "A title");
+    fill("Area", "id-API");
+    await create();
+    expect(screen.getByRole("alert").textContent).toContain("may or may not have happened");
+    cleanup();
+    show(null, memberId);
+    expect(field("Title").value).toBe("A title");
+    cleanup();
+    show(null, "somebody else");
+    expect(field("Title").value).toBe("");
+  });
+
+  it("asks before it throws away what was written", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/issues");
+    fill("Title", "A title");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(push).toHaveBeenCalledOnce();
+    expect(screen.getByText("What you wrote here is deleted. This can’t be undone.")).toBeDefined();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Discard Issue" })));
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(field("Title").value).toBe("");
+  });
+});
