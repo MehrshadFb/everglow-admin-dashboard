@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Badge } from "@/components/ui/badge";
 import { type DateStyle, formatAgo, formatDate, formatLeft, formatUntil, HOUR, MINUTE } from "@/lib/time";
 
 /** Counts on from the server's time while the page stays open, so a deadline doesn't stand still on the screen. */
@@ -35,23 +36,35 @@ export const TimeUntil = ({ at, now }: RelativeTimeProps) => (
   <time dateTime={at}>{formatUntil(Date.parse(at), useNow(now))}</time>
 );
 
-/** "9h Left" or "3h Over", to start a sentence about a deadline. Its color is that of the text around it. */
-export const DeadlineTitle = ({ at, now }: RelativeTimeProps) => {
-  const current = useNow(now);
-  const text = formatLeft(Date.parse(at), current);
-  return <time dateTime={at}>{Date.parse(at) < current ? text.replace("over", "Over") : `${text} Left`}</time>;
+type DeadlineProps = RelativeTimeProps & {
+  /** What it means that it has passed, such as "Overdue". */ overdue: string;
 };
 
-/** "9h", in red when it has passed or when `urgent` says it matters more than the rest. */
-export const TimeLeft = ({ at, now, urgent = false }: RelativeTimeProps & { urgent?: boolean }) => {
+/** "9h Left" or "3h Overdue", to start a sentence about a deadline. Its color is that of the text around it. */
+export const DeadlineTitle = ({ at, now, overdue }: DeadlineProps) => {
+  const current = useNow(now);
+  const text = formatLeft(Date.parse(at), current);
+  return <time dateTime={at}>{Date.parse(at) < current ? text.replace("over", overdue) : `${text} Left`}</time>;
+};
+
+/** "9h", in red when `urgent` says it matters more than the rest. Once it has passed, a label says so too. */
+export const TimeLeft = ({ at, now, overdue, urgent = false }: DeadlineProps & { urgent?: boolean }) => {
   const current = useNow(now);
   const left = Date.parse(at) - current;
   const color = urgent || left < 0 ? "text-red-900" : left < 6 * HOUR ? "text-amber-900" : "";
 
-  return (
+  const time = (
     <time dateTime={at} className={`font-medium whitespace-nowrap tabular-nums ${color}`}>
       {formatLeft(Date.parse(at), current)}
     </time>
+  );
+
+  if (left >= 0) return time;
+  return (
+    <span className="inline-flex flex-col items-end gap-1.5">
+      {time}
+      <Badge tone="red">{overdue}</Badge>
+    </span>
   );
 };
 

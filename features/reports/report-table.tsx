@@ -6,10 +6,10 @@ import { Pagination } from "@/components/ui/pagination";
 import { Cell, RowHeader, Table, TableRow } from "@/components/ui/table";
 import { DateTime, TimeAgo, TimeLeft } from "@/components/ui/time";
 import {
-  deadlineOf,
   describeClosing,
   describeEscalations,
   describeOutcome,
+  describeOverdue,
   describeTarget,
   isModeratorsOnly,
   reasonLabels,
@@ -48,7 +48,14 @@ const ReportRow = ({ report, staffId, now }: { report: ReportListItem; staffId: 
           <TimeAgo at={report.createdAt} now={now} />
         </Cell>
         <Cell align="right">
-          <TimeLeft at={deadlineOf(report)} now={now} urgent={isModeratorsOnly(report.reason)} />
+          {report.dueAt && (
+            <TimeLeft
+              at={report.dueAt}
+              now={now}
+              overdue={describeOverdue(report)}
+              urgent={isModeratorsOnly(report.reason)}
+            />
+          )}
         </Cell>
       </>
     ) : (
