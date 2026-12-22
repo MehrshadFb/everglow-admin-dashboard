@@ -9,6 +9,13 @@ const secureUrl = z.url({ protocol: /^https?$/ }).refine((value) => {
   return protocol === "https:" || LOCAL_HOSTS.has(hostname);
 });
 
+/** The tracker's database. Away from your own machine it must encrypt and check who it is talking to. */
+const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ }).refine((value) => {
+  if (!URL.canParse(value)) return false;
+  const { hostname, searchParams } = new URL(value);
+  return LOCAL_HOSTS.has(hostname) || searchParams.get("sslmode") === "verify-full";
+});
+
 /** Every variable the server needs. Add one here, in .env.example and in the README in the same change. */
 const envSchema = z.object({
   APP_BASE_URL: secureUrl.refine((value) => URL.canParse(value) && new URL(value).pathname === "/"),
@@ -18,6 +25,8 @@ const envSchema = z.object({
   AUTH0_DOMAIN: z.hostname(),
   AUTH0_SECRET: z.string().regex(/^[0-9a-f]{64}$/i),
   EVERGLOW_API_URL: secureUrl,
+  // Optional, and empty means missing: without it everything but the tracker works.
+  WORK_DATABASE_URL: z.preprocess((value) => value || undefined, databaseUrl.optional()),
 });
 
 export type Env = z.infer<typeof envSchema>;
