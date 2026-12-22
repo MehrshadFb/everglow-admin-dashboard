@@ -3,6 +3,8 @@ import { cache } from "react";
 import type { z } from "zod";
 import { ApiError } from "@/lib/api/api-error";
 import { apiGet } from "@/lib/api/client";
+import type { MetricsControllerGrowthData as GetGrowth } from "@/lib/api/generated";
+import { zGrowthMetricsResponseDto } from "@/lib/api/generated/zod.gen";
 import { apiPath } from "@/lib/api/path";
 
 /** The days that numbers are about. */
@@ -40,3 +42,11 @@ const read = async <T>(answer: Promise<T>): Promise<T | null> => {
 /** Reads one of the routes with numbers. Cards on one page share a request, as long as they ask for the same days. */
 export const rangeReader = <T>(url: string, schema: z.ZodType<T>) =>
   cache((from: string, to: string) => read(apiGet(apiPath({ url, query: { from, to } }), schema)));
+
+/** Read from the accounts that still exist, so it has no gaps and also covers the days before counting started. */
+export const getGrowth = rangeReader(
+  "/api/v2/admin/metrics/growth" satisfies GetGrowth["url"],
+  zGrowthMetricsResponseDto,
+);
+
+export type Growth = z.infer<typeof zGrowthMetricsResponseDto>;

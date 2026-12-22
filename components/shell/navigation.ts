@@ -20,7 +20,10 @@ export const navigation: NavGroup[] = [
       { label: "Events", href: "/events", icon: "events" },
     ],
   },
-  { label: "Measure", items: [] },
+  {
+    label: "Measure",
+    items: [{ label: "Growth", href: "/growth", icon: "growth" }],
+  },
   { label: "Record", items: [{ label: "Audit Log", href: "/audit-log", icon: "audit" }] },
   { label: WORK, items: [{ label: "Issues", href: "/issues", icon: "issues" }] },
 ];
