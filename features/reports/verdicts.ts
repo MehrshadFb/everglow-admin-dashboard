@@ -1,4 +1,4 @@
-import { describeSubject, isModeratorsOnly } from "@/features/reports/describe-report";
+import { describeSubject, isModeratorsOnly, nameTarget } from "@/features/reports/describe-report";
 import { isHeld } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
 import { confirmWord } from "@/lib/confirm-word";
@@ -10,6 +10,8 @@ export type Verdict = {
   description: string;
   /** What the dialog says will happen, a paragraph each. */
   consequences: string[];
+  /** What to say once it is done. */
+  done: string;
   /** Set when it can't be undone: what to type first. */
   finalWord: string | null;
   /** Something to do first. */
@@ -46,6 +48,10 @@ const removePhoto = (report: Decided, now: number): Verdict => {
   const label = `Remove ${capitalized(thing)}`;
   const isKept = isHeld(report, now);
   const finalWord = wordFor(report, label);
+  const done =
+    targetType === "EVENT"
+      ? `The cover of “${eventTitle}” is removed.`
+      : `${capitalized(nameTarget(report))} is removed.`;
 
   if (reason === "NON_CONSENSUAL_INTIMATE_IMAGE") {
     return {
@@ -59,6 +65,7 @@ const removePhoto = (report: Decided, now: number): Verdict => {
           isKept ? ", and our own copy until the hold ends," : ""
         } to refuse the file next time.`,
       ],
+      done,
       finalWord,
     };
   }
@@ -68,6 +75,7 @@ const removePhoto = (report: Decided, now: number): Verdict => {
       label: "Uphold Report",
       description: "The photo is already deleted. This closes the report as upheld.",
       consequences: ["Every open report on this photo closes as upheld. The photo itself is already deleted."],
+      done: `The report on ${nameTarget(report)} is upheld.`,
       finalWord: null,
     };
   }
@@ -80,6 +88,7 @@ const removePhoto = (report: Decided, now: number): Verdict => {
         "The photo and every identical photo in other events are deleted for everyone. Our own copy stays as evidence, and the same file can’t be uploaded again.",
         "Whoever added it stays in the event.",
       ],
+      done,
       finalWord,
     };
   }
@@ -88,6 +97,7 @@ const removePhoto = (report: Decided, now: number): Verdict => {
     label,
     description: "Takes it out of the event. Our own copy stays as evidence for a year.",
     consequences: [`The photo is deleted from “${eventTitle}” for everyone. Whoever added it ${NOT_TOLD_WHY}`],
+    done,
     finalWord,
   };
 };
@@ -114,6 +124,7 @@ const removeMember = (report: Decided): Verdict => {
       `${capitalized(subject)} is removed from “${eventTitle}” and can’t join it again, unless an organizer lifts the ban. They are told, but not why.`,
       ...(isPhoto ? [photoGoes] : []),
     ],
+    done: `${capitalized(subject)} is removed from “${eventTitle}”.`,
     // The ban can be lifted again. A photo doesn't come back.
     finalWord: isPhoto ? finalWord : null,
     otherPhotos: { initial: reason === "CHILD_SAFETY" ? "DELETE" : "KEEP", finalWord },
@@ -128,6 +139,7 @@ export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdi
     `Nobody in “${eventTitle}” can see its photos, cover or description, or change anything. Its open reports about the event itself close as upheld, except those of an intimate image.`,
     "Its gallery still closes when it is due, and its photos are deleted then. A moderator can restore the event on its page.",
   ],
+  done: `“${eventTitle}” is suspended.`,
   finalWord: null,
 });
 
@@ -139,7 +151,12 @@ const wasHiddenFromAll = ({ reason, escalationReasons }: Decided) =>
 
 const dismiss = (report: Decided): Verdict => {
   const { targetType, photoId, eventTitle, reason, escalationReasons } = report;
-  const base = { value: "DISMISS", label: "Dismiss Report", finalWord: null } as const;
+  const base = {
+    value: "DISMISS",
+    label: "Dismiss Report",
+    done: `The report on ${nameTarget(report)} is dismissed.`,
+    finalWord: null,
+  } as const;
   const otherReports = `If someone also reported ${
     targetType === "MEMBER" ? "them for child safety" : "it for child safety or as an intimate image"
   }, that report stays open.`;

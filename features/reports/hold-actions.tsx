@@ -6,7 +6,7 @@ import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { Note } from "@/components/ui/note";
 import { DateTime } from "@/components/ui/time";
-import { ChangeDone } from "@/features/changes/change-done";
+import { ChangeGroup } from "@/features/changes/change-group";
 import { useChange } from "@/features/changes/use-change";
 import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
 import { endOfDay, type HoldReason, holdReasonLabels } from "@/features/reports/holds";
@@ -15,6 +15,8 @@ type HoldActionsProps = {
   reportId: string;
   /** Which report, for the dialogs. */
   about: string;
+  /** What the report is on, inside a sentence. */
+  target: string;
   /** Null when it isn't held. */
   heldUntil: string | null;
   canRelease: boolean;
@@ -34,8 +36,8 @@ type Asking = "hold" | "release" | "authority";
 
 type HoldDialogProps = HoldActionsProps & {
   onClose: () => void;
-  /** Waits for the change, and says `done` on the page when it worked. */
-  finish: (change: Promise<Refusal | null>, done: string) => Promise<Refusal | null>;
+  /** Waits for the change, and says `message` in a toast when it worked. */
+  finish: (change: Promise<Refusal | null>, message: string) => Promise<Refusal | null>;
 };
 
 const text = (fields: FormData, name: string) => {
@@ -47,7 +49,7 @@ const text = (fields: FormData, name: string) => {
 const localMinute = (at: Date) =>
   new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, "yyyy-mm-ddThh:mm".length);
 
-const HoldDialog = ({ about, heldUntil, days, reason, reportId, onClose, finish }: HoldDialogProps) => {
+const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose, finish }: HoldDialogProps) => {
   const current = heldUntil?.slice(0, 10);
   const day = current && current >= days.first && current <= days.last ? current : days.usual;
 
@@ -65,7 +67,7 @@ const HoldDialog = ({ about, heldUntil, days, reason, reportId, onClose, finish 
             until: endOfDay(text(fields, "until")),
             reason: text(fields, "reason") as HoldReason,
           }),
-          heldUntil ? "The hold is changed." : "The hold is set.",
+          heldUntil ? `The hold for the report on ${target} is changed.` : `The report on ${target} is held.`,
         )
       }
     >
@@ -94,7 +96,7 @@ const HoldDialog = ({ about, heldUntil, days, reason, reportId, onClose, finish 
 };
 
 const ReleaseDialog = (props: HoldDialogProps) => {
-  const { reportId, about, keptUntil, isChildSafety, isCopyDeleted, finalWord, onClose, finish } = props;
+  const { reportId, about, target, keptUntil, isChildSafety, isCopyDeleted, finalWord, onClose, finish } = props;
   return (
     <ConfirmDialog
       title="Release Hold"
@@ -106,7 +108,9 @@ const ReleaseDialog = (props: HoldDialogProps) => {
       onConfirm={() =>
         finish(
           releaseReport({ reportId }),
-          keptUntil ? "The hold now lasts only as long as the authority report needs it." : "The hold is released.",
+          keptUntil
+            ? `The report on ${target} is now held only as long as the authority report needs it.`
+            : `The report on ${target} is no longer held.`,
         )
       }
     >
@@ -131,7 +135,7 @@ const ReleaseDialog = (props: HoldDialogProps) => {
   );
 };
 
-const AuthorityDialog = ({ reportId, about, reference, onClose, finish }: HoldDialogProps) => {
+const AuthorityDialog = ({ reportId, about, target, reference, onClose, finish }: HoldDialogProps) => {
   // Opened by a click, so this is the browser's own clock and time zone.
   const [now] = useState(() => localMinute(new Date()));
 
@@ -149,7 +153,7 @@ const AuthorityDialog = ({ reportId, about, reference, onClose, finish }: HoldDi
             reference: text(fields, "reference"),
             submittedAt: new Date(text(fields, "submittedAt")).toISOString(),
           }),
-          "The authority report is recorded.",
+          `The authority report about ${target} is recorded.`,
         )
       }
     >
@@ -185,13 +189,12 @@ const AuthorityDialog = ({ reportId, about, reference, onClose, finish }: HoldDi
 };
 
 export const HoldActions = (props: HoldActionsProps) => {
-  const { asking, done, result, ask, close, finish } = useChange<Asking>();
+  const { asking, place, ask, close, finish } = useChange<Asking>();
   const dialog = { ...props, finish, onClose: close };
 
   return (
     <>
-      <ChangeDone done={done} result={result} />
-      <div className="flex flex-col gap-2">
+      <ChangeGroup label="Hold" place={place} className="flex flex-col gap-2">
         <Button isWide onClick={() => ask("hold")}>
           {props.heldUntil ? "Change Hold" : "Set Hold"}
         </Button>
@@ -203,7 +206,7 @@ export const HoldActions = (props: HoldActionsProps) => {
         <Button isWide onClick={() => ask("authority")}>
           {props.reference ? "Change Authority Report" : "Record Authority Report"}
         </Button>
-      </div>
+      </ChangeGroup>
       {asking === "hold" && <HoldDialog {...dialog} />}
       {asking === "release" && <ReleaseDialog {...dialog} />}
       {asking === "authority" && <AuthorityDialog {...dialog} />}
