@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import type { Actor } from "@/features/work/access";
+import { addComment, deleteComment, editComment } from "@/features/work/comments";
 import { createIssue } from "@/features/work/create-issue";
 import { type EditableIssue, toEditable } from "@/features/work/editable-issue";
 import { getIssue } from "@/features/work/get-issue";
@@ -70,3 +71,22 @@ export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<A
     async (actor) => toEditable(await updateIssue(actor, requireText(key), input)),
     async (actor) => toEditable(await getIssue(actor, key)),
   );
+
+export const sendComment = async (key: string, body: string): Promise<Answer<null>> =>
+  run(async (actor) => {
+    await addComment(actor, requireText(key), { body });
+    return null;
+  });
+
+/** A comment, and the version of it the person was looking at. */
+type CommentAt = { id: string; version: number };
+
+/** Answers with the comment's new version. */
+export const changeComment = async (at: CommentAt, body: string): Promise<Answer<number>> =>
+  run(async (actor) => (await editComment(actor, at.id, { version: at.version, body })).version);
+
+export const removeComment = async (at: CommentAt): Promise<Answer<null>> =>
+  run(async (actor) => {
+    await deleteComment(actor, at.id, { version: at.version });
+    return null;
+  });
