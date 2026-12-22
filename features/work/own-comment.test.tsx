@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { changeComment, removeComment, sendComment } from "@/features/work/actions";
 import { CommentForm } from "@/features/work/comment-form";
-import { CommentsCard } from "@/features/work/comments-card";
+import { DoneCard } from "@/features/work/done-card";
 import { OwnComment } from "@/features/work/own-comment";
 import { describeRefusal } from "@/features/work/refusals";
 import { stubDialog } from "@/testing/stub-dialog";
@@ -14,7 +14,7 @@ vi.mock("@/features/work/actions", () => ({ sendComment: vi.fn(), changeComment:
 let person = 0;
 const show = ({ isFirstPage = true, memberId = `person-${++person}` } = {}) => {
   const card = (comment: { version: number; body: string } | null) => (
-    <CommentsCard>
+    <DoneCard id="comments" title="Comments">
       {comment && (
         <OwnComment
           comment={{ id: "c1", ...comment }}
@@ -28,7 +28,7 @@ const show = ({ isFirstPage = true, memberId = `person-${++person}` } = {}) => {
         </OwnComment>
       )}
       <CommentForm issueKey="EV-9" people={[]} memberId={memberId} isFirstPage={isFirstPage} />
-    </CommentsCard>
+    </DoneCard>
   );
   const { rerender } = render(card({ version: 1, body: "Old words" }));
   return { memberId, update: (next: Parameters<typeof card>[0]) => rerender(card(next)) };

@@ -3,6 +3,8 @@ export const NO_ACCESS_PATH = "/no-access";
 export const LOGIN_PATH = "/auth/login";
 export const LOGOUT_PATH = "/auth/logout";
 export const CALLBACK_PATH = "/auth/callback";
+/** Where AI agents call. They have a key instead of a session, and the route checks it. */
+export const MCP_PATH = "/mcp";
 
 /** Any origin works: it only shows whether an address tried to leave this one. */
 const ORIGIN = "https://dashboard.invalid";

@@ -11,9 +11,9 @@ import { BranchCard } from "@/features/work/branch-card";
 import { commentsHref, describeActor, issueHref } from "@/features/work/describe-issue";
 import { listChoices } from "@/features/work/choices";
 import { CommentForm } from "@/features/work/comment-form";
-import { CommentsCard } from "@/features/work/comments-card";
 import { CloseButton } from "@/features/work/close-button";
 import { toEditable } from "@/features/work/editable-issue";
+import { DoneCard } from "@/features/work/done-card";
 import { findIssue } from "@/features/work/find-issue";
 import { LatestActivity } from "@/features/work/issue-activity";
 import { ActivitySkeleton, CommentsSkeleton } from "@/features/work/issue-skeletons";
@@ -81,7 +81,7 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
               </IssueTextCard>
               <SubIssues issue={issue} />
               <PageStatus page={page} />
-              <CommentsCard>
+              <DoneCard id="comments" title="Comments">
                 <LoadBoundary key={commentsHref(issue.key, page)} what="The comments">
                   <Suspense fallback={<CommentsSkeleton />}>
                     <IssueComments actor={work.actor} issueKey={issue.key} page={page} people={choices.members} />
@@ -93,7 +93,7 @@ const IssuePage = async ({ params, searchParams }: PageProps<"/issues/[key]">) =
                   memberId={work.actor.id}
                   isFirstPage={page.number === 1}
                 />
-              </CommentsCard>
+              </DoneCard>
             </>
           }
           side={

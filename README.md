@@ -85,6 +85,10 @@ pnpm db:seed      # optional: made-up people, projects and issues
 - **`pnpm test:db`** makes a separate database, `work_test`, on the same server and deletes it on the next run. Set `WORK_TEST_SERVER_URL` to use another local server.
 - **A deployed database** needs an address ending in `?sslmode=verify-full`, so the server's certificate is checked, and `pnpm db:migrate` run before each deploy.
 
+## AI agents
+
+Claude Code, Cursor and other tools that speak MCP can read and change issues at `/mcp`, each with a key that acts for one person. [docs/mcp.md](docs/mcp.md) explains how to connect one, what is checked, and what whoever deploys the dashboard has to set.
+
 ## Working on it
 
 Read [AGENTS.md](AGENTS.md) first: branches, commits, pull requests and code rules.

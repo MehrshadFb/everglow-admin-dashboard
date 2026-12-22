@@ -33,13 +33,15 @@ export const addProject = async (name = "Photo saving") =>
   (await withWorkDatabase((db) => db.project.create({ data: { name } }))).id;
 
 /** An issue with everything filled in that has to be. */
-export const addIssue = async (actor: Actor, input: Partial<CreateIssueInput> = {}) =>
-  createIssue(actor, {
-    title: "Save several photos",
-    typeId: await idOf("issueType", "Feature"),
-    areaId: await idOf("area", "Mobile"),
-    ...input,
-  });
+export const addIssue = async (
+  actor: Actor,
+  input: Partial<CreateIssueInput> = {},
+  options?: Parameters<typeof createIssue>[2],
+) => {
+  const typeId = await idOf("issueType", "Feature");
+  const areaId = await idOf("area", "Mobile");
+  return createIssue(actor, { title: "Save several photos", typeId, areaId, ...input }, options);
+};
 
 /** The activity as it is stored, oldest first. */
 export const activityOf = (key: string) =>
