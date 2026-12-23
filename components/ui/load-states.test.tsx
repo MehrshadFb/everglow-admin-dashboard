@@ -51,6 +51,52 @@ describe("RetryButton", () => {
   });
 });
 
+describe("the focus after a retry that worked", () => {
+  it("is right before the part that loaded, not at the top of the page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let isDown = true;
+    const Part = () => {
+      if (isDown) throw new Error("down");
+      return <a href="/things/1">First Thing</a>;
+    };
+    render(
+      <main tabIndex={-1}>
+        <LoadBoundary what="The things">
+          <Part />
+        </LoadBoundary>
+      </main>,
+    );
+    const button = screen.getByRole("button", { name: "Try Again" });
+    button.focus();
+    isDown = false;
+    await act(async () => fireEvent.click(button));
+    expect(document.activeElement?.nextElementSibling).toBe(screen.getByRole("link", { name: "First Thing" }));
+  });
+
+  it("is on the card, when the card stays", async () => {
+    const card = (isLoaded: boolean) => (
+      <section data-testid="card">{isLoaded ? <p>12</p> : <RetryButton retry={() => {}} />}</section>
+    );
+    const { rerender } = render(card(false));
+    screen.getByRole("button", { name: "Try Again" }).focus();
+    await act(async () => rerender(card(true)));
+    expect(document.activeElement).toBe(screen.getByTestId("card"));
+  });
+
+  it("stays where someone has gone in the meantime", async () => {
+    const page = (isLoaded: boolean) => (
+      <main tabIndex={-1}>
+        <button type="button">Elsewhere</button>
+        {!isLoaded && <RetryButton retry={() => {}} />}
+      </main>
+    );
+    const { rerender } = render(page(false));
+    screen.getByRole("button", { name: "Elsewhere" }).focus();
+    await act(async () => rerender(page(true)));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Elsewhere" }));
+  });
+});
+
 describe("LoadedAt", () => {
   it("loads again only when someone asks", () => {
     vi.useFakeTimers();
