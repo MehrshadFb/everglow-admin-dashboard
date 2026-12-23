@@ -3,17 +3,17 @@ import { formatValue } from "@/components/charts/format";
 
 type Step = { label: string; value: number };
 
-/** The step after which the most were gone, or null when nothing was lost. */
-export const worstStep = (steps: Step[]) => {
+/** The steps after which the most were gone. More than one when they lost equally many, none when nothing was lost. */
+export const worstSteps = (steps: Step[]): number[] => {
   const lost = steps.map(({ value }, index) => (index === 0 ? 0 : steps[index - 1]!.value - value));
   const most = Math.max(...lost);
-  return most > 0 ? lost.indexOf(most) : null;
+  return most > 0 ? lost.flatMap((count, index) => (count === most ? [index] : [])) : [];
 };
 
 /** How many are left after each step. Each one must be part of the one before it. */
 export const StepBars = ({ steps }: { steps: Step[] }) => {
   const start = steps[0]!.value;
-  const worst = worstStep(steps);
+  const worst = worstSteps(steps);
 
   return (
     <div className="@container">
@@ -34,7 +34,7 @@ export const StepBars = ({ steps }: { steps: Step[] }) => {
                 {formatValue(value)} · {formatValue(share, "percent")}
               </span>
               <span
-                className={`col-start-2 min-w-28 text-right text-[13px] tabular-nums @xl:col-start-4 @xl:text-left ${index === worst ? "text-red-900" : "text-gray-900"}`}
+                className={`col-start-2 min-w-28 text-right text-[13px] tabular-nums @xl:col-start-4 @xl:text-left ${worst.includes(index) ? "text-red-900" : "text-gray-900"}`}
               >
                 {lost > 0 && `${formatValue(lost)} stopped here`}
               </span>
