@@ -97,6 +97,8 @@ export const DecisionForm = (props: DecisionFormProps) => {
           action={asking.label}
           variant={variantOf(asking)}
           finalWord={asking.finalWord ?? (otherPhotos === "DELETE" ? (asking.otherPhotos?.finalWord ?? null) : null)}
+          // An organizer can lift the ban.
+          isOnlyDeletionFinal={asking.value === "REMOVE_MEMBER"}
           onConfirm={async (fields) => {
             // The browser can lose the answer on the way, after the change was made.
             const refusal = await send(asking, fields, props).catch((error: unknown) => NO_ANSWER[whyNoAnswer(error)]);

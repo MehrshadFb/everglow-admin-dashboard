@@ -108,6 +108,7 @@ describe("KeepAsEvidence", () => {
     show({ ...HELD, status: "ACTIONED" });
     click("Release Hold");
     expect(screen.getByText(/deleted at once/)).toBeDefined();
+    expect(screen.getByText(/can’t be undone/).textContent).toBe("The deletion can’t be undone.");
     await confirm("Release Hold");
     expect(releaseReport).not.toHaveBeenCalled();
     typeWord(sampleReport().eventTitle);
