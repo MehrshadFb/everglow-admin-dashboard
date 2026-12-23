@@ -10,6 +10,7 @@ import {
   zReportStatus,
   zShownAuthorityReportDto,
   zShownBeforeDismissalDto,
+  zShownHoldDto,
 } from "@/lib/api/generated/zod.gen";
 import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
 
@@ -44,7 +45,12 @@ export const decideReport = async (input: z.infer<typeof verdictSchema>): Promis
     }
   });
 
-const holdSchema = z.object({ reportId: z.uuid(), until: z.iso.datetime(), reason: zReportHoldReason });
+const holdSchema = z.object({
+  reportId: z.uuid(),
+  until: z.iso.datetime(),
+  reason: zReportHoldReason,
+  shown: zShownHoldDto,
+});
 
 export const holdReport = async (input: z.infer<typeof holdSchema>): Promise<Refusal | null> =>
   runChange(holdSchema, input, ({ reportId, ...hold }) => setHold(reportId, hold));

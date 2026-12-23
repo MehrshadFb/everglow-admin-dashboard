@@ -51,7 +51,12 @@ describe("KeepAsEvidence", () => {
     fireEvent.change(screen.getByLabelText("Hold Until"), { target: { value: "2027-03-01" } });
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "LEGAL" } });
     await confirm("Set Hold");
-    expect(holdReport).toHaveBeenCalledWith({ reportId, until: "2027-03-02T04:59:59.999Z", reason: "LEGAL" });
+    expect(holdReport).toHaveBeenCalledWith({
+      reportId,
+      until: "2027-03-02T04:59:59.999Z",
+      reason: "LEGAL",
+      shown: { status: "OPEN", holdUntil: null, holdReason: null, authorityReportedAt: null },
+    });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "The report on the photo by @petra.lund is held." });
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Hold" }));
@@ -147,6 +152,29 @@ describe("KeepAsEvidence", () => {
     rerender(<KeepAsEvidence report={sampleReport({ ...HELD, holdUntil: "2029-01-01T00:00:00.000Z" })} now={now} />);
     await confirm("Release Hold");
     expect(vi.mocked(releaseReport).mock.calls[0]![0].shown.holdUntil).toBe(HELD.holdUntil);
+  });
+
+  it("keeps the day and reason that were refused, below the hold a colleague set meanwhile", async () => {
+    vi.stubEnv("TZ", "UTC");
+    vi.mocked(holdReport).mockResolvedValue({ message: "Maya changed this.", next: "reload" });
+    const { rerender } = show(HELD);
+    click("Change Hold");
+    fireEvent.change(screen.getByLabelText("Hold Until"), { target: { value: "2027-01-20" } });
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "LEGAL" } });
+    await confirm("Change Hold");
+    expect(vi.mocked(holdReport).mock.lastCall![0].shown).toMatchObject(HELD);
+    click("Reload Page");
+    const theirs = { holdUntil: "2028-05-02T23:59:59.999Z", holdReason: "LAW_ENFORCEMENT" as const };
+    rerender(<KeepAsEvidence report={sampleReport(theirs)} now={now} />);
+    click("Change Hold");
+    expect(within(screen.getByRole("dialog")).getByText("May 2, 2028")).toBeDefined();
+    expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2027-01-20");
+    expect((screen.getByLabelText("Reason") as HTMLSelectElement).value).toBe("LEGAL");
+    vi.mocked(holdReport).mockResolvedValue(null);
+    await confirm("Change Hold");
+    expect(vi.mocked(holdReport).mock.lastCall![0].shown).toMatchObject(theirs);
+    click("Change Hold");
+    expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2028-05-02");
   });
 
   it("keeps a number that was refused, beside the one a colleague recorded meanwhile", async () => {
