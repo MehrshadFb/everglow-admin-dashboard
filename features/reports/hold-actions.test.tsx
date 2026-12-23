@@ -71,7 +71,10 @@ describe("KeepAsEvidence", () => {
     expect(releaseReport).not.toHaveBeenCalled();
     typeWord(sampleReport().eventTitle);
     await confirm("Release Hold");
-    expect(releaseReport).toHaveBeenCalledWith({ reportId });
+    expect(releaseReport).toHaveBeenCalledWith({
+      reportId,
+      shown: { status: "ACTIONED", ...HELD, authorityReportedAt: null },
+    });
   });
 
   it("says that a report to the authorities keeps it held anyway", () => {
@@ -97,6 +100,40 @@ describe("KeepAsEvidence", () => {
       reportId,
       reference: "SAMPLE-1234",
       submittedAt: new Date(at).toISOString(),
+      shown: { authorityReference: null, authorityReportedAt: null },
     });
+  });
+
+  it("goes by what the page showed when the dialog was opened, not by what it shows since", async () => {
+    vi.mocked(releaseReport).mockResolvedValue(null);
+    const { rerender } = show(HELD);
+    click("Release Hold");
+    rerender(<KeepAsEvidence report={sampleReport({ ...HELD, holdUntil: "2029-01-01T00:00:00.000Z" })} now={now} />);
+    await confirm("Release Hold");
+    expect(vi.mocked(releaseReport).mock.calls[0]![0].shown.holdUntil).toBe(HELD.holdUntil);
+  });
+
+  it("keeps a number that was refused, beside the one a colleague recorded meanwhile", async () => {
+    vi.mocked(recordReferral).mockResolvedValue({ message: "Maya changed this.", next: "reload" });
+    const { rerender } = show({ authorityReference: "CT-1", authorityReportedAt: "2026-12-16T09:00:00.000Z" });
+    click("Change Authority Report");
+    fireEvent.change(screen.getByLabelText("Report Number"), { target: { value: "SAMPLE-1234" } });
+    fireEvent.change(screen.getByLabelText("Reported On"), { target: { value: "2026-12-17T21:00" } });
+    await confirm("Record Report");
+    expect(screen.getByRole("alert").textContent).toBe("Maya changed this.");
+    // It isn't recorded any more, as far as anyone can tell before the reload.
+    expect(screen.queryByText("CT-1", { selector: "strong" })).toBeNull();
+    click("Reload Page");
+    const theirs = { authorityReference: "CT-77", authorityReportedAt: "2026-12-18T09:00:00.000Z" };
+    rerender(<KeepAsEvidence report={sampleReport(theirs)} now={now} />);
+    click("Change Authority Report");
+    expect(screen.getByText("CT-77", { selector: "strong" })).toBeDefined();
+    expect((screen.getByLabelText("Report Number") as HTMLInputElement).value).toBe("SAMPLE-1234");
+    expect((screen.getByLabelText("Reported On") as HTMLInputElement).value).toBe("2026-12-17T21:00");
+    vi.mocked(recordReferral).mockResolvedValue(null);
+    await confirm("Record Report");
+    expect(vi.mocked(recordReferral).mock.calls[1]![0].shown).toEqual(theirs);
+    click("Change Authority Report");
+    expect((screen.getByLabelText("Report Number") as HTMLInputElement).value).toBe("CT-77");
   });
 });

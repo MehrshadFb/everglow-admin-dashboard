@@ -48,7 +48,11 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         target={nameTarget(report)}
         finalWord={confirmWord(report.eventTitle, "Release Hold")}
         heldUntil={heldUntil}
-        canRelease={canRelease(report, now)}
+        release={
+          canRelease(report, now) && holdUntil && holdReason
+            ? { status: report.status, holdUntil, holdReason, authorityReportedAt }
+            : null
+        }
         keptUntil={keptUntil}
         isChildSafety={report.reason === "CHILD_SAFETY"}
         isCopyDeleted={
@@ -56,7 +60,7 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         }
         days={holdDays(now)}
         reason={usualReason(report)}
-        reference={authorityReference}
+        recorded={{ authorityReference, authorityReportedAt }}
       />
       <p className="text-[13px] leading-4.5 text-pretty text-gray-900">
         Record a CyberTipline, Cybertip.ca or police number here. The report is then held for at least a year.
