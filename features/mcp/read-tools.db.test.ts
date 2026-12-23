@@ -81,7 +81,19 @@ describe("search_issues", () => {
     const wrongField = await agent.call("search_issues", { state: "open" });
     expect(wrongField.isError).toBe(true);
     expect(wrongField.text).toContain("state");
-    expect((await agent.call("search_issues", { cursor: "nonsense" })).text).toContain("cursor");
+  });
+
+  it("says to start again without a cursor that isn't one", async () => {
+    const { sam, agent } = await setUp();
+    const { key } = await addIssue(sam);
+    for (const { isError, text } of [
+      await agent.call("search_issues", { cursor: "nonsense" }),
+      await agent.call("get_issue", { key, comments_cursor: "nonsense" }),
+    ]) {
+      expect(isError).toBe(true);
+      expect(text).toContain("Call it again without one");
+      expect(text).not.toContain("list_options");
+    }
   });
 });
 

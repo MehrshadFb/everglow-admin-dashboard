@@ -3,10 +3,10 @@ import { BarList } from "@/components/charts/bar-list";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartEmpty } from "@/components/charts/chart-states";
 import { BarsSkeleton, StatTileSkeleton, StepsSkeleton } from "@/components/charts/figure-skeletons";
-import { formatValue } from "@/components/charts/format";
+import { formatShare, formatValue } from "@/components/charts/format";
 import type { Point } from "@/components/charts/points";
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
-import { StepBars, worstStep } from "@/components/charts/step-bars";
+import { StepBars, worstSteps } from "@/components/charts/step-bars";
 import { type EventNumbers, getEventNumbers } from "@/features/measure/api";
 import {
   type CardText,
@@ -15,7 +15,7 @@ import {
   FailedTile,
   LoadingCard,
   LoadingChart,
-  NothingCounted,
+  NoNumbers,
   Part,
 } from "@/features/measure/components/charts";
 import { ExportButton, ExportSkeleton } from "@/features/measure/components/export-button";
@@ -23,7 +23,16 @@ import { Freshness } from "@/features/measure/components/freshness";
 import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { statusNames } from "@/features/measure/days";
 import type { Period } from "@/features/measure/period";
-import { changeOf, countOf, inPeriod, LEAST_GALLERIES, pointsBetween, share } from "@/features/measure/words";
+import {
+  changeOf,
+  countOf,
+  inPeriod,
+  LEAST_GALLERIES,
+  notCounted,
+  pointsBetween,
+  redWords,
+  share,
+} from "@/features/measure/words";
 
 type SectionProps = { period: Period };
 
@@ -51,13 +60,15 @@ const Tiles = async ({ period }: SectionProps) => {
     photoArrival.reduce((sum, { byDay }) => sum + (byDay[0] ?? 0), 0),
     photoArrival.reduce((sum, { photos }) => sum + photos, 0),
   );
-  const none = closed.value === null ? "Not counted yet" : "No galleries closed";
+  const uncounted = notCounted(range).short;
+  const none = closed.value === null ? uncounted : "No galleries closed";
 
   return (
     <>
       <StatTile
         label="Live Events"
         value={live.value === null ? null : formatValue(live.value)}
+        missing={uncounted}
         aside={changeOf(live, { more: "good" })}
       >
         At least {liveContributors} people added a photo.
@@ -83,7 +94,7 @@ const Tiles = async ({ period }: SectionProps) => {
       <StatTile
         label="On the First Day"
         value={firstDay === null ? null : formatValue(firstDay, "percent")}
-        missing={closed.value === null ? "Not counted yet" : "No photos yet"}
+        missing={closed.value ? "No photos added" : none}
         aside={{ text: "of photos" }}
       >
         Added the day a gallery opens, for all gallery lengths together.
@@ -93,12 +104,12 @@ const Tiles = async ({ period }: SectionProps) => {
 };
 
 /** A card about closed galleries, or why it is empty. */
-const closedGalleriesCard = (card: CardText, { totals }: EventNumbers, content: () => ReactNode) => {
+const closedGalleriesCard = (card: CardText, { totals, range }: EventNumbers, content: () => ReactNode) => {
   if (totals.closed.value) return content();
   return (
     <ChartCard title={card.title} description={card.question}>
       {totals.closed.value === null ? (
-        <NothingCounted />
+        <NoNumbers why={notCounted(range)} />
       ) : (
         <ChartEmpty title="No Galleries Closed">An event shows up here once its gallery has closed.</ChartEmpty>
       )}
@@ -124,14 +135,14 @@ const StepsCard = async ({ period }: SectionProps) => {
       `${countOf(hadGuest - fiveOrMoreMembers, "event", "events")} had a guest but fewer than 5 members. Try reminding hosts to share the link with everyone.`,
       `${countOf(fiveOrMoreMembers - fiveOrMoreMembersAndLive, "event", "events")} had 5 or more members, but fewer than ${events.liveContributors} people added a photo. Try a reminder on the event day.`,
     ];
-    const worst = worstStep(steps);
+    const worst = worstSteps(steps);
 
     return (
       <ChartCard
         title={cards.steps.title}
         description={`What became of the ${countOf(closed, "gallery", "galleries")} that closed ${inPeriod(events.range)}.`}
-        howToRead={`Each bar is the events left after that step.${worst === null ? "" : " The step in red loses the most."} The last step only counts events with 5 or more members, so it can be lower than Live Events.`}
-        whatToDo={worst === null ? undefined : advice[worst]}
+        howToRead={`Each bar is the events left after that step. ${redWords(worst)} The last step only counts events with 5 or more members, so it can be lower than Live Events.`}
+        whatToDo={worst.length > 0 && advice[worst[0]!]}
       >
         <StepBars steps={steps} />
       </ChartCard>
@@ -180,9 +191,10 @@ type InviteGroup = EventNumbers["firstGuest"]["onTheDay"];
 /** How the events with an early first guest did next to the others. Not why. */
 export const compareInvites = (early: InviteGroup, late: InviteGroup) => {
   if (Math.min(early.galleries, late.galleries) < LEAST_GALLERIES)
-    return { words: "It’s too early to compare the rows.", isEarlyHigher: false };
+    return { words: "There are too few events to compare the rows.", isEarlyHigher: false };
   if (late.live === 0)
     return { words: "None of the events with a late first guest, or without one, did.", isEarlyHigher: early.live > 0 };
+  if (early.live === 0) return { words: "None of the events with an early first guest did.", isEarlyHigher: false };
   const times = early.live / early.galleries / (late.live / late.galleries);
   const rounded = formatValue(times, "decimal");
   const often = rounded === "1" ? "about as often" : `${rounded} times as often`;
@@ -230,10 +242,11 @@ const ArrivalCard = async ({ period }: SectionProps) => {
   return closedGalleriesCard(cards.arrival, events, () => {
     // Galleries of different lengths can't share an axis, so this shows the length with the most photos.
     const most = events.photoArrival.toSorted((one, other) => other.photos - one.photos)[0];
+    const isShared = events.photoArrival.filter(({ photos }) => photos === most?.photos).length > 1;
     if (!most || most.photos === 0)
       return (
         <ChartCard title={cards.arrival.title} description={cards.arrival.question}>
-          <ChartEmpty title="No Photos Yet">No gallery that ran its full length had a photo in it.</ChartEmpty>
+          <ChartEmpty title="No Photos">No gallery that ran its full length had a photo in it.</ChartEmpty>
         </ChartCard>
       );
     const points: Point[] = most.byDay.map((photos, index) => ({
@@ -245,28 +258,47 @@ const ArrivalCard = async ({ period }: SectionProps) => {
     return (
       <ColumnCard
         {...cards.arrival}
-        answer={`${cards.arrival.question} From ${countOf(most.photos, "photo", "photos")} in ${countOf(most.galleries, "gallery", "galleries")} of ${countOf(most.galleryDays, "day", "days")}, the length with the most photos.`}
+        answer={`${cards.arrival.question} From ${countOf(most.photos, "photo", "photos")} in ${countOf(most.galleries, "gallery", "galleries")} of ${countOf(most.galleryDays, "day", "days")}, ${isShared ? "one of the lengths" : "the length"} with the most photos.`}
+        empty={notCounted(events.range)}
         step="Day"
         points={points}
         series={[{ key: "photos", name: "Of all photos", color: "blue" }]}
         format="percent"
         height={190}
-        {...arrivalWords(most.byDay)}
+        {...arrivalWords(most.byDay, most.galleries)}
       />
     );
   });
 };
 
-/** What the days say, and until when a reminder makes sense. */
-export const arrivalWords = (byDay: number[]) => {
+/** Of the photos. After that a reminder brings little. */
+const NEARLY_ALL = 0.9;
+const LEAST_PHOTOS = 200;
+
+/** What the days say, and until when a reminder makes sense. Needs at least one photo. */
+export const arrivalWords = (byDay: number[], galleries: number) => {
   const all = byDay.reduce((sum, photos) => sum + photos, 0);
-  const arrivedBy = (days: number) => byDay.slice(0, days).reduce((sum, photos) => sum + photos, 0) / all;
-  const nearlyDone = byDay.findIndex((_, index) => arrivedBy(index + 1) >= 0.9) + 1;
-  const howToRead = `${formatValue(arrivedBy(2), "percent")} arrive in the first 2 days, and 90% by day ${nearlyDone}.`;
-  if (all < LEAST_GALLERIES * 10 || nearlyDone < 3) return { howToRead };
+  const arrivedBy = (day: number) => byDay.slice(0, day).reduce((sum, photos) => sum + photos, 0) / all;
+  const shareBy = (day: number) => formatShare(arrivedBy(day));
+  const last = byDay.length;
+  if (last === 1) return { howToRead: "The gallery is open for one day, so everything arrives on it." };
+
+  const day = byDay.findIndex((_, index) => arrivedBy(index + 1) >= NEARLY_ALL) + 1;
+  if (day === 1) return { howToRead: `${shareBy(1)} arrive on the first day.` };
+  if (last === 2) return { howToRead: `${shareBy(1)} arrive on the first day, and the rest on the second.` };
+  if (day === 2) return { howToRead: `${shareBy(2)} arrive in the first 2 days.` };
+  // By the last day everything is there, which says nothing.
+  if (day === last)
+    return {
+      howToRead: `${shareBy(2)} arrive in the first 2 days, and ${formatShare(byDay[last - 1]! / all)} on the last one.`,
+    };
+
+  const howToRead = `${shareBy(2)} arrive in the first 2 days, and ${shareBy(day)} by day ${day}.`;
+  if (all < LEAST_PHOTOS || galleries < LEAST_GALLERIES) return { howToRead };
+  const later = byDay.slice(day).reduce((sum, photos) => sum + photos, 0);
   return {
     howToRead,
-    whatToDo: `Send any reminder by day ${nearlyDone}. At most 10% of the photos arrive later.`,
+    whatToDo: `Send any reminder by day ${day}. ${later === 0 ? "No photos arrive" : `Only ${formatShare(later / all)} of the photos arrive`} later.`,
   };
 };
 
@@ -309,7 +341,7 @@ export const EventQualityScreen = ({ period }: ScreenProps) => (
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.steps.title} answer={85} hints={[170, 110]}>
+        <LoadingCard title={cards.steps.title} answer={85} hints={[190, 110]}>
           <StepsSkeleton label={cards.steps.title} rows={4} />
         </LoadingCard>
       }

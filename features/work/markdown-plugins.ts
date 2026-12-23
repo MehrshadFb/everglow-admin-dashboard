@@ -4,6 +4,7 @@ import { formatIssueKey, KEY_IN_TEXT, readIssueKey } from "@/features/work/issue
 import type { toComment } from "@/features/work/issue-shape";
 import { issuesHref } from "@/features/work/issue-view";
 import { HANDLE_IN_TEXT } from "@/features/work/mentions";
+import type { Spend } from "@/features/work/markdown-limits";
 import { findBox, isTicked } from "@/features/work/tick";
 
 /** Who and what a text names, as the tracker sends them with it. */
@@ -13,6 +14,9 @@ export type Mentions = ReturnType<typeof toComment>["mentions"];
 export type MarkdownNode = {
   type: string;
   value?: string;
+  /** Of a link or a picture, or of the definition that some of them name by its identifier. */
+  url?: string;
+  identifier?: string;
   children?: MarkdownNode[];
   data?: { hName?: string; hProperties: Record<string, string> };
   /** Only of a list item with a box. */
@@ -30,6 +34,41 @@ export const limitDepth = () => (tree: MarkdownNode) => {
     if (depth > MAX_DEPTH) throw new Error("This text is nested too deeply to draw.");
     level = level.flatMap(({ children = [] }) => children);
   }
+};
+
+/** Characters that take up several in HTML, in the script that repeats the page, or in an address. */
+const LONG = /["'&<>\\]|[^\x20-\x7e]/g;
+
+/** Everything is sent twice: as HTML, and as what React needs to take it over. */
+const sizeOf = (text: string) => 2 * text.length + 16 * (text.match(LONG)?.length ?? 0);
+
+/** An element with nothing on it, a link with its looks, and a box to tick with its picture. */
+const SIZE = { element: 100, link: 600, box: 1_200 };
+
+/**
+ * Counts what drawing a text adds to the page, before it is drawn. A short text can add a lot: every "EV-412" becomes a
+ * link with the title of that issue, and an address that is written once can be used by a thousand links.
+ */
+export const limitSize = (spend: Spend) => (tree: MarkdownNode) => {
+  const urls = new Map<string, number>();
+  const collect = ({ type, identifier, url, children = [] }: MarkdownNode) => {
+    if (type === "definition" && identifier && !urls.has(identifier)) urls.set(identifier, sizeOf(url ?? ""));
+    children.forEach(collect);
+  };
+
+  const visit = ({ type, identifier, url, data, children = [] }: MarkdownNode, cells: number) => {
+    const own = Object.values(data?.hProperties ?? {}).reduce((sum, value) => sum + sizeOf(value), 0);
+    const isLink = url !== undefined || type === "mention" || type.endsWith("Reference");
+    const address = type.endsWith("Reference") ? (urls.get(identifier ?? "") ?? 0) : sizeOf(url ?? "");
+    if (type === "text" || type === "definition") return;
+    spend("size", own + address + (isLink ? SIZE.link : data?.hProperties ? SIZE.box : SIZE.element));
+    // A row of a table is filled up to the width of the first one.
+    if (type === "tableRow" && children.length < cells) spend("size", (cells - children.length) * SIZE.element);
+    const width = type === "table" ? (children[0]?.children?.length ?? 0) : cells;
+    for (const child of children) visit(child, width);
+  };
+  collect(tree);
+  visit(tree, 0);
 };
 
 /** A link of ours. The mark tells it from a link someone wrote, which may not lead to a page of the dashboard. */
