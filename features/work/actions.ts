@@ -6,9 +6,8 @@ import { connectAgent, type ConnectAgentInput, revokeAgent } from "@/features/wo
 import { addComment, deleteComment, editComment } from "@/features/work/comments";
 import { createIssue } from "@/features/work/create-issue";
 import { type EditableIssue, toEditable } from "@/features/work/editable-issue";
+import { findToLink, type FoundToLink, type Relation } from "@/features/work/find-to-link";
 import { getIssue } from "@/features/work/get-issue";
-import type { IssueLink } from "@/features/work/issue-shape";
-import { listIssues } from "@/features/work/list-issues";
 import { describeRefusal, NOT_NOW, type Refusal } from "@/features/work/refusals";
 import { updateIssue, type UpdateIssueInput } from "@/features/work/update-issue";
 import { getWorkAccess } from "@/features/work/work-access";
@@ -89,12 +88,11 @@ export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<A
   );
 
 /** The issues that match, for choosing one. Null when nobody could look. */
-export const searchIssues = async (search: string): Promise<IssueLink[] | null> => {
+export const searchIssues = async (key: string, relation: Relation, search: string): Promise<FoundToLink | null> => {
   const actor = await whoAsks();
   if ("message" in actor) return null;
   try {
-    const { issues } = await listIssues(actor, { search: requireText(search), limit: 8 });
-    return issues.map(({ key, title, status }) => ({ key, title, status }));
+    return await findToLink(actor, requireText(key), { relation, search: requireText(search) });
   } catch (error) {
     if (!(error instanceof WorkError)) throw error;
     if (error.code === "UNAVAILABLE") console.error(error.message);

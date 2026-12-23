@@ -9,7 +9,7 @@ import { confirmWord } from "@/lib/confirm-word";
 
 /** Where to start when it isn't held yet: a hold is most often asked for by the police. */
 const usualReason = ({ holdReason, reason }: Report): HoldReason => {
-  if (holdReason) return holdReason;
+  if (holdReason && holdReason !== "UNKNOWN") return holdReason;
   if (reason === "CHILD_SAFETY") return "CHILD_SAFETY";
   return reason === "NON_CONSENSUAL_INTIMATE_IMAGE" ? "INTIMATE_IMAGE" : "LAW_ENFORCEMENT";
 };
@@ -18,9 +18,18 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
   const { holdUntil, holdReason, authorityReportedAt, authorityReference } = report;
   const heldUntil = isHeld(report, now) ? holdUntil : null;
   const keptUntil = keptAfterRelease(report, now);
+  // Nobody should shorten or end a hold without knowing what it is for.
+  const isUnknownHold = heldUntil !== null && holdReason === "UNKNOWN";
   const details = [
     ...(heldUntil ? [{ label: "Held Until", value: <EndTime at={heldUntil} /> }] : []),
-    ...(heldUntil && holdReason ? [{ label: "Reason", value: holdReasonLabels[holdReason] }] : []),
+    ...(heldUntil && holdReason
+      ? [
+          {
+            label: "Reason",
+            value: holdReason === "UNKNOWN" ? "Newer than this dashboard" : holdReasonLabels[holdReason],
+          },
+        ]
+      : []),
     ...(authorityReportedAt ? [{ label: "Reported On", value: <DateTime at={authorityReportedAt} /> }] : []),
     ...(authorityReference ? [{ label: "Report Number", value: authorityReference }] : []),
   ];
@@ -41,7 +50,8 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         target={nameTarget(report)}
         finalWord={confirmWord(report.eventTitle, "Release Hold")}
         heldUntil={heldUntil}
-        canRelease={canRelease(report, now)}
+        canChange={!isUnknownHold}
+        canRelease={!isUnknownHold && canRelease(report, now)}
         keptUntil={keptUntil}
         isChildSafety={report.reason === "CHILD_SAFETY"}
         isCopyDeleted={
@@ -51,6 +61,11 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         reason={usualReason(report)}
         reference={authorityReference}
       />
+      {isUnknownHold && (
+        <p className="text-[13px] leading-4.5 text-pretty text-gray-900">
+          This hold can be changed or released once the dashboard is updated.
+        </p>
+      )}
       <p className="text-[13px] leading-4.5 text-pretty text-gray-900">
         Record a CyberTipline, Cybertip.ca or police number here. The report is then held for at least a year.
       </p>

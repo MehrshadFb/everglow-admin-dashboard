@@ -92,7 +92,14 @@ export const addComment = async (
   });
 };
 
-type StoredComment = { issueId: string; authorId: string; actingForId: string | null; version: number };
+type StoredComment = {
+  issueId: string;
+  authorId: string;
+  actingForId: string | null;
+  version: number;
+  body: string;
+  deletedAt: Date | null;
+};
 
 /** People change what they wrote and what an agent wrote for them. An agent changes only what it wrote for this person. */
 export const isTheirs = (actor: Actor, { authorId, actingForId }: Pick<StoredComment, "authorId" | "actingForId">) =>
@@ -100,15 +107,18 @@ export const isTheirs = (actor: Actor, { authorId, actingForId }: Pick<StoredCom
     ? authorId === actor.id || actingForId === actor.id
     : authorId === actor.id && actingForId === actor.actingForId;
 
-/** Makes other changes to the comment wait, then checks that this person may change what they were looking at. */
-const lockComment = async (tx: WorkTransaction, actor: Actor, id: string, version: number) => {
+/** Makes other changes to the comment wait, then checks that it is this person's to change. */
+const lockComment = async (tx: WorkTransaction, actor: Actor, id: string) => {
   const [comment] = await tx.$queryRaw<StoredComment[]>`
-    SELECT "issueId", "authorId", "actingForId", "version" FROM "Comment"
-    WHERE "id" = ${id}::uuid AND "deletedAt" IS NULL FOR NO KEY UPDATE`;
+    SELECT "issueId", "authorId", "actingForId", "version", "body", "deletedAt" FROM "Comment"
+    WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
   if (!comment) throw new WorkError("NOT_FOUND");
   if (!isTheirs(actor, comment)) throw new WorkError("NOT_YOURS");
-  if (comment.version !== version) throw new WorkError("CHANGED_SINCE");
   return comment;
+};
+
+const requireVersion = (comment: StoredComment, version: number) => {
+  if (comment.version !== version) throw new WorkError("CHANGED_SINCE");
 };
 
 const requireCommentId = (id: string) => {
@@ -123,7 +133,12 @@ export const editComment = async (actor: Actor, id: string, input: z.input<typeo
 
   return inWorkTransaction(async (tx) => {
     await requireMayChange(tx, actor);
-    const { issueId } = await lockComment(tx, actor, commentId, version);
+    const comment = await lockComment(tx, actor, commentId);
+    if (comment.deletedAt) throw new WorkError("NOT_FOUND");
+    // It says so already, perhaps since a try whose answer got lost.
+    if (comment.body === body) return readComment(tx, commentId);
+    requireVersion(comment, version);
+    const { issueId } = comment;
     const at = new Date();
     await tx.comment.update({ where: { id }, data: { body, version: { increment: 1 }, editedAt: at } });
     await saveMentions(tx, { issueId, commentId, markdown: body });
@@ -139,7 +154,11 @@ export const deleteComment = async (actor: Actor, id: string, input: z.input<typ
   const { version } = parseInput(versionSchema, input);
 
   await inWorkTransaction(async (tx) => {
-    const { issueId } = await lockComment(tx, actor, commentId, version);
+    const comment = await lockComment(tx, actor, commentId);
+    // What they want is so already, perhaps since a try whose answer got lost.
+    if (comment.deletedAt) return;
+    requireVersion(comment, version);
+    const { issueId } = comment;
     const at = new Date();
     await tx.comment.update({ where: { id }, data: { body: "", version: { increment: 1 }, deletedAt: at } });
     await tx.mention.deleteMany({ where: { commentId } });

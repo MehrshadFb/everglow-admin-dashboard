@@ -82,7 +82,7 @@ describe("CommentForm", () => {
     fill("New Comment", "Second");
     field("New Comment").focus();
     await press("Add Comment");
-    expect(screen.getByRole("alert").textContent).toContain("Not Added");
+    expect(screen.getByRole("alert").textContent).toContain("Not Sure It Was Added");
     expect(screen.queryByText("Comment added")).toBeNull();
     expect(document.activeElement).toBe(field("New Comment"));
   });
@@ -242,6 +242,6 @@ describe("OwnComment", () => {
     show();
     await press("Delete Comment");
     await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Delete Comment" }).at(-1)!));
-    expect(screen.getByRole("dialog").textContent).toContain("Someone changed this");
+    expect(screen.getByRole("dialog").textContent).toContain("This was changed");
   });
 });

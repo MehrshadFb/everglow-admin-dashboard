@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import type { EditableIssue, Field } from "@/features/work/editable-issue";
 import type { FormChoices, IssueForm } from "@/features/work/issue-form";
 import { RefusalDialog } from "@/features/work/refusal-dialog";
@@ -34,14 +34,33 @@ export const useIssuePage = () => {
 
 /** The issue of the IssueEditor around it, and how to change it. */
 export const useIssueEditor = () => {
-  const { read, change, refuse } = useIssuePage();
+  const { read, change, now, refuse } = useIssuePage();
   const page = useContext(Issue);
+  // The page can be drawn again while a menu is open, with a value that someone else chose. Who picks something then
+  // looked at the menu, and mustn't replace that without knowing.
+  const seen = useRef<Partial<IssueForm>>({});
   if (!page) throw new Error("useIssueEditor needs an IssueEditor around it");
+  const current = read(page);
+  const seenOf = <F extends Field>(field: F): IssueForm[F] => seen.current[field] ?? current.form[field];
 
   return {
-    ...read(page),
+    ...current,
+    now: <F extends Field>(field: F) => now(page, field),
     /** Resolves once it is clear whether it was saved. */
-    change: <F extends Field>(field: F, value: IssueForm[F]) => change(page, field, value),
+    change: <F extends Field>(field: F, value: IssueForm[F], from?: IssueForm[F]) => change(page, field, value, from),
+    /** Call it when a menu for this value opens. */
+    look: (field: Field) => {
+      seen.current = { ...seen.current, [field]: current.form[field] };
+    },
+    seenOf,
+    /** Changes what was there when the menu opened. */
+    pick: async <F extends Field>(field: F, next: (seen: IssueForm[F]) => IssueForm[F]) => {
+      const from = seenOf(field);
+      const value = next(from);
+      seen.current = { ...seen.current, [field]: value };
+      // A refusal says what is there now, so that is what they have seen.
+      if (!(await change(page, field, value, from))) seen.current = { ...seen.current, [field]: undefined };
+    },
     refuse: (field: Field) => refuse(page, field),
   };
 };
@@ -81,7 +100,7 @@ export const IssuesEditor = ({ choices, memberId, isAfterAction = false, childre
         <RefusalDialog
           // One closes and the next one opens, with the focus where it belongs.
           key={refused.issues.join() + refused.fields.join()}
-          title={`${refused.fields.map((field) => fieldLabels[field]).join(" and ")} Not Changed`}
+          title={`${refused.fields.map((field) => fieldLabels[field]).join(" and ")} ${refused.refusal.isUncertain ? "May Not Have Changed" : "Not Changed"}`}
           about={refused.issues.join(", ")}
           refusal={refused.refusal}
           onClose={forgetRefused}

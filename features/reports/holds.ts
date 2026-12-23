@@ -1,7 +1,7 @@
 import type { Report } from "@/lib/api/reports";
 import { DAY, dayOf, HOUR } from "@/lib/time";
 
-export type HoldReason = NonNullable<Report["holdReason"]>;
+export type HoldReason = Exclude<Report["holdReason"], "UNKNOWN" | null>;
 
 export const holdReasonLabels: Record<HoldReason, string> = {
   CHILD_SAFETY: "Child safety",

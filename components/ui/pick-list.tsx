@@ -9,6 +9,8 @@ export type PickOption = {
   label: string;
   /** How it is drawn, when it is more than its words. */
   look?: ReactNode;
+  /** Why it can't be picked. It is there because someone asked for it by name. */
+  cannot?: string;
 };
 
 export type PickListProps = {
@@ -136,7 +138,7 @@ export const PickList = ({
     else if (key === "End" && !hasSearch) point(last);
     else if (key === "Enter" || (key === " " && !isTyping)) {
       const option = shown[pointed];
-      if (option && !event.repeat && !(isAsking && text)) onPick(option.value);
+      if (option && !option.cannot && !event.repeat && !(isAsking && text)) onPick(option.value);
     } else if (key.length === 1 && !hasSearch) pointByLetter(key, event.timeStamp);
     else return;
     event.preventDefault();
@@ -190,12 +192,13 @@ export const PickList = ({
         className="flex flex-col outline-none"
         {...(!hasSearch && { ref: focusRef as Ref<HTMLUListElement>, tabIndex: 0, ...control })}
       >
-        {shown.map(({ value, label: name, look }, at) => (
+        {shown.map(({ value, label: name, look, cannot }, at) => (
           <li
             key={value}
             id={optionId(at)}
             role="option"
-            aria-label={name}
+            aria-label={cannot ? `${name}. ${cannot}` : name}
+            aria-disabled={cannot !== undefined || undefined}
             aria-selected={chosen.includes(value)}
             data-pointed={at === pointed || undefined}
             onMouseMove={() => at !== pointed && setPointedAt(value)}
@@ -203,11 +206,14 @@ export const PickList = ({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               setPointedAt(value);
-              onPick(value);
+              if (!cannot) onPick(value);
             }}
-            className={`flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-control px-2.5 py-1.5 aria-selected:font-medium data-pointed:bg-gray-100 pointer-coarse:min-h-11 ${hasSearch ? "scroll-mt-12" : ""}`}
+            className={`flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-control px-2.5 py-1.5 aria-disabled:cursor-default aria-disabled:text-gray-900 aria-selected:font-medium data-pointed:bg-gray-100 pointer-coarse:min-h-11 ${hasSearch ? "scroll-mt-12" : ""}`}
           >
-            <span className="min-w-0 wrap-anywhere">{look ?? name}</span>
+            <span className="min-w-0 wrap-anywhere">
+              {look ?? name}
+              {cannot && <span className="block text-[13px] leading-4.5">{cannot}</span>}
+            </span>
             {/* Room for the check is always there, so that nothing moves when it comes. */}
             <span className="flex size-4 flex-none">{chosen.includes(value) && <Icon name="check" />}</span>
           </li>
