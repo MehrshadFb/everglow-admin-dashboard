@@ -26,6 +26,12 @@ const open = (page: string) => {
 };
 
 /**
+ * A refusal says "Reload to see…", for someone who is still on its page. From any other page that would show them the
+ * wrong one, so there it says what the button does. Only after a sentence: the first one can start with a name.
+ */
+const fromElsewhere = (message: string) => message.replace(/(?<=\. )Reload\b/, "Go back");
+
+/**
  * Goes around every page, in the root layout, so that it outlives the page that asked. It is a dialog and not a toast,
  * because it has to stay until someone has read it.
  */
@@ -41,6 +47,7 @@ export const LostAnswerProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const close = () => setAnswers((current) => current.slice(1));
+  const isElsewhere = answer !== undefined && answer.page !== window.location.href;
 
   return (
     <LostAnswerContext value={tell}>
@@ -58,13 +65,15 @@ export const LostAnswerProvider = ({ children }: { children: ReactNode }) => {
               </Button>
               {answer.refusal.next !== "stop" && (
                 <Button size="large" variant="primary" onClick={() => open(answer.page)}>
-                  {answer.page === window.location.href ? "Reload Page" : "Go Back to Page"}
+                  {isElsewhere ? "Go Back to Page" : "Reload Page"}
                 </Button>
               )}
             </>
           }
         >
-          <p className="text-base text-pretty">{answer.refusal.message}</p>
+          <p className="text-base text-pretty">
+            {isElsewhere ? fromElsewhere(answer.refusal.message) : answer.refusal.message}
+          </p>
         </Dialog>
       )}
     </LostAnswerContext>
