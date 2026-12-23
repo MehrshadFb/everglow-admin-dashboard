@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DAY, formatAgo, formatDate, formatLeft, formatUntil, HOUR, MINUTE } from "@/lib/time";
 
 const now = Date.parse("2026-12-18T19:12:00Z");
@@ -33,6 +33,8 @@ describe("formatLeft", () => {
   });
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("formatDate", () => {
   const at = Date.parse("2026-12-19T03:12:00Z");
 
@@ -40,6 +42,19 @@ describe("formatDate", () => {
     expect(formatDate(at, { style: "minute", timeZone: "UTC" })).toBe("Dec 19, 2026, 3:12 AM");
     expect(formatDate(at, { style: "minute", timeZone: "America/Toronto" })).toBe("Dec 18, 2026, 10:12 PM");
     expect(formatDate(at, { style: "date", timeZone: "America/Toronto" })).toBe("Dec 18, 2026");
+  });
+
+  it("reads the same in Safari, which puts “at” between a date and a time", () => {
+    const { DateTimeFormat } = Intl;
+    class SafariFormat {
+      format: (when: number) => string;
+      constructor(locale: string, options: Intl.DateTimeFormatOptions) {
+        const { format } = new DateTimeFormat(locale, options);
+        this.format = (when) => format(when).replace(/, (?=\d+:)/, " at ");
+      }
+    }
+    vi.stubGlobal("Intl", { DateTimeFormat: SafariFormat });
+    expect(formatDate(at, { style: "minute", timeZone: "UTC" })).toBe("Dec 19, 2026, 3:12 AM");
   });
 });
 
