@@ -102,6 +102,10 @@ describe("AuditTable", () => {
       { action: "REPORT_HOLD_SET", details: { holdUntil: "2027-12-18T12:00:00.000Z", holdReason: "CHILD_SAFETY" } },
       "Set a hold on a reportKept until Dec 18, 2027. Reason: child safety.",
     ],
+    [
+      { action: "REPORT_AUTHORITY_REPORTED", details: { referenceReplaced: true } },
+      "Recorded a report to the authoritiesIt replaced another report number.",
+    ],
     [{ action: "UNKNOWN", details: { holdReason: "UNKNOWN" } }, "Something this dashboard doesn’t know yet"],
   ])("says what happened, case %#", async (entry, text) => {
     await show([sampleAuditEntry(entry)]);
