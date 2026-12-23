@@ -13,39 +13,86 @@ import {
   zPlatformReportListItemDto,
   zPlatformReportListResponseDto,
   zPlatformReportResponseDto,
+  zReportAboutCallerDto,
+  zReportActorRole,
   zReportClosedReason,
   zReportEscalation,
+  zReportHoldReason,
+  zReportQueue,
+  zReportStatus,
 } from "@/lib/api/generated/zod.gen";
 import { orUnknown } from "@/lib/api/or-unknown";
 import { apiPath } from "@/lib/api/path";
 
-/**
- * A new reason or status is refused, unlike these: what a moderator may do depends on those. Refusing these would shut
- * the whole queue, legal deadlines included.
- */
+/** These only explain, so a word that is new here changes nothing about what a moderator may decide. */
 const explanations = {
   escalationReasons: z.array(orUnknown(zReportEscalation)),
   closedReason: orUnknown(zReportClosedReason).nullable(),
+  closedByRole: orUnknown(zReportActorRole).nullable(),
+  holdReason: orUnknown(zReportHoldReason).nullable(),
 };
 
+/** Undefined means that it couldn't be read, which is never the same as null. */
+const orUnread = <T extends z.ZodType>(known: T) => known.optional().catch(undefined);
+
+/**
+ * What is left of a report when the rest can't be read, because Everglow is newer than this dashboard, or older: enough
+ * to find it in time, and nothing to decide it by. Only its ID is a must.
+ */
+const partialReportSchema = zPlatformReportListItemDto.pick({ id: true }).extend({
+  isPartial: z.literal(true).default(true),
+  eventId: orUnread(zPlatformReportListItemDto.shape.eventId),
+  eventTitle: orUnread(zPlatformReportListItemDto.shape.eventTitle),
+  status: orUnknown(zReportStatus).catch("UNKNOWN"),
+  queue: orUnknown(zReportQueue).catch("UNKNOWN"),
+  createdAt: orUnread(zPlatformReportListItemDto.shape.createdAt),
+  dueAt: orUnread(zPlatformReportListItemDto.shape.dueAt),
+  removalDueAt: orUnread(zPlatformReportListItemDto.shape.removalDueAt),
+  resolvedAt: orUnread(zPlatformReportListItemDto.shape.resolvedAt),
+});
+
+export type PartialReport = z.infer<typeof partialReportSchema>;
+
+/** Reads each report by itself. Refusing one would shut the whole queue, legal deadlines included. */
+const orPartial = <T extends z.ZodType>(schema: T) =>
+  z.unknown().transform((sent, context): z.infer<T> | PartialReport => {
+    const report = schema.safeParse(sent);
+    if (report.success) return report.data;
+
+    const partial = partialReportSchema.safeParse(sent);
+    if (!partial.success) {
+      context.addIssue({ code: "custom", message: "Not a report" });
+      return z.NEVER;
+    }
+    // Only the names of the fields, never what is in them.
+    const fields = [...new Set(report.error.issues.map(({ path }) => String(path[0])))];
+    console.error(`Everglow sent a report that this dashboard can't read all of: ${fields.join(", ")}`);
+    return partial.data;
+  });
+
+const listItemSchema = zPlatformReportListItemDto.extend(explanations);
 const reportSchema = zPlatformReportResponseDto.extend(explanations);
 const reportPageSchema = zPlatformReportListResponseDto.extend({
-  items: z.array(zPlatformReportListItemDto.extend(explanations)),
+  items: z.array(orPartial(listItemSchema)),
+  aboutCaller: z.array(zReportAboutCallerDto.extend({ status: orUnknown(zReportStatus) })),
 });
 
 export type Report = z.infer<typeof reportSchema>;
 export type ReportPage = z.infer<typeof reportPageSchema>;
-export type ReportListItem = ReportPage["items"][number];
+export type ReportListItem = z.infer<typeof listItemSchema>;
 export type ReportAboutCaller = ReportPage["aboutCaller"][number];
 export type ReportFilters = NonNullable<ListReports["query"]>;
+
+export const isPartial = (report: ReportListItem | Report | PartialReport): report is PartialReport =>
+  "isPartial" in report;
 
 /** One page of the reports. The API logs which ones it showed to whom. */
 export const listReports = (query: ReportFilters): Promise<ReportPage> =>
   apiGet(apiPath<ListReports>({ url: "/api/v2/admin/reports", query }), reportPageSchema);
 
 /** One report. Every call is logged as this person opening it, so call it once per page view and never ahead of one. */
-export const getReport = (reportId: string): Promise<Report> =>
-  apiGet(apiPath<GetReport>({ url: "/api/v2/admin/reports/{reportId}", path: { reportId } }), reportSchema);
+export const getReport = (reportId: string): Promise<Report | PartialReport> =>
+  apiGet(apiPath<GetReport>({ url: "/api/v2/admin/reports/{reportId}", path: { reportId } }), orPartial(reportSchema));
 
 /** Decides a report. It closes every open report on the same target, and the API does what the verdict says. */
 export const resolveReport = (reportId: string, body: ResolveReport["body"]): Promise<void> =>
