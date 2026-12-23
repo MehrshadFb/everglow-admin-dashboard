@@ -9,6 +9,7 @@ vi.mock("@/lib/auth/auth0", () => ({ getAccessToken: vi.fn() }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ EVERGLOW_API_URL: "https://api.example.com" }) }));
 
 const ID = "7c1e0000-0000-4000-8000-00000000a94f";
+const dismissal = { reportId: ID, action: "DISMISS", photosDeletedIfDismissed: null } as const;
 const AT = "2027-03-01T23:59:59.999Z";
 const REPORTED_AT = "2026-12-20T09:00:00.000Z";
 const held = { status: "OPEN", holdUntil: AT, holdReason: "LEGAL", authorityReportedAt: null } as const;
@@ -45,6 +46,12 @@ describe("the decisions", () => {
       body: { action: "REMOVE_MEMBER", photos: "DELETE" },
     });
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([12, 0, null])("dismisses with what the page said goes with it: %j", async (photosDeletedIfDismissed) => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+    await expect(decideReport({ ...dismissal, photosDeletedIfDismissed })).resolves.toBeNull();
+    expect(sent().body).toEqual({ action: "DISMISS", photosDeletedIfDismissed });
   });
 
   it.each([
@@ -89,7 +96,9 @@ describe("the decisions", () => {
   });
 
   it.each([
-    { reportId: "../users/1", action: "DISMISS" },
+    { ...dismissal, reportId: "../users/1" },
+    { reportId: ID, action: "DISMISS" },
+    { ...dismissal, photosDeletedIfDismissed: -1 },
     { reportId: ID, action: "DELETE_EVERYTHING" },
     { reportId: ID, action: "REMOVE_MEMBER" },
     null,
@@ -106,7 +115,7 @@ describe("the decisions", () => {
     [418, "SOMETHING_NEW", "stop", /nothing was done/],
   ])("explains a %i %s, and leaves the page alone", async (status, code, next, message) => {
     refuse(status, code);
-    const refusal = await decideReport({ reportId: ID, action: "DISMISS" });
+    const refusal = await decideReport(dismissal);
     expect(refusal).toMatchObject({ next, message: expect.stringMatching(message) as string });
     expect(refresh).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
@@ -135,7 +144,7 @@ describe("the decisions", () => {
 
   it.each(["PLATFORM_MODERATOR_ONLY", "ACCOUNT_SUSPENDED"])("takes the page away at once after %s", async (code) => {
     refuse(403, code);
-    const refusal = await decideReport({ reportId: ID, action: "DISMISS" });
+    const refusal = await decideReport(dismissal);
     expect(refusal).toMatchObject({ next: "stop", message: expect.stringMatching(/no longer has access/) as string });
     expect(refresh).toHaveBeenCalledTimes(1);
   });
@@ -145,7 +154,7 @@ describe("the decisions", () => {
     ["no answer", () => fetchMock.mockRejectedValue(new TypeError("failed"))],
   ])("never says that nothing happened after %s", async (_name, arrange) => {
     arrange();
-    const refusal = await decideReport({ reportId: ID, action: "DISMISS" });
+    const refusal = await decideReport(dismissal);
     expect(refusal).toMatchObject({ next: "reload", message: expect.stringContaining("may or may not") as string });
     expect(log).toHaveBeenCalledTimes(1);
     expect(String(log.mock.calls[0])).not.toContain(ID);

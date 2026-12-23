@@ -43,7 +43,11 @@ describe("DecisionForm", () => {
     click("Dismiss Report");
     expect(decideReport).not.toHaveBeenCalled();
     await confirm("Dismiss Report");
-    expect(decideReport).toHaveBeenCalledWith({ reportId: sampleReport().id, action: "DISMISS" });
+    expect(decideReport).toHaveBeenCalledWith({
+      reportId: sampleReport().id,
+      action: "DISMISS",
+      photosDeletedIfDismissed: sampleReport().photosDeletedIfDismissed,
+    });
     expect(toast).toHaveBeenCalledExactlyOnceWith({
       message: "The report on the photo by @petra.lund is dismissed.",
     });
@@ -60,7 +64,11 @@ describe("DecisionForm", () => {
     expect(decideReport).not.toHaveBeenCalled();
     typeWord("lake weekend");
     await confirm("Dismiss Report");
-    expect(decideReport).toHaveBeenCalledWith({ reportId: sampleReport().id, action: "DISMISS" });
+    expect(decideReport).toHaveBeenCalledWith({
+      reportId: sampleReport().id,
+      action: "DISMISS",
+      photosDeletedIfDismissed: 14,
+    });
   });
 
   it("warns before a dismissal when nobody knows how many photos go", async () => {

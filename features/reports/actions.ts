@@ -7,7 +7,12 @@ import { zReportHoldReason, zReportStatus, zShownAuthorityReportDto } from "@/li
 import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
 
 const verdictSchema = z.union([
-  z.object({ reportId: z.uuid(), action: z.enum(["REMOVE_PHOTO", "DISMISS"]) }),
+  z.object({ reportId: z.uuid(), action: z.literal("REMOVE_PHOTO") }),
+  z.object({
+    reportId: z.uuid(),
+    action: z.literal("DISMISS"),
+    photosDeletedIfDismissed: z.int().min(0).nullable(),
+  }),
   z.object({ reportId: z.uuid(), action: z.literal("REMOVE_MEMBER"), photos: z.enum(["KEEP", "DELETE"]) }),
 ]);
 

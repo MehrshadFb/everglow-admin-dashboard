@@ -21,18 +21,24 @@ type DecisionFormProps = {
   closing: string | null;
 };
 
-const send = (verdict: Verdict["value"], fields: FormData, { reportId, eventId }: DecisionFormProps) => {
-  switch (verdict) {
+const send = (verdict: Verdict, fields: FormData, { reportId, eventId }: DecisionFormProps) => {
+  switch (verdict.value) {
     case "SUSPEND_EVENT":
       return suspendEvent({ eventId: eventId ?? "" });
     case "REMOVE_MEMBER":
       return decideReport({
         reportId,
-        action: verdict,
+        action: verdict.value,
         photos: fields.get("photos") === "DELETE" ? "DELETE" : "KEEP",
       });
+    case "DISMISS":
+      return decideReport({
+        reportId,
+        action: verdict.value,
+        photosDeletedIfDismissed: verdict.photosDeletedIfDismissed ?? null,
+      });
     default:
-      return decideReport({ reportId, action: verdict });
+      return decideReport({ reportId, action: verdict.value });
   }
 };
 
@@ -91,7 +97,7 @@ export const DecisionForm = (props: DecisionFormProps) => {
           finalWord={asking.finalWord ?? (otherPhotos === "DELETE" ? (asking.otherPhotos?.finalWord ?? null) : null)}
           onConfirm={async (fields) => {
             // The browser can lose the answer on the way, after the change was made.
-            const refusal = await send(asking.value, fields, props).catch(() => UNCERTAIN);
+            const refusal = await send(asking, fields, props).catch(() => UNCERTAIN);
             if (!refusal) toast({ message: asking.done });
             return refusal;
           }}

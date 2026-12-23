@@ -19,6 +19,8 @@ export type Verdict = {
   warning?: { title: string; text: string };
   /** Set when the verdict also decides about the member's other photos: what is chosen, and what to type to delete them. */
   otherPhotos?: { initial: "KEEP" | "DELETE"; finalWord: string };
+  /** For a dismissal: how many photos the page said go with it, null when it couldn't. */
+  photosDeletedIfDismissed?: number | null;
 };
 
 type Decided = Pick<
@@ -282,6 +284,6 @@ export const verdictsFor = (report: Decided, now: number): Verdict[] => {
   const upheld = upheldVerdicts(report, now);
   return [
     ...(isReportMissing ? upheld.map((verdict) => ({ ...verdict, warning: REPORT_FIRST })) : upheld),
-    dismiss(report),
+    { ...dismiss(report), photosDeletedIfDismissed: report.photosDeletedIfDismissed },
   ];
 };
