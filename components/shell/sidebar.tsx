@@ -37,7 +37,7 @@ export const Sidebar = ({ account, groups }: { account: Account; groups: NavGrou
           aria-expanded={open}
           aria-controls={panelId}
           onClick={toggleOpen}
-          className="-mr-2 flex h-9 cursor-pointer items-center gap-2 rounded-control px-2 font-medium hover:bg-gray-100 lg:hidden"
+          className="-mr-2 flex h-9 cursor-pointer items-center gap-2 rounded-control px-2 font-medium hover:bg-gray-100 lg:hidden pointer-coarse:h-11"
         >
           <Icon name={open ? "close" : "menu"} />
           Menu

@@ -26,7 +26,7 @@ export const MenusSkeleton = () => (
   <Loading label="Loading Filters">
     <div className="flex flex-wrap gap-2">
       {["w-34", "w-31", "w-28", "w-30"].map((width) => (
-        <Skeleton key={width} className={`h-9! ${width}`} />
+        <Skeleton key={width} className={`h-9! pointer-coarse:h-11! ${width}`} />
       ))}
     </div>
   </Loading>

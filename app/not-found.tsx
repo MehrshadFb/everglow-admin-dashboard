@@ -8,7 +8,7 @@ const NotFoundPage = () => (
   <MessageCard title="Page Not Found" description="Nothing lives at this address. It may have moved.">
     <div>
       <ButtonLink variant="primary" size="large" href="/">
-        View Overview
+        Open Dashboard
       </ButtonLink>
     </div>
   </MessageCard>

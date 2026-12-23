@@ -20,7 +20,7 @@ export const SearchField = ({ action, name, label, placeholder, defaultValue, ke
       {Object.entries(keep).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
-      <label className="flex h-9 items-center gap-2 rounded-control border border-gray-700 px-2.5 text-gray-900 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+      <label className="flex h-9 items-center gap-2 rounded-control border border-gray-700 px-2.5 text-gray-900 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus pointer-coarse:h-11">
         <Icon name="search" />
         <span className="sr-only">{label}</span>
         <input

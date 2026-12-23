@@ -59,7 +59,9 @@ const InsightSkeleton = ({ label }: { label: string }) => (
     <InsightCard
       title={<TextSkeleton length={40} />}
       text={<TextSkeleton length={90} />}
-      action={<span className="block h-8 w-40 rounded-control bg-gray-200 motion-safe:animate-pulse" />}
+      action={
+        <span className="block h-8 w-40 rounded-control bg-gray-200 motion-safe:animate-pulse pointer-coarse:h-11" />
+      }
     />
   </Loading>
 );

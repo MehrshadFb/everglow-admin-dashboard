@@ -1,3 +1,5 @@
+import { digestOf } from "@/lib/api/too-many-requests";
+
 type ApiErrorOptions = {
   /** The API's own code, such as ACCOUNT_SUSPENDED, or one of ours when it gave no usable answer. */
   code: string;
@@ -12,6 +14,8 @@ export class ApiError extends Error {
   readonly code: string;
   readonly status: number | null;
   readonly retryAfter: number | null;
+  /** For an error page. Next.js makes one for every other error. */
+  readonly digest?: string;
 
   constructor({ code, status, retryAfter = null }: ApiErrorOptions) {
     super(`Everglow API request failed: ${code} (${status ?? "no answer"})`);
@@ -19,5 +23,6 @@ export class ApiError extends Error {
     this.code = code;
     this.status = status;
     this.retryAfter = retryAfter;
+    if (status === 429) this.digest = digestOf(retryAfter);
   }
 }

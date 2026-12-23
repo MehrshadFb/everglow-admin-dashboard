@@ -9,10 +9,11 @@ const variants = {
   error: "border-error bg-error text-on-error",
 };
 
+/** A finger needs 44px. */
 const sizes = {
-  medium: "h-8 px-3",
+  medium: "h-8 px-3 pointer-coarse:h-11",
   /** For the one action on a card that stands alone, such as signing in. */
-  large: "h-10 px-4",
+  large: "h-10 px-4 pointer-coarse:h-11",
 };
 
 type Look = {

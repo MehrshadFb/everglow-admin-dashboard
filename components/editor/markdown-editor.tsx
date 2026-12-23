@@ -137,7 +137,7 @@ export const MarkdownEditor = ({
                   event.preventDefault();
                   choose(person);
                 }}
-                className="flex min-h-9 cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 hover:bg-gray-100 aria-selected:bg-gray-100"
+                className="flex min-h-9 cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 hover:bg-gray-100 aria-selected:bg-gray-100 pointer-coarse:min-h-11"
               >
                 <span className="font-medium">{person.name}</span>
                 <span className="text-gray-900">@{person.handle}</span>

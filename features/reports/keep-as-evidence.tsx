@@ -1,16 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { DetailsList } from "@/components/ui/details-list";
-import { DateTime } from "@/components/ui/time";
+import { DateTime, EndTime } from "@/components/ui/time";
 import { HoldActions } from "@/features/reports/hold-actions";
 import { describeCase, nameTarget } from "@/features/reports/describe-report";
-import {
-  canRelease,
-  type HoldReason,
-  holdDays,
-  holdReasonLabels,
-  isHeld,
-  keptAfterRelease,
-} from "@/features/reports/holds";
+import { canRelease, type HoldReason, holdReasonLabels, isHeld, keptAfterRelease } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
 import { confirmWord } from "@/lib/confirm-word";
 
@@ -28,7 +21,7 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
   // Nobody should shorten or end a hold without knowing what it is for.
   const isUnknownHold = heldUntil !== null && holdReason === "UNKNOWN";
   const details = [
-    ...(heldUntil ? [{ label: "Held Until", value: <DateTime at={heldUntil} style="date" /> }] : []),
+    ...(heldUntil ? [{ label: "Held Until", value: <EndTime at={heldUntil} /> }] : []),
     ...(heldUntil && holdReason
       ? [
           {
@@ -64,7 +57,7 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         isCopyDeleted={
           report.reason === "NON_CONSENSUAL_INTIMATE_IMAGE" && report.status === "ACTIONED" && keptUntil === null
         }
-        days={holdDays(now)}
+        now={now}
         reason={usualReason(report)}
         reference={authorityReference}
       />
