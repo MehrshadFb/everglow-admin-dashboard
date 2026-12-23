@@ -41,17 +41,6 @@ describe("suspensionOf", () => {
   it("speaks of no closing for a gallery that never closes", () => {
     expect(says(suspensionOf(sampleOpenEvent({ galleryClosesAt: null })))).not.toContain("gallery");
   });
-
-  it("promises nothing when the API is older", () => {
-    const older = { galleryClosesAtOnceRestored: undefined };
-    const text = says(suspensionOf(sampleOpenEvent(older)));
-    expect(text).toContain("its photos may be deleted then");
-    expect(text).not.toMatch(/days it lost|are kept/);
-    expect(says(suspensionOf(sampleOpenEvent({ ...older, underReviewAt: review })))).toContain(
-      "but the review keeps its photos",
-    );
-    expect(says(suspensionOf(sampleOpenEvent({ ...older, ...closed })))).not.toContain("gallery");
-  });
 });
 
 describe("restorationOf", () => {
@@ -95,22 +84,6 @@ describe("restorationOf", () => {
       "Only the suspension and the review still keep its photos. Restoring the event ends both",
     );
     expect(restoration({ ...stays, usage: noPhotos })).toMatchObject({ warnings: [], finalWord: null });
-  });
-
-  it("only warns in general when the API is older", () => {
-    const older = { galleryClosesAtOnceRestored: undefined };
-    const change = restoration({ ...older, ...closed });
-    expect(change.warnings).toMatchObject([{ title: "Photos May Be Deleted" }]);
-    expect(change.warnings![0]!.tone).toBeUndefined();
-    expect(change.finalWord).toBeNull();
-    expect(says(change)).not.toContain("days");
-    expect(restoration(older)).toMatchObject({ warnings: [], finalWord: null });
-    // Such an API is known to delete what only a review kept.
-    const reviewed = restoration({ ...older, ...closed, underReviewAt: review });
-    expect(reviewed.warnings![0]!.text).toContain(
-      "Only the review still keeps its photos. Restoring the event ends it",
-    );
-    expect(reviewed.finalWord).toBe("Lake weekend");
   });
 
   it("warns when nobody can run the event", () => {

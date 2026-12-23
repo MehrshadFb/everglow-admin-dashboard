@@ -18,13 +18,11 @@ afterEach(() => {
 });
 
 describe("getEvent", () => {
-  it.each([["2026-12-28T04:59:59.999Z"], [null], [undefined]])(
-    "keeps a closing date of %s after a restore as it is, so a missing one isn't read as never",
-    async (galleryClosesAtOnceRestored) => {
-      const event = sampleOpenEvent({ galleryClosesAtOnceRestored });
-      fetchMock.mockResolvedValue(Response.json({ data: event, meta: {} }));
-      const { galleryClosesAtOnceRestored: read } = await getEvent(event.id);
-      expect(read).toBe(galleryClosesAtOnceRestored);
-    },
-  );
+  it("never takes a missing closing date after a restore for a gallery that never closes", async () => {
+    const event = sampleOpenEvent();
+    fetchMock.mockResolvedValue(
+      Response.json({ data: { ...event, galleryClosesAtOnceRestored: undefined }, meta: {} }),
+    );
+    await expect(getEvent(event.id)).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });
+  });
 });

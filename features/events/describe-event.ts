@@ -42,12 +42,6 @@ const keptPhotosOf = (event: EventDetail, now: number) => {
   const isGone = galleryState === "CLOSED" && !hasPhotos(event);
   const restored = restoredGalleryOf(event, now);
 
-  if (restored.state === "UNKNOWN") {
-    if (isGone) return removals.GONE;
-    if (underReviewAt) return "The review keeps its photos for as long as it lasts. They may be deleted after that.";
-    return galleryState === "CLOSED" ? "Its photos may be deleted." : "Its photos may be deleted then.";
-  }
-
   const kept = underReviewAt
     ? "The suspension and the review both keep its photos. If only the review ends, the suspension still keeps them. Restoring the event ends both."
     : "The suspension keeps its photos for as long as it lasts.";

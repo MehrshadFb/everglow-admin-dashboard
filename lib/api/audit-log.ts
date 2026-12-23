@@ -21,13 +21,7 @@ const entrySchema = zAdminAuditEntryResponseDto.extend({
   report: zAdminAuditReportDto
     .extend({ reason: orUnknown(zReportReason).nullable(), targetType: orUnknown(zReportTargetType).nullable() })
     .nullable(),
-  details: zAdminAuditDetailsDto
-    .extend({
-      holdReason: orUnknown(zReportHoldReason).optional(),
-      // Written by hand until the API's main has it.
-      galleryClosesAt: z.iso.datetime().nullish(),
-    })
-    .nullable(),
+  details: zAdminAuditDetailsDto.extend({ holdReason: orUnknown(zReportHoldReason).optional() }).nullable(),
 });
 const auditPageSchema = zAdminAuditListResponseDto.extend({ items: z.array(entrySchema) });
 

@@ -84,15 +84,8 @@ describe("scheduleOf", () => {
         "The suspension and the review both keep its photos. If only the review ends, the suspension still keeps them. Restoring the event ends both. Restored now, the gallery opens again and closes on Dec 27, 2026.",
       ],
       ["with no photos", { ...stays, usage: none }, "It has no photos any more."],
-      ["open, from an older API", {}, "Its photos may be deleted then."],
-      ["closed, from an older API", closed, "Its photos may be deleted."],
-      [
-        "under review too, from an older API",
-        { ...closed, underReviewAt: at },
-        "The review keeps its photos for as long as it lasts. They may be deleted after that.",
-      ],
     ])("says who keeps the photos and what a restore does: %s", (_, changes, text) => {
-      const event = sampleOpenEvent({ suspendedAt, galleryClosesAtOnceRestored: undefined, ...changes });
+      const event = sampleOpenEvent({ suspendedAt, ...changes });
       expect(scheduleOf(event, now).at(-1)?.description).toBe(text);
     });
   });

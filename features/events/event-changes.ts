@@ -1,7 +1,7 @@
 import type { Warning } from "@/features/changes/consequences";
 import { hasPhotos, photosOf } from "@/features/events/describe-event";
 import { formatEventDay } from "@/features/events/event-day";
-import { givesDaysBack, restoredGalleryOf } from "@/features/events/restored-gallery";
+import { restoredGalleryOf } from "@/features/events/restored-gallery";
 import type { EventDetail } from "@/lib/api/events";
 import { confirmWord } from "@/lib/confirm-word";
 import { formatCount } from "@/lib/format-count";
@@ -24,7 +24,7 @@ const keepingOf = (event: EventDetail): string[] => {
   if (!galleryClosesAt) return [];
 
   if (galleryState === "CLOSED") {
-    return givesDaysBack(event) && hasPhotos(event)
+    return hasPhotos(event)
       ? [
           `Its gallery has closed. The suspension ${
             underReviewAt ? "and the review both keep" : "keeps"
@@ -36,13 +36,6 @@ const keepingOf = (event: EventDetail): string[] => {
   }
 
   const closing = `Its gallery still closes on ${formatEventDay(galleryClosesAt, timezone)}`;
-  if (!givesDaysBack(event)) {
-    return [
-      underReviewAt
-        ? `${closing}, but the review keeps its photos for as long as it lasts.`
-        : `${closing}, and its photos may be deleted then.`,
-    ];
-  }
   return [
     underReviewAt
       ? `${closing}, but the suspension and the review both keep its photos. If only the review ends, the suspension still keeps them.`
@@ -66,18 +59,7 @@ export const suspensionOf = (event: EventDetail): EventChange => ({
 /** What a restore costs, if anything: the photos of a gallery that doesn't open again. */
 const restorationLossOf = (event: EventDetail, now: number): Warning | null => {
   if (event.galleryState !== "CLOSED" || !hasPhotos(event)) return null;
-  const { state } = restoredGalleryOf(event, now);
-  if (state === "UNKNOWN") {
-    return event.underReviewAt
-      ? lossOf(
-          "Only the review still keeps its photos. Restoring the event ends it, and they are deleted within an hour, except those an open report needs.",
-        )
-      : {
-          title: "Photos May Be Deleted",
-          text: "Its gallery has closed, so restoring it can delete its photos for good.",
-        };
-  }
-  if (state !== "STAYS_CLOSED") return null;
+  if (restoredGalleryOf(event, now).state !== "STAYS_CLOSED") return null;
   return lossOf(
     event.underReviewAt
       ? "Only the suspension and the review still keep its photos. Restoring the event ends both, and they are deleted within an hour, except those an open report needs."
@@ -141,7 +123,7 @@ export const restorationOf = (event: EventDetail, now: number): EventChange => {
       "Open reports about the event itself close as dismissed, except those about an intimate image.",
       "Nobody is told that it is back. You can suspend the event again.",
     ],
-    finalWord: loss?.tone === "red" ? confirmWord(event.title, "Restore Event") : null,
+    finalWord: loss ? confirmWord(event.title, "Restore Event") : null,
   };
 };
 

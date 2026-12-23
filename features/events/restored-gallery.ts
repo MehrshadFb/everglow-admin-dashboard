@@ -1,8 +1,6 @@
 import type { EventDetail } from "@/lib/api/events";
 
 type RestoredGallery =
-  /** The API is older than this and doesn't say. */
-  | { state: "UNKNOWN" }
   | { state: "NEVER_CLOSES" }
   /** It had closed before the suspension, or an organizer closed it early, so it gets no days back. */
   | { state: "STAYS_CLOSED"; closedAt: string }
@@ -13,7 +11,6 @@ export const restoredGalleryOf = (
   { galleryClosesAtOnceRestored: closesAt, galleryClosesAt, galleryState }: EventDetail,
   now: number,
 ): RestoredGallery => {
-  if (closesAt === undefined) return { state: "UNKNOWN" };
   if (closesAt === null) return { state: "NEVER_CLOSES" };
   if (Date.parse(closesAt) <= now) return { state: "STAYS_CLOSED", closedAt: closesAt };
   return {
@@ -23,7 +20,3 @@ export const restoredGalleryOf = (
     opensAgain: galleryState === "CLOSED",
   };
 };
-
-/** Whether the API gives a gallery back the days a suspension took. One that does always has the field. */
-export const givesDaysBack = ({ galleryClosesAtOnceRestored }: EventDetail) =>
-  galleryClosesAtOnceRestored !== undefined;

@@ -34,9 +34,6 @@ const memberPageSchema = zEventMemberListResponseDto.extend({ items: z.array(mem
 const eventSchema = zEventDetailResponseDto.extend({
   ...growing,
   organizers: z.array(memberSchema),
-  // Written by hand until the API's main has it. Missing means an older API, which gives no days back after a
-  // suspension, so never read that as null.
-  galleryClosesAtOnceRestored: z.iso.datetime().nullable().optional(),
   members: memberPageSchema,
 });
 
