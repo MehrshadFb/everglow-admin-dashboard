@@ -237,6 +237,18 @@ describe("verdictsFor", () => {
     });
   });
 
+  it.each([
+    ["photo", { photoId: null }, "The photo is already deleted"],
+    ["account", { targetType: "MEMBER", photoId: null, reportedUserId: null }, "Their account is already deleted"],
+    ["event", { targetType: "EVENT", photoId: null, eventId: null }, "The event is already deleted"],
+    ["member's event", { targetType: "MEMBER", photoId: null, eventId: null }, "The event is already deleted"],
+  ] as const)("never says that a deleted %s stays when its report is dismissed", (_name, changes, gone) => {
+    const { description, consequences } = verdicts({ reason: "CHILD_SAFETY", ...changes }).at(-1)!;
+    const text = [description, ...consequences].join(" ");
+    expect(text).toContain(`Closes the report without a finding. ${gone} and stays so.`);
+    expect(text).not.toMatch(/stays? in|as it is|shows again/);
+  });
+
   // As ReportsService.resolveAsPlatform in Everglow's API decides them. Check there before changing one.
   describe("the other reports", () => {
     const said = (value: string, changes: Parameters<typeof sampleReport>[0]) =>
