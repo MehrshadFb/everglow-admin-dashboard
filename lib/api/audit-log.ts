@@ -8,6 +8,7 @@ import {
   zAdminAuditEntryResponseDto,
   zAdminAuditListResponseDto,
   zAdminAuditReportDto,
+  zReportClosedReason,
   zReportHoldReason,
   zReportReason,
   zReportTargetType,
@@ -21,7 +22,12 @@ const entrySchema = zAdminAuditEntryResponseDto.extend({
   report: zAdminAuditReportDto
     .extend({ reason: orUnknown(zReportReason).nullable(), targetType: orUnknown(zReportTargetType).nullable() })
     .nullable(),
-  details: zAdminAuditDetailsDto.extend({ holdReason: orUnknown(zReportHoldReason).optional() }).nullable(),
+  details: zAdminAuditDetailsDto
+    .extend({
+      holdReason: orUnknown(zReportHoldReason).optional(),
+      closedReason: orUnknown(zReportClosedReason).optional(),
+    })
+    .nullable(),
 });
 const auditPageSchema = zAdminAuditListResponseDto.extend({ items: z.array(entrySchema) });
 

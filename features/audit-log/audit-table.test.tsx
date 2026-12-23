@@ -72,6 +72,11 @@ describe("AuditTable", () => {
   it.each<[Partial<AuditEntry>, string]>([
     [{ action: "REPORT_DISMISSED", details: { closedReports: 1, deletedPhotos: 0 } }, "Dismissed a report"],
     [
+      { action: "REPORT_UPHELD", details: { closedReason: "EVENT_SUSPENDED", authorityReported: false } },
+      "Upheld a reportNo report to the authorities was on record.",
+    ],
+    [{ action: "REPORT_UPHELD", details: { authorityReported: true } }, "Upheld a report"],
+    [
       { action: "REPORT_DISMISSED", details: { closedReports: 3, reviewLifted: true }, ownCase: true },
       "Dismissed a report3 reports closed together. The event’s review ended. Their own case, with nobody else to take it.",
     ],

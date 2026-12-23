@@ -19,6 +19,7 @@ const sentencesOf = ({ action, report, account, ownCase, details }: AuditEntry):
     holdUntil,
     holdReason,
     authorityReportedAt,
+    authorityReported,
     referenceReplaced,
     titleChanged,
     descriptionChanged,
@@ -40,6 +41,8 @@ const sentencesOf = ({ action, report, account, ownCase, details }: AuditEntry):
       </>
     ),
     referenceReplaced && "It replaced another report number.",
+    // Nobody has to have sent one, but whoever reads this later should know.
+    authorityReported === false && "No report to the authorities was on record.",
     holdUntil && (
       <>
         {action === "REPORT_HOLD_RELEASED" ? "Still kept until" : "Kept until"} <EndTime at={holdUntil} />
