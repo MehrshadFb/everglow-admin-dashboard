@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Answer } from "@/features/work/actions";
-import { type Refusal, UNCERTAIN } from "@/features/work/refusals";
+import { NO_ANSWER, type Refusal } from "@/features/work/refusals";
+import { whyNoAnswer } from "@/lib/no-answer";
 
 /** Sends one change at a time and keeps the refusal, if there is one, for the form to show. */
 export const useAnswer = () => {
@@ -17,7 +18,7 @@ export const useAnswer = () => {
     setIsBusy(true);
     setRefusal(null);
     // The browser can lose the answer on the way, after the change was made.
-    const answer = await change().catch((): Answer<T> => ({ refusal: UNCERTAIN }));
+    const answer = await change().catch((error: unknown): Answer<T> => ({ refusal: NO_ANSWER[whyNoAnswer(error)] }));
     isSending.current = false;
     setIsBusy(false);
     if (answer.refusal) setRefusal(answer.refusal);

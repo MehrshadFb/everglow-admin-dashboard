@@ -15,3 +15,13 @@ it.each(["/nonsense", "/accounts/a/b/c", "/nonsense/v1.2"])("shows %s as a page 
 it.each(["/favicon.ico", "/robots.txt", "/_next/static/chunks/gone.js"])("leaves the file %s alone", async (path) => {
   expect(await leadsTo(path)).toBeNull();
 });
+
+it.each([
+  ["x-robots-tag", "noindex, nofollow"],
+  ["x-content-type-options", "nosniff"],
+  ["referrer-policy", "same-origin"],
+  ["cross-origin-opener-policy", "same-origin"],
+])("sends %s with every page", async (name, value) => {
+  const response = await respond({ url: "https://admin.example.com/reports", nextConfig });
+  expect(response.headers.get(name)).toBe(value);
+});

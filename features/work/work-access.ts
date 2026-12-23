@@ -13,8 +13,11 @@ type Account = { name: string | null; username: string | null; role: Staff["role
 
 type WorkAccess =
   | { status: "in"; actor: Actor; account: Account }
-  /** The tracker itself can't say: there is no database, or it doesn't answer. No account when they aren't staff. */
-  | { status: "down"; reason: "NOT_CONFIGURED" | "UNAVAILABLE"; account: Account | null }
+  /**
+   * The tracker itself can't say: there is no database, it doesn't answer, or their role is newer than this dashboard.
+   * No account when they aren't staff.
+   */
+  | { status: "down"; reason: "NOT_CONFIGURED" | "UNAVAILABLE" | "NEW_ROLE"; account: Account | null }
   | { status: "signed-out" }
   | { status: "no-access"; reason: "not-staff" | "suspended" };
 
@@ -55,6 +58,10 @@ const stopAgents = async () => {
  */
 export const getWorkAccess = cache(async (): Promise<WorkAccess> => {
   const access = await getAccess();
+  // The API doesn't guard the tracker, so nobody comes in by a role we don't understand. Nothing they have is taken away.
+  if (access.status === "staff" && access.staff.role === "UNKNOWN") {
+    return { status: "down", reason: "NEW_ROLE", account: access.staff };
+  }
   if (access.status === "staff") return enter(access.staff);
   if (access.status === "no-access" && access.reason === "not-staff") return enter(null);
   if (access.status === "no-access") await stopAgents();

@@ -18,20 +18,13 @@ import {
   type Overview,
   type Plans,
 } from "@/features/measure/api";
-import {
-  FailedCard,
-  LineCard,
-  LoadingCard,
-  LoadingChart,
-  NothingCounted,
-  Part,
-} from "@/features/measure/components/charts";
+import { FailedCard, LineCard, LoadingCard, LoadingChart, NoNumbers, Part } from "@/features/measure/components/charts";
 import { Freshness } from "@/features/measure/components/freshness";
 import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { WEEK_DAYS, weekPoints, WEEKS } from "@/features/measure/days";
 import { allRefusals } from "@/features/measure/limits";
 import { lastDays, type Period } from "@/features/measure/period";
-import { changeOf, countOf, inPeriod, pointsBetween, share } from "@/features/measure/words";
+import { changeOf, countOf, inPeriod, inWords, notCounted, pointsBetween, share } from "@/features/measure/words";
 
 type SectionProps = { period: Period };
 
@@ -74,12 +67,12 @@ const InsightSkeleton = ({ label }: { label: string }) => (
 );
 
 /** How many events came alive, and whether the others had a guest. */
-export const aliveInsight = ({ totals, steps, liveContributors }: EventNumbers): Insight => {
+export const aliveInsight = ({ totals, steps, liveContributors, range }: EventNumbers): Insight => {
   const { closed, live } = totals;
   if (!closed.value)
     return {
       title: cards.alive.title,
-      text: closed.value === null ? "Nothing is counted yet." : "No gallery closed in these days.",
+      text: closed.value === null ? `${inWords(notCounted(range))}.` : "No gallery closed in these days.",
     };
   const alive = live.value ?? 0;
   const others = closed.value - alive;
@@ -118,11 +111,16 @@ const LiveCard = async ({ period }: SectionProps) => {
   if (!weeks || !events) return <FailedCard {...cards.live} />;
   const { live } = events.totals;
   const change = changeOf(live, { more: "good" });
+  const total =
+    live.value === null
+      ? `${inWords(notCounted(events.range))}.`
+      : `${formatValue(live.value)} ${inPeriod(events.range)}${change ? `, ${change.text === "No change" ? "the same as" : `${change.text} against`} the ${period.days} days before` : ""}.`;
 
   return (
     <LineCard
       {...cards.live}
-      answer={`The one number to grow: events where at least ${events.liveContributors} people added a photo, counted when the gallery closes. ${formatValue(live.value ?? 0)} ${inPeriod(events.range)}${change ? `, ${change.text === "No change" ? "the same as" : `${change.text} against`} the ${period.days} days before` : ""}. The chart shows the last ${LIVE_WEEKS} weeks.`}
+      answer={`The one number to grow: events where at least ${events.liveContributors} people added a photo, counted when the gallery closes. ${total} The chart shows the last ${LIVE_WEEKS} weeks.`}
+      empty={notCounted(weeks.range)}
       step="Week"
       points={weekPoints(weeks.days, (one) => ({ live: one.live }))}
       series={[{ key: "live", name: "Live events", color: "blue" }]}
@@ -135,6 +133,8 @@ type RelatedNumber = {
   name: string;
   text: string;
   value: string | null;
+  /** Why there is no value, under the dash. */
+  missing: string;
   change?: ReturnType<typeof changeOf>;
   trend: { values: (number | null)[]; format?: ValueFormat } | null;
   page: { name: string; href: string };
@@ -154,11 +154,13 @@ const eventNumbers = (now: EventNumbers, weeks: EventNumbers): RelatedNumber[] =
   const { closed, live, guests } = now.totals;
   const [each, alive] = [share(guests.value, closed.value), share(live.value, closed.value)];
   const page = { name: "Event Quality", href: "/event-quality" };
+  const missing = closed.value === null ? notCounted(now.range).short : "None closed";
   return [
     {
       name: "Guests per Event",
       text: "Members who weren’t organizers, when the gallery closed.",
       value: each === null ? null : formatValue(each, "decimal"),
+      missing,
       change: changeOf(
         { value: each, previous: share(guests.previous, closed.previous) },
         { more: "good", as: "decimal" },
@@ -171,6 +173,7 @@ const eventNumbers = (now: EventNumbers, weeks: EventNumbers): RelatedNumber[] =
       name: "Events That Came Alive",
       text: `At least ${now.liveContributors} people added a photo.`,
       value: alive === null ? null : formatValue(alive, "percent"),
+      missing,
       change: pointsBetween(alive, share(live.previous, closed.previous), "good"),
       trend: {
         values: weekPoints(weeks.days, (one) => ({ live: one.live, closed: one.closed })).map(({ values }) =>
@@ -196,6 +199,7 @@ const eventsCreated = (now: Overview, weeks: Overview): RelatedNumber => ({
   name: "Events Created",
   text: "How many events hosts created.",
   value: now.totals.newEvents.value === null ? null : formatValue(now.totals.newEvents.value),
+  missing: notCounted(now.range).short,
   change: changeOf(now.totals.newEvents, { more: "good" }),
   trend: { values: weeklyTrend(weeks.days, ({ newEvents }) => newEvents) },
   page: { name: "Growth", href: "/growth" },
@@ -211,6 +215,7 @@ const limitsHit = (now: Plans, weeks: Plans): RelatedNumber => {
     name: "Refused Requests",
     text: "Over a limit. Where it can, the app stops people earlier.",
     value: hits.value === null ? null : formatValue(hits.value),
+    missing: notCounted(now.range).short,
     change: changeOf(hits, { more: "neither", as: "count" }),
     trend: { values: weeklyTrend(weeks.days, perDay) },
     page: { name: "Plans", href: "/plans" },
@@ -239,14 +244,15 @@ const RelatedCard = async ({ period }: SectionProps) => {
   return (
     <ChartCard title={cards.related.title} description={cards.related.question}>
       <Table label={cards.related.title} columns={numberColumns} minWidth="min-w-240">
-        {numbers.map(({ name, text, value, change, trend, page }) => (
+        {numbers.map(({ name, text, value, missing, change, trend, page }) => (
           <TableRow key={name}>
             <RowHeader>
               <span className="block font-medium">{name}</span>
               <span className="block text-[13px] text-gray-900">{text}</span>
             </RowHeader>
             <Cell align="right">
-              <span className="text-base font-semibold tabular-nums">{value ?? "—"}</span>
+              <span className="block text-base leading-5 font-semibold tabular-nums">{value ?? "—"}</span>
+              {value === null && <span className="block text-[13px] text-gray-900">{missing}</span>}
             </Cell>
             <Cell align="right">{change ? <span className={changeTones[change.tone]}>{change.text}</span> : "—"}</Cell>
             <Cell>
@@ -296,7 +302,7 @@ const LoopCard = async ({ period }: SectionProps) => {
         {loop ? (
           <ChartEmpty title="No New Events">The loop starts when someone creates an event.</ChartEmpty>
         ) : (
-          <NothingCounted />
+          <NoNumbers why={notCounted(overview.range)} />
         )}
       </ChartCard>
     );

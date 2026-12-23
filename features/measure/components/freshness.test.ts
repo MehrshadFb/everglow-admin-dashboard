@@ -29,5 +29,8 @@ describe("countedWords", () => {
         days: days("BEFORE_COLLECTION", "BEFORE_COLLECTION", "BEFORE_COLLECTION"),
       }),
     ).toBe("Nothing counted yet");
+    expect(countedWords({ range: { ...range, daysCounted: 0 }, days: days("MISSING", "MISSING", "MISSING") })).toBe(
+      "None of these days was counted",
+    );
   });
 });
