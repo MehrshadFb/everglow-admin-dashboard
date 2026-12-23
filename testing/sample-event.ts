@@ -40,6 +40,8 @@ export const sampleOpenEvent = (changes: Partial<EventDetail> = {}): EventDetail
     galleryClosesAtOnceRestored: null,
     deactivatedAt: null,
     openReports: { organizers: 0, platform: 0 },
+    lossIfRestored: { photos: 0, event: false },
+    lossIfReviewEnds: { photos: 0, event: false },
     organizers: [annika],
     members: { items: [annika], nextCursor: null },
     ...changes,

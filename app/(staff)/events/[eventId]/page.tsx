@@ -56,8 +56,7 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
             key={event.id}
             eventId={event.id}
             title={event.title}
-            isSuspended={event.suspendedAt !== null}
-            isUnderReview={event.underReviewAt !== null}
+            shown={event}
             suspension={suspensionOf(event)}
             restoration={restorationOf(event, now)}
             reviewEnd={reviewEndOf(event)}

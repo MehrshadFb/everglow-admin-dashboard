@@ -1,6 +1,7 @@
 import type { Warning } from "@/features/changes/consequences";
 import { restoredGalleryOf } from "@/features/events/restored-gallery";
-import type { EventDetail } from "@/lib/api/events";
+import type { EventDetail, EventLoss } from "@/lib/api/events";
+import { countPhotos } from "@/lib/format-count";
 
 /**
  * An event that everyone has left, as when its only organizer deletes their account while a report is open. Everglow's
@@ -11,6 +12,8 @@ export const isEmpty = ({ usage }: EventDetail) => usage.members === 0;
 export const hasOpenReports = ({ openReports: { organizers, platform } }: EventDetail) => organizers + platform > 0;
 
 const allOf = ({ usage }: EventDetail) => (usage.storageBytes === "0" ? "the event" : "the event with all its photos");
+
+const goneOf = ({ photos }: EventLoss) => (photos > 0 ? `the event with its ${countPhotos(photos)}` : "the event");
 
 const lossOf = (text: string): Warning => ({ tone: "red", title: "The Event Is Deleted", text });
 
@@ -35,23 +38,32 @@ export const suspensionLossOf = (event: EventDetail): Warning =>
 export const canJoinRestored = (event: EventDetail, now: number) =>
   event.galleryState !== "CLOSED" || restoredGalleryOf(event, now).state === "CLOSES";
 
-export const restorationLossOf = (event: EventDetail, now: number): Warning =>
-  lossOf(
-    `Nobody is in it any more. ${
-      event.underReviewAt
-        ? "Restoring it ends the review that keeps it, and a daily job then deletes"
-        : "A suspension doesn’t keep it, and a daily job deletes"
-    } ${allOf(event)}, ${unlessKept(canJoinRestored(event, now))}.`,
-  );
+const ifNobodyJoins = (canJoin: boolean) => (canJoin ? ", if nobody has joined by then" : "");
 
-export const reviewEndLossOf = (event: EventDetail): Warning =>
-  hasOpenReports(event)
-    ? {
-        title: "Nobody Is in It",
-        text: `Open reports still keep it. Once the last one closes, a daily job deletes ${allOf(event)}${
-          event.galleryState === "CLOSED" ? "" : ", if nobody has joined by then"
-        }.`,
-      }
-    : lossOf(
-        `Nobody is in it any more, and only the review keeps it. Without it a daily job deletes ${allOf(event)}, ${unlessKept(event.galleryState !== "CLOSED")}.`,
-      );
+const waitsForReports = (event: EventDetail, unlessJoined: string): Warning => ({
+  title: "Nobody Is in It",
+  text: `Open reports still keep it. Once the last one closes, a daily job deletes ${allOf(event)}${unlessJoined}.`,
+});
+
+/** What becomes of it after a restore. The API counts what the restore causes. The rest stays, or goes anyway. */
+export const restorationLossOf = (event: EventDetail, now: number): Warning => {
+  const unlessJoined = ifNobodyJoins(canJoinRestored(event, now));
+  if (event.lossIfRestored.event) {
+    return lossOf(
+      `Nobody is in it any more. Restoring it ends what still keeps it, and a daily job then deletes ${goneOf(event.lossIfRestored)}${unlessJoined}.`,
+    );
+  }
+  if (hasOpenReports(event)) return waitsForReports(event, unlessJoined);
+  return {
+    title: "Nobody Is in It",
+    text: `Nothing keeps it any more, so a daily job deletes ${allOf(event)}, whether you restore it or not${unlessJoined}.`,
+  };
+};
+
+export const reviewEndLossOf = (event: EventDetail): Warning => {
+  const unlessJoined = ifNobodyJoins(event.galleryState !== "CLOSED");
+  if (!event.lossIfReviewEnds.event) return waitsForReports(event, unlessJoined);
+  return lossOf(
+    `Nobody is in it any more, and only the review keeps it. Without it a daily job deletes ${goneOf(event.lossIfReviewEnds)}${unlessJoined}.`,
+  );
+};

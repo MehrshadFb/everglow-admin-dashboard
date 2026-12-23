@@ -1,8 +1,7 @@
 import type { Warning } from "@/features/changes/consequences";
-import { hasPhotos, photosOf } from "@/features/events/describe-event";
+import { hasPhotos } from "@/features/events/describe-event";
 import {
   canJoinRestored,
-  hasOpenReports,
   isEmpty,
   restorationLossOf,
   reviewEndLossOf,
@@ -10,9 +9,9 @@ import {
 } from "@/features/events/empty-event";
 import { formatEventDay } from "@/features/events/event-day";
 import { restoredGalleryOf } from "@/features/events/restored-gallery";
-import type { EventDetail } from "@/lib/api/events";
+import type { EventDetail, EventLoss } from "@/lib/api/events";
 import { confirmWord } from "@/lib/confirm-word";
-import { formatCount } from "@/lib/format-count";
+import { countPhotos, formatCount } from "@/lib/format-count";
 
 /** What a dialog says will happen, a paragraph each, and the word it asks for when that can't be undone. */
 export type EventChange = { warnings?: Warning[]; consequences: string[]; finalWord: string | null };
@@ -26,11 +25,19 @@ const peopleIn = ({ usage: { members } }: EventDetail) => {
 const wordFor = (event: EventDetail, warnings: Warning[], action: string) =>
   warnings.some(({ tone }) => tone === "red") ? confirmWord(event.title, action) : null;
 
-const photoLossOf = (text: string): Warning => ({ tone: "red", title: "Photos Are Deleted", text });
-
-const REVIEW_LOSS = photoLossOf(
-  "Only the review still keeps its photos. Without it they are deleted within an hour, except those an open report needs.",
-);
+/** The API counts what this decision causes. When the event itself goes too, that warning has the number. */
+const photoLossesOf = ({ photos, event }: EventLoss, action: string): Warning[] =>
+  photos === 0 || event
+    ? []
+    : [
+        {
+          tone: "red",
+          title: "Photos Are Deleted",
+          text: `${action} ends what still keeps ${countPhotos(photos)}. ${
+            photos === 1 ? "It is" : "They are"
+          } deleted for good within an hour.`,
+        },
+      ];
 
 /** What the suspension itself does to the photos, and what a restore can give back. */
 const keepingOf = (event: EventDetail): string[] => {
@@ -92,17 +99,6 @@ const joinedSuspensionOf = (event: EventDetail): EventChange => ({
 export const suspensionOf = (event: EventDetail): EventChange =>
   isEmpty(event) ? emptySuspensionOf(event) : joinedSuspensionOf(event);
 
-/** What a restore costs, if anything: the photos of a gallery that doesn't open again. */
-const restorationPhotoLossOf = (event: EventDetail, now: number): Warning | null => {
-  if (event.galleryState !== "CLOSED" || !hasPhotos(event)) return null;
-  if (restoredGalleryOf(event, now).state !== "STAYS_CLOSED") return null;
-  return photoLossOf(
-    event.underReviewAt
-      ? "Only the suspension and the review still keep its photos. Restoring the event ends both, and they are deleted within an hour, except those an open report needs."
-      : "Only the suspension still keeps its photos. Without it they are deleted within an hour, except those an open report needs.",
-  );
-};
-
 const galleryAfterRestorationOf = (event: EventDetail, now: number): string[] => {
   const { galleryClosesAt, deactivatedAt, timezone } = event;
   const restored = restoredGalleryOf(event, now);
@@ -138,12 +134,8 @@ const CLOSED_TO_ALL = "Its gallery has closed, so nobody can join it.";
 const OPEN_TO_ALL = "People can join it again while its gallery is open.";
 
 const emptyRestorationOf = (event: EventDetail, now: number): EventChange => {
-  const photoLoss = restorationPhotoLossOf(event, now);
-  const warnings = [
-    restorationLossOf(event, now),
-    // An open report can keep the event, but only the photos it is about.
-    ...(photoLoss && hasOpenReports(event) ? [photoLoss] : []),
-  ];
+  // An open report can keep the event, but only the photos it is about.
+  const warnings = [...photoLossesOf(event.lossIfRestored, "Restoring the event"), restorationLossOf(event, now)];
   return {
     warnings,
     consequences: [
@@ -156,12 +148,12 @@ const emptyRestorationOf = (event: EventDetail, now: number): EventChange => {
 };
 
 const joinedRestorationOf = (event: EventDetail, now: number): EventChange => {
-  const loss = restorationPhotoLossOf(event, now);
+  const losses = photoLossesOf(event.lossIfRestored, "Restoring the event");
   const isRunnable = event.organizers.some(({ suspendedAt, deletionStartedAt }) => !suspendedAt && !deletionStartedAt);
 
   return {
     warnings: [
-      ...(loss ? [loss] : []),
+      ...losses,
       ...(isRunnable
         ? []
         : [
@@ -174,12 +166,11 @@ const joinedRestorationOf = (event: EventDetail, now: number): EventChange => {
     consequences: [
       returnOf(event, now),
       ...galleryAfterRestorationOf(event, now),
-      // The warning names the review already.
-      ...(event.underReviewAt && !loss ? ["Its review ends too."] : []),
+      ...(event.underReviewAt ? ["Its review ends too."] : []),
       EVENT_REPORTS_DISMISSED,
       "Nobody is told that it is back. You can suspend the event again.",
     ],
-    finalWord: loss ? confirmWord(event.title, "Restore Event") : null,
+    finalWord: wordFor(event, losses, "Restore Event"),
   };
 };
 
@@ -187,8 +178,7 @@ export const restorationOf = (event: EventDetail, now: number): EventChange =>
   isEmpty(event) ? emptyRestorationOf(event, now) : joinedRestorationOf(event, now);
 
 const emptyReviewEndOf = (event: EventDetail): EventChange => {
-  const losesPhotos = photosOf(event) === "KEPT_BY_REVIEW" && hasOpenReports(event);
-  const warnings = [...(losesPhotos ? [REVIEW_LOSS] : []), reviewEndLossOf(event)];
+  const warnings = [...photoLossesOf(event.lossIfReviewEnds, "Ending the review"), reviewEndLossOf(event)];
   return {
     warnings,
     consequences: [
@@ -201,7 +191,7 @@ const emptyReviewEndOf = (event: EventDetail): EventChange => {
 };
 
 const joinedReviewEndOf = (event: EventDetail): EventChange => {
-  const warnings = photosOf(event) === "KEPT_BY_REVIEW" ? [REVIEW_LOSS] : [];
+  const warnings = photoLossesOf(event.lossIfReviewEnds, "Ending the review");
   return {
     warnings,
     consequences: [

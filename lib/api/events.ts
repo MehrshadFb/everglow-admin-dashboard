@@ -41,6 +41,8 @@ export type EventPage = z.infer<typeof eventPageSchema>;
 export type EventListItem = EventPage["items"][number];
 export type EventFilters = NonNullable<SearchEvents["query"]>;
 export type EventDetail = z.infer<typeof eventSchema>;
+/** What a decision deletes for good soon after it, because nothing else keeps it. */
+export type EventLoss = EventDetail["lossIfRestored"];
 export type EventMemberPage = z.infer<typeof memberPageSchema>;
 
 /** One page of events, the newest first. Every call is logged as this person looking at the events on it. */
