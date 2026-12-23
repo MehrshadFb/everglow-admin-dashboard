@@ -51,7 +51,11 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         finalWord={confirmWord(report.eventTitle, "Release Hold")}
         heldUntil={heldUntil}
         canChange={!isUnknownHold}
-        canRelease={!isUnknownHold && canRelease(report, now)}
+        release={
+          canRelease(report, now) && holdUntil && holdReason && holdReason !== "UNKNOWN"
+            ? { status: report.status, holdUntil, holdReason, authorityReportedAt }
+            : null
+        }
         keptUntil={keptUntil}
         isChildSafety={report.reason === "CHILD_SAFETY"}
         isCopyDeleted={
@@ -59,7 +63,7 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         }
         now={now}
         reason={usualReason(report)}
-        reference={authorityReference}
+        recorded={{ authorityReference, authorityReportedAt }}
       />
       {isUnknownHold && (
         <p className="text-[13px] leading-4.5 text-pretty text-gray-900">

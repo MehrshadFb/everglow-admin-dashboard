@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/api-error";
+import { zLastStaffChangeDto } from "@/lib/api/generated/zod.gen";
 import { getAccessToken } from "@/lib/auth/auth0";
 import { getEnv } from "@/lib/env";
 
@@ -9,8 +10,12 @@ const TIMEOUT_MS = 8_000;
 /** Removing a photo can mean removing its copies in other events too, so a change gets longer than a page does. */
 const CHANGE_TIMEOUT_MS = 30_000;
 
-/** Codes are capitals only, so nothing else a response says can end up in an error or a log. */
-const errorEnvelope = z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/) });
+const errorEnvelope = z.object({
+  /** Capitals only, so nothing else a response says can end up in a log. */
+  code: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/),
+  // Something about it that can't be read must not hide the refusal itself.
+  lastChange: zLastStaffChangeDto.nullable().catch(null),
+});
 
 type Answer = { status: number; retryAfter: number | null; body: unknown };
 
@@ -62,7 +67,7 @@ const readAnswer = async (response: Response): Promise<Answer> => {
 
 const refusal = ({ status, retryAfter, body }: Answer) => {
   const failure = errorEnvelope.safeParse(body);
-  return new ApiError({ code: failure.success ? failure.data.code : "UNEXPECTED_RESPONSE", status, retryAfter });
+  return new ApiError({ code: "UNEXPECTED_RESPONSE", ...failure.data, status, retryAfter });
 };
 
 const parseJson = (text: string): unknown => {

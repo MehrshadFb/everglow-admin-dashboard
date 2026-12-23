@@ -110,14 +110,22 @@ export const setHold = (reportId: string, body: SetHold["body"]): Promise<void> 
     body,
   });
 
+/** What a page showed about a hold. The API refuses a release when it is no longer so. */
+export type ShownHold = Pick<Report, "status" | "authorityReportedAt"> &
+  Omit<ReleaseHold["query"], "authorityReportedAt">;
+
 /** Ends a hold. A report that went to the authorities stays held until a year after that. */
-export const releaseHold = (reportId: string): Promise<void> =>
+export const releaseHold = (reportId: string, { authorityReportedAt, ...shown }: ShownHold): Promise<void> =>
   apiSend({
     method: "DELETE",
-    path: apiPath<ReleaseHold>({ url: "/api/v2/admin/reports/{reportId}/hold", path: { reportId } }),
+    path: apiPath<ReleaseHold>({
+      url: "/api/v2/admin/reports/{reportId}/hold",
+      path: { reportId },
+      query: { ...shown, authorityReportedAt: authorityReportedAt ?? undefined },
+    }),
   });
 
-/** Writes down that a report went to the authorities, in place of any number it has, and holds it for a year. */
+/** Writes down that a report went to the authorities, in place of the number the page showed, and holds it for a year. */
 export const recordAuthorityReport = (reportId: string, body: RecordAuthorityReport["body"]): Promise<void> =>
   apiSend({
     method: "PUT",
