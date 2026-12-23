@@ -13,7 +13,7 @@ type SparklineProps = {
  */
 export const Sparkline = ({ values, format }: SparklineProps) => {
   const known = values.flatMap((value, index) => (value === null ? [] : [{ value, index }]));
-  if (known.length < 3) return <span className="text-[13px] text-gray-900">Too early</span>;
+  if (known.length < 3) return <span className="text-[13px] text-gray-900">Too few numbers</span>;
 
   const low = Math.min(...known.map(({ value }) => value));
   const span = Math.max(...known.map(({ value }) => value)) - low;

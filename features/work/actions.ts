@@ -11,7 +11,7 @@ import { getIssue } from "@/features/work/get-issue";
 import { describeRefusal, NOT_NOW, type Refusal } from "@/features/work/refusals";
 import { updateIssue, type UpdateIssueInput } from "@/features/work/update-issue";
 import { getWorkAccess } from "@/features/work/work-access";
-import { WorkError } from "@/features/work/work-error";
+import { WorkError, type WorkErrorCode } from "@/features/work/work-error";
 import { ApiError } from "@/lib/api/api-error";
 
 export type Answer<T> =
@@ -32,6 +32,9 @@ const whoAsks = async (): Promise<Actor | Refusal> => {
     return NOT_NOW.down;
   }
 };
+
+/** These are about another issue, and the page may still show that one as it was. Loading it again can't help more. */
+const ABOUT_OTHERS = new Set<WorkErrorCode>(["OPEN_SUB_ISSUES", "PARENT_CLOSED"]);
 
 /**
  * Anyone can call these with anything: a browser sends the values. So each asks again who this is, and the tracker's own
@@ -56,7 +59,7 @@ const run = async <T>(
     if (error.code === "UNAVAILABLE") console.error(error.message);
     const refusal = describeRefusal(error);
     // The page shows something that is no longer so, and what someone chooses next should build on how it is now.
-    if (refusal.next === "reload") refresh();
+    if (refusal.next === "reload" || ABOUT_OTHERS.has(error.code)) refresh();
     if (error.code !== "CHANGED_SINCE" || !readNewer) return { refusal };
     // Without the newer version the refusal still says what to do.
     return { refusal, newer: await readNewer(actor).catch(() => undefined) };

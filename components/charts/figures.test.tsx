@@ -4,7 +4,7 @@ import { BarList } from "@/components/charts/bar-list";
 import { Sparkline } from "@/components/charts/sparkline";
 import { StatTile } from "@/components/charts/stat-tile";
 import { Steady } from "@/components/charts/steady";
-import { StepBars, worstStep } from "@/components/charts/step-bars";
+import { StepBars, worstSteps } from "@/components/charts/step-bars";
 
 afterEach(cleanup);
 
@@ -50,35 +50,51 @@ describe("StepBars", () => {
 
   it("marks no step as the worst when nobody was lost", () => {
     expect(
-      worstStep([
+      worstSteps([
         { label: "a", value: 3 },
         { label: "b", value: 3 },
       ]),
-    ).toBeNull();
+    ).toEqual([]);
     expect(
-      worstStep([
+      worstSteps([
         { label: "a", value: 0 },
         { label: "b", value: 0 },
       ]),
-    ).toBeNull();
+    ).toEqual([]);
     expect(
-      worstStep([
+      worstSteps([
         { label: "a", value: 9 },
         { label: "b", value: 8 },
         { label: "c", value: 2 },
       ]),
-    ).toBe(2);
+    ).toEqual([2]);
+  });
+
+  it("marks every step that lost the most, and not only the first", () => {
+    render(
+      <StepBars
+        steps={[
+          { label: "Signed Up", value: 9 },
+          { label: "Onboarded", value: 6 },
+          { label: "In an Event", value: 3 },
+        ]}
+      />,
+    );
+    expect(screen.getAllByText("3 stopped here").map(({ className }) => /text-red/.test(className))).toEqual([
+      true,
+      true,
+    ]);
   });
 });
 
 describe("StatTile", () => {
   it("shows a number that wasn't measured as such, without its comparison", () => {
     render(
-      <StatTile label="Photos Stored" value={null} aside={{ text: "286 GB" }}>
+      <StatTile label="Photos Stored" value={null} missing="Not measured" aside={{ text: "286 GB" }}>
         In open galleries.
       </StatTile>,
     );
-    expect(screen.getByText("Not counted yet")).toBeDefined();
+    expect(screen.getByText("Not measured")).toBeDefined();
     expect(screen.queryByText("286 GB")).toBeNull();
   });
 });
@@ -104,7 +120,7 @@ describe("Sparkline", () => {
 
   it("doesn’t call two numbers a trend", () => {
     render(<Sparkline values={[null, 2, 3]} />);
-    expect(screen.queryByText("Too early")).not.toBeNull();
+    expect(screen.queryByText("Too few numbers")).not.toBeNull();
   });
 });
 

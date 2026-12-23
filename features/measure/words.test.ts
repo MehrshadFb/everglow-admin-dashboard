@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeOf, inPeriod, pointsBetween, share, standsOut } from "@/features/measure/words";
+import { changeOf, inPeriod, notCounted, notMeasured, pointsBetween, share, standsOut } from "@/features/measure/words";
 
 describe("inPeriod", () => {
   const range = { from: "2026-11-21", to: "2026-12-20", days: 30, collectedFrom: "2026-01-01", daysCounted: 30 };
@@ -34,7 +34,9 @@ describe("changeOf", () => {
     [{ value: 500, previous: 1000 }, "good", { text: "−50%", tone: "bad" }],
     [{ value: 40, previous: 58 }, "bad", { text: "−31%", tone: "good" }],
     [{ value: 40, previous: 20 }, "neither", { text: "+100%", tone: "plain" }],
-    [{ value: 1000, previous: 1001 }, "good", { text: "No change", tone: "plain" }],
+    [{ value: 1000, previous: 1001 }, "good", { text: "−0.1%", tone: "bad" }],
+    [{ value: 1, previous: 1000 }, "good", { text: "−99.9%", tone: "bad" }],
+    [{ value: 500_003, previous: 500_000 }, "good", { text: "+3", tone: "good" }],
     [{ value: 12, previous: 0 }, "good", { text: "+12", tone: "good" }],
     [{ value: 0, previous: 0 }, "good", { text: "No change", tone: "plain" }],
   ] as const)("compares %o when more is %s", (total, more, change) => {
@@ -53,6 +55,18 @@ describe("changeOf", () => {
   });
 });
 
+describe("notCounted", () => {
+  const to = "2026-12-20";
+
+  it("tells what hasn’t started from what stopped", () => {
+    expect(notCounted({ collectedFrom: null, to }).short).toBe("Not counted yet");
+    expect(notCounted({ collectedFrom: "2026-12-21", to }).isBroken).toBeUndefined();
+    expect(notCounted({ collectedFrom: "2026-09-01", to })).toMatchObject({ short: "Not counted", isBroken: true });
+    expect(notMeasured({ collectedFrom: null, to }).short).toBe("Not counted yet");
+    expect(notMeasured({ collectedFrom: "2026-09-01", to })).toMatchObject({ short: "Not measured", isBroken: true });
+  });
+});
+
 describe("standsOut", () => {
   /** From Mon, Dec 1, 2025 on. */
   const days = (count: number, valueOf: (index: number, isWeekend: boolean) => number | null) =>
@@ -62,8 +76,8 @@ describe("standsOut", () => {
     }));
 
   it("doesn't read a pattern into the first two weeks", () => {
-    expect(standsOut(days(13, () => 5))).toBe("It’s too early to see a pattern.");
-    expect(standsOut(days(28, (index) => (index < 20 ? null : 5)))).toBe("It’s too early to see a pattern.");
+    expect(standsOut(days(13, () => 5))).toBe("That’s too few days to see a pattern.");
+    expect(standsOut(days(28, (index) => (index < 20 ? null : 5)))).toBe("That’s too few days to see a pattern.");
   });
 
   it.each([
@@ -76,6 +90,10 @@ describe("standsOut", () => {
 
   it("names the busiest day when weekends are like the rest", () => {
     expect(standsOut(days(14, (index) => (index === 2 ? 11 : 10)))).toBe("The busiest day was Wed, Dec 3, with 11.");
+  });
+
+  it("names no day when several were equally busy", () => {
+    expect(standsOut(days(14, (index) => (index === 2 || index === 7 ? 11 : 10)))).toBe("The most in one day was 11.");
   });
 
   it("has nothing to add to zeros", () => {
@@ -95,6 +113,9 @@ describe("pointsBetween", () => {
   it.each([
     [0.55, 0.5, { text: "+5 pts", tone: "good" }],
     [0.49, 0.5, { text: "−1 pt", tone: "bad" }],
+    [1, 0.996, { text: "+0.4 pts", tone: "good" }],
+    [0.9996, 0.9995, { text: "No change", tone: "plain" }],
+    [1, 0.9995, { text: "Under 0.1 pts", tone: "plain" }],
     [0.501, 0.499, { text: "No change", tone: "plain" }],
   ])("compares %d with %d", (now, before, change) => {
     expect(pointsBetween(now, before, "good")).toEqual(change);

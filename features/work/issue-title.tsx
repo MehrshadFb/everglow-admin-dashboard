@@ -1,13 +1,19 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { useIssueEditor } from "@/features/work/issue-editor";
+import { cleanTitle, isVisible, MAX_TITLE } from "@/features/work/title";
 import { useDraft, useIsReady } from "@/lib/use-draft";
-
-const MAX_TITLE = 200;
 
 /** The same letters in the same place, so that nothing moves when the title turns into a field. */
 const look = "-mx-2 -my-1 rounded-control px-2 py-1 text-left tracking-[inherit] wrap-anywhere";
+
+/** Which letter was pressed. A press with a key or by a screen reader has no place, and goes to the end. */
+const letterAt = ({ detail, clientX, clientY, currentTarget }: MouseEvent<HTMLElement>) => {
+  const words = currentTarget.firstChild;
+  const caret = detail > 0 ? document.caretPositionFromPoint?.(clientX, clientY) : null;
+  return caret && caret.offsetNode === words ? caret.offset : (words?.textContent?.length ?? 0);
+};
 
 type IssueTitleProps = {
   /** Whose draft it is. */
@@ -30,12 +36,14 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   /** Whether the focus goes back to the title. Not after a press elsewhere. */
   const isGivingBack = useRef(false);
+  /** Where to go on writing: at the letter that was pressed. Nothing is selected, so one key never replaces it all. */
+  const start = useRef(0);
   const isEditing = isOpen || (!isSending && draft !== null && text !== form.title);
 
   useEffect(() => {
     if (isOpen) {
       field.current?.focus();
-      field.current?.select();
+      field.current?.setSelectionRange(start.current, start.current);
     } else if (isGivingBack.current) button.current?.focus();
     isGivingBack.current = false;
   }, [isOpen]);
@@ -47,8 +55,10 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
   };
 
   const save = async () => {
-    const title = text.replace(/\s+/g, " ").trim();
-    if (!title) return setIsEmpty(true);
+    const title = cleanTitle(text);
+    // Someone only looked. A title from another way in can have two spaces in a row, and stays as it is too.
+    if (title === cleanTitle(draft?.from ?? form.title)) return close();
+    if (!isVisible(title)) return setIsEmpty(true);
     setIsEmpty(false);
     setIsOpen(false);
     setIsSending(true);
@@ -73,7 +83,10 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
       <button
         ref={button}
         type="button"
-        onClick={() => isReady && setIsOpen(true)}
+        onClick={(event) => {
+          start.current = letterAt(event);
+          setIsOpen(isReady);
+        }}
         aria-describedby={`${id}-help`}
         className={`${look} cursor-text select-text hover:bg-gray-100`}
       >
@@ -103,7 +116,7 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
         }}
         onKeyDown={onKeyDown}
         // An empty title can't be saved, and someone who left didn't mean to be held up by it.
-        onBlur={() => isOpen && (text.trim() ? void save() : close())}
+        onBlur={() => isOpen && (isVisible(text) ? void save() : close())}
         className={`${look} block field-sizing-content w-[calc(100%+1rem)] resize-none bg-background text-gray-1000`}
       />
       {isEmpty && (
