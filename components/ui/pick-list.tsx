@@ -152,7 +152,7 @@ export const PickList = ({
   const status = isAsking
     ? "Searching…"
     : found && !found.options
-      ? "Couldn’t search. Type again to retry."
+      ? "Couldn’t search. Type again, or reload the page."
       : shown.length
         ? null
         : "Nothing found";

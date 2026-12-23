@@ -1,8 +1,6 @@
-import { byteScale, type ValueFormat } from "@/components/charts/format";
+import { byteScale, MOST_STEPS, type ValueFormat } from "@/components/charts/format";
 
 export type Scale = { low: number; high: number; ticks: number[] };
-
-const MOST_STEPS = 5;
 
 /** The smallest of 1, 2, 2.5, 5, 10, 20 and so on that covers the span in five steps or fewer. */
 const stepFor = (span: number, whole: boolean) => {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Suggestion } from "@/components/editor/suggest";
 import { Pagination } from "@/components/ui/pagination";
 import { DateTime } from "@/components/ui/time";
@@ -5,12 +6,15 @@ import type { Actor } from "@/features/work/access";
 import { isTheirs, listComments } from "@/features/work/comments";
 import { commentsHref } from "@/features/work/describe-issue";
 import { MemberName } from "@/features/work/issue-marks";
-import { Markdown } from "@/features/work/markdown";
-import { chooseDrawn } from "@/features/work/markdown-limits";
+import { drawMarkdown } from "@/features/work/markdown";
+import { allowTexts } from "@/features/work/markdown-limits";
 import { OwnComment } from "@/features/work/own-comment";
 import { cursorOf, type ListPage } from "@/lib/list-page";
 
 const PER_PAGE = 20;
+
+/** All the comments of a page get as much as two of the largest texts, far more than a page of real ones needs. */
+const TEXTS_WORTH = 2;
 
 type Comment = Awaited<ReturnType<typeof listComments>>["comments"][number];
 
@@ -29,12 +33,11 @@ const CommentHeader = ({ comment }: { comment: Comment }) => (
   </p>
 );
 
-type CommentItemProps = Omit<IssueCommentsProps, "page"> & { comment: Comment; isDrawn: boolean };
+type CommentItemProps = Omit<IssueCommentsProps, "page"> & { comment: Comment; text: ReactNode };
 
-const CommentItem = ({ comment, isDrawn, actor, issueKey, people }: CommentItemProps) => {
-  const { id, version, body, author, actingFor, mentions } = comment;
+const CommentItem = ({ comment, text, actor, issueKey, people }: CommentItemProps) => {
+  const { id, version, body, author, actingFor } = comment;
   const header = <CommentHeader comment={comment} />;
-  const text = <Markdown text={body} mentions={mentions} isDrawn={isDrawn} />;
 
   return (
     <li className="flex flex-col gap-2 border-b border-gray-400 pb-5 last:border-b-0 last:pb-0">
@@ -64,8 +67,10 @@ export const IssueComments = async ({ page, ...who }: IssueCommentsProps) => {
   const { actor, issueKey } = who;
   const { comments, nextCursor } = await listComments(actor, issueKey, { limit: PER_PAGE, cursor: cursorOf(page) });
   // The latest come first here, so they are the ones drawn when there is too much.
-  const drawn = chooseDrawn(comments.map(({ body }) => body));
-  const items = comments.map((comment, at) => ({ comment, isDrawn: drawn[at]! })).toReversed();
+  const allow = allowTexts(TEXTS_WORTH);
+  const items = comments
+    .map((comment) => ({ comment, text: drawMarkdown({ text: comment.body, mentions: comment.mentions }, allow()) }))
+    .toReversed();
 
   return (
     <>
@@ -82,8 +87,8 @@ export const IssueComments = async ({ page, ...who }: IssueCommentsProps) => {
       )}
       {comments.length ? (
         <ul className="flex flex-col gap-5">
-          {items.map(({ comment, isDrawn }) => (
-            <CommentItem key={comment.id} comment={comment} isDrawn={isDrawn} {...who} />
+          {items.map(({ comment, text }) => (
+            <CommentItem key={comment.id} comment={comment} text={text} {...who} />
           ))}
         </ul>
       ) : (

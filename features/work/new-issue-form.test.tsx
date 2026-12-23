@@ -1,12 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addIssue } from "@/features/work/actions";
 import { NewIssueForm } from "@/features/work/new-issue-form";
 import { describeRefusal } from "@/features/work/refusals";
 import { stubDialog } from "@/testing/stub-dialog";
+import { SESSION_OVER } from "@/lib/auth/session-over";
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ push, refresh: vi.fn() }),
+}));
 vi.mock("@/features/work/actions", () => ({ addIssue: vi.fn() }));
 
 const named = (...names: string[]) => names.map((name) => ({ id: `id-${name}`, name }));
@@ -121,6 +126,20 @@ describe("NewIssueForm", () => {
     cleanup();
     show(null, "somebody else");
     expect(field("Title").value).toBe("");
+  });
+
+  it.each([
+    ["the sign-in ended", new Error(SESSION_OVER), "Your sign-in ended"],
+    ["the dashboard was updated", new UnrecognizedActionError("not found"), "The dashboard was updated"],
+  ])("says that nothing was saved when %s, and keeps everything", async (_, error, why) => {
+    vi.mocked(addIssue).mockRejectedValue(error);
+    show();
+    fill("Title", "A title");
+    fill("Area", "id-API");
+    await create();
+    expect(screen.getByRole("alert").textContent).toContain(`Not Created: ${why}`);
+    expect(screen.getByRole("alert").textContent).toContain("nothing was saved");
+    expect(field("Title").value).toBe("A title");
   });
 
   it("links the issue that the first try made, and makes another one only when asked again", async () => {

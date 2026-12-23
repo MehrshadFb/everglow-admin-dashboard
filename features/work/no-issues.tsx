@@ -12,7 +12,7 @@ export const NoIssuesYet = () => (
 
 /** There are issues, but the search and the filters leave all of them out. */
 export const NothingMatches = ({ view }: { view: IssueView }) => (
-  <EmptyState title="No Issues Match" description="Try fewer words, or take a filter away.">
+  <EmptyState title="No Matching Issues" description="Try fewer words, or take a filter away.">
     <PageLink href={issuesHref({ ...view, ...unfiltered })}>Clear Filters</PageLink>
   </EmptyState>
 );
