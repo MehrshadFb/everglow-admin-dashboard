@@ -64,10 +64,6 @@ const hidden: Record<ReportListItem["targetType"], string> = {
 const escalations: [Escalation, (report: Pick<ReportListItem, "targetType">) => string][] = [
   ["INTIMATE_IMAGE", ({ targetType }) => `Intimate image: only moderators handle these.${hidden[targetType]}`],
   ["CHILD_SAFETY", ({ targetType }) => `Child safety: only moderators handle these.${hidden[targetType]}`],
-  [
-    "TARGET_IS_MODERATOR",
-    () => "It’s about a moderator. It stayed open when something else was decided, because it needs its own decision.",
-  ],
   ["EVENT_UNDER_REVIEW", () => "It put the event under review: no joins and no new photos until that is lifted."],
   ["TARGET_IS_EVENT", () => "It’s about the event itself, which its organizers can’t judge."],
   ["TARGET_IS_SOLE_ORGANIZER", () => "The person reported is the event’s only organizer and can’t judge it."],
