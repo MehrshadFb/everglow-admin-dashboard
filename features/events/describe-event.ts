@@ -21,7 +21,8 @@ export const hasPhotos = ({ usage }: EventDetail) => usage.storageBytes !== "0";
 
 /**
  * What becomes of the photos of an event that isn't suspended. Everglow's hourly job removes those of a closed gallery,
- * but a review keeps them all until it ends. Don't read `galleryClosedAt` for this: the job sets it during a review too, and leaves the photos.
+ * but a review keeps them all until it ends. Don't read `galleryClosedAt` for this: the job sets it during a review too,
+ * and leaves the photos.
  */
 export const photosOf = (event: EventDetail): Photos => {
   if (event.galleryState !== "CLOSED") return "SHOWN";
