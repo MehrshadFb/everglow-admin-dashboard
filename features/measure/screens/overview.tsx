@@ -21,7 +21,7 @@ import {
   FailedTile,
   LoadingCard,
   LoadingChart,
-  NothingCounted,
+  NoNumbers,
   Part,
 } from "@/features/measure/components/charts";
 import { Freshness } from "@/features/measure/components/freshness";
@@ -29,7 +29,7 @@ import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { dayPoints } from "@/features/measure/days";
 import { type Period, shortDay } from "@/features/measure/period";
 import { aboutCallerWords, reasonName } from "@/features/measure/reasons";
-import { changeOf, countOf, inPeriod, standsOut } from "@/features/measure/words";
+import { changeOf, countOf, inPeriod, medianWords, notCounted, notMeasured, standsOut } from "@/features/measure/words";
 import { serverNow } from "@/lib/time";
 
 type SectionProps = { period: Period };
@@ -51,6 +51,7 @@ const LiveEvents = async ({ period }: SectionProps) => {
     <StatTile
       label="Live Events"
       value={live.value === null ? null : formatValue(live.value)}
+      missing={notCounted(events.range).short}
       aside={changeOf(live, { more: "good" })}
     >
       {closed.value === null
@@ -76,6 +77,7 @@ const AccountsAndPhotos = async ({ period }: SectionProps) => {
       <StatTile
         label="New Accounts"
         value={totals.newAccounts.value === null ? null : formatValue(totals.newAccounts.value)}
+        missing={notCounted(range).short}
         aside={changeOf(totals.newAccounts, { more: "good" })}
       >
         {totals.newAccounts.value === null ? "People who joined." : `Joined ${inPeriod(range)}.`}
@@ -84,9 +86,11 @@ const AccountsAndPhotos = async ({ period }: SectionProps) => {
       <StatTile
         label="Photos Stored"
         value={standing && formatValue(standing.photos)}
+        missing={notMeasured(range).short}
         aside={standing ? { text: formatValue(standing.photoBytes, "bytes") } : undefined}
       >
-        Originals{standing && ` at the end of ${shortDay(standing.day)}`}. Photos are removed when a gallery closes.
+        Originals{standing && ` at the end of ${shortDay(standing.day)}`}. Closing a gallery removes its photos, unless
+        a report, a review or a suspension needs them.
       </StatTile>
     </>
   );
@@ -109,6 +113,7 @@ const DailyCard = async ({
     <ColumnCard
       {...cards[card]}
       answer={`${formatValue(totals[field].value ?? 0)} ${inPeriod(range)}. ${standsOut(days.map((one) => ({ day: one.day, value: one[field] })))}`}
+      empty={notCounted(range)}
       step="Day"
       points={dayPoints(days, (one) => ({ [field]: one[field] }))}
       series={series}
@@ -119,7 +124,7 @@ const DailyCard = async ({
 const StatusCard = async ({ period }: SectionProps) => {
   const overview = await getOverview(period.from, period.to);
   if (!overview) return <FailedCard {...cards.status} />;
-  const { standing } = overview;
+  const { standing, range } = overview;
 
   return (
     <ChartCard title={cards.status.title} description={standing ? statusWords(standing) : cards.status.question}>
@@ -132,7 +137,7 @@ const StatusCard = async ({ period }: SectionProps) => {
           ]}
         />
       ) : (
-        <NothingCounted />
+        <NoNumbers why={notMeasured(range)} />
       )}
     </ChartCard>
   );
@@ -201,7 +206,7 @@ const ResponseCard = async ({ period }: SectionProps) => {
   const facts: { name: string; value: string; now?: string }[] = [
     {
       name: "Median Time to Close",
-      value: platform.medianMinutes === null ? "—" : formatValue(platform.medianMinutes * 60, "duration"),
+      value: platform.medianMinutes === null ? "None decided" : medianWords(platform.medianMinutes),
     },
     { name: `Closed within ${platform.goalHours} Hours`, value: shareOf(platform.withinGoal, platform.decided) },
     {
@@ -245,7 +250,7 @@ const ResponseSkeleton = () => (
 );
 
 const shareOf = (part: number, whole: number) =>
-  whole === 0 ? "None yet" : `${formatValue(part)} of ${formatValue(whole)}`;
+  whole === 0 ? "None decided" : `${formatValue(part)} of ${formatValue(whole)}`;
 
 type ScreenProps = {
   /** Null while the page itself is loading, which shows the same screen without its numbers. */ period: Period | null;

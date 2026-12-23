@@ -83,7 +83,9 @@ describe("EvidenceViewer", () => {
     const button = screen.getByRole("button", { name: "View Photo" }) as HTMLButtonElement;
     expect(screen.getByText(/Wait 42 more seconds/)).toBeDefined();
     expect(button.disabled).toBe(true);
-    await act(async () => vi.advanceTimersByTime(42_000));
+    await act(async () => vi.advanceTimersByTime(41_000));
+    expect(screen.getByText(/Wait 1 more second\./)).toBeDefined();
+    await act(async () => vi.advanceTimersByTime(1_000));
     expect(button.disabled).toBe(false);
   });
 

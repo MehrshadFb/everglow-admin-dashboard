@@ -2,7 +2,7 @@ import { type ReactNode, Suspense } from "react";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartEmpty, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
 import { StatTileSkeleton } from "@/components/charts/figure-skeletons";
-import { formatValue } from "@/components/charts/format";
+import { formatShare, formatValue } from "@/components/charts/format";
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
 import { Steady } from "@/components/charts/steady";
 import { Badge } from "@/components/ui/badge";
@@ -80,7 +80,7 @@ const Tiles = async () => {
       <StatTile label="Healthy Jobs" {...healthyJobs(jobs)} />
       <StatTile
         label="Notifications Delivered"
-        value={reached === null ? null : `${formatValue(reached * 100, "decimal")}%`}
+        value={reached === null ? null : formatShare(reached, 1)}
         missing="None sent"
         aside={{ text: `${formatValue(delivered)} of ${formatValue(delivered + failed)}` }}
       >
