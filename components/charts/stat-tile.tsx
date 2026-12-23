@@ -16,7 +16,7 @@ type StatTileProps = {
 };
 
 /** One number that matters by itself. */
-export const StatTile = ({ label, value, aside, missing = "Not counted yet", children }: StatTileProps) => (
+export const StatTile = ({ label, value, aside, missing = "No number", children }: StatTileProps) => (
   <section className="flex min-w-0 flex-col gap-2 rounded-card bg-background p-5 shadow-card">
     <h2 className="text-gray-900">{label}</h2>
     <p className="flex flex-wrap items-baseline gap-x-2">

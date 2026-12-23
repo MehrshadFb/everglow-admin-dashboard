@@ -182,6 +182,8 @@ Read the host name that `migrate status` prints before you go on. An address you
 
 _It worked if_ it ends with "All migrations have been successfully applied", and Neon's **Tables** page shows `Issue`, `Member` and the others.
 
+If a migration stops with "Some rows break the new rules", it has changed nothing and lists the rows. Put them right, then run `pnpm prisma migrate resolve --rolled-back <the migration's name>` and `pnpm db:migrate` again.
+
 Never run `pnpm db:seed` for this database. It fills a tracker with made-up issues, and refuses any address but your own machine's.
 
 ## 6. After the first deploy
