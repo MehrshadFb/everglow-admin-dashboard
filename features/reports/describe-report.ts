@@ -64,6 +64,10 @@ const hidden: Record<ReportListItem["targetType"], string> = {
 const escalations: [Escalation, (report: Pick<ReportListItem, "targetType">) => string][] = [
   ["INTIMATE_IMAGE", ({ targetType }) => `Intimate image: only moderators handle these.${hidden[targetType]}`],
   ["CHILD_SAFETY", ({ targetType }) => `Child safety: only moderators handle these.${hidden[targetType]}`],
+  [
+    "TARGET_IS_MODERATOR",
+    () => "It’s about a moderator. It stayed open when something else was decided, because it needs its own decision.",
+  ],
   ["EVENT_UNDER_REVIEW", () => "It put the event under review: no joins and no new photos until that is lifted."],
   ["TARGET_IS_EVENT", () => "It’s about the event itself, which its organizers can’t judge."],
   ["TARGET_IS_SOLE_ORGANIZER", () => "The person reported is the event’s only organizer and can’t judge it."],
@@ -103,13 +107,16 @@ export const describeClosing = ({ targetType, closedReason, closedByRole, resolv
     case "PHOTO_REMOVED":
       return `${targetType === "EVENT" ? "Cover" : "Photo"} removed${by}.`;
     case "MEMBER_REMOVED":
+      if (closedByRole === "PLATFORM") return `Upheld${by}. The member was removed from the event.`;
       return `Member removed from the event${by}.`;
     case "ACCOUNT_SUSPENDED":
-      return `Account suspended${by}.`;
+      return `Upheld${by}. The account was suspended.`;
     case "EVENT_SUSPENDED":
-      return `Event suspended${by}.`;
+      return `Upheld${by}. The event was suspended.`;
     case "EVENT_DELETED":
-      return closedByRole === "SYSTEM" ? "The event was deleted before anyone decided." : `Event deleted${by}.`;
+      return closedByRole === "SYSTEM"
+        ? "The event was deleted before anyone decided."
+        : `Upheld${by}. The event was deleted.`;
     case "DISMISSED":
       return `Dismissed${by}.`;
     case "REPORTER_REMOVED":
@@ -119,6 +126,7 @@ export const describeClosing = ({ targetType, closedReason, closedByRole, resolv
         ? "The person who added the photo deleted it before anyone decided."
         : "The photo was deleted before anyone decided.";
     case "ACCOUNT_DELETED":
+      if (closedByRole === "PLATFORM") return `Upheld${by}. The account was already deleted.`;
       return "The account was deleted before anyone decided.";
     default:
       return `Closed${by}. The reason isn’t known.`;

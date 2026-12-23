@@ -22,6 +22,15 @@ const refusals = {
     message: "There is no photo left to remove. Reload to see what is left to decide.",
     next: "reload",
   },
+  REPORTED_MEMBER_STILL_ACTIVE: {
+    message:
+      "They haven’t been removed from the event, and their account isn’t suspended. Do one of the two first, then uphold this.",
+    next: "stop",
+  },
+  REPORTED_EVENT_STILL_ACTIVE: {
+    message: "The event isn’t suspended. Suspend it first, then uphold this.",
+    next: "stop",
+  },
   NOT_FOUND: { message: "It doesn’t exist any more. Reload to see what is left.", next: "reload" },
   LAST_ORGANIZER: {
     message: "They are the event’s only organizer, so they can’t be removed. Suspend the event or the account instead.",

@@ -22,6 +22,48 @@ describe("verdictsFor", () => {
     expect(labels(report)).toEqual(expected);
   });
 
+  describe("Uphold Report", () => {
+    const MARKED = { escalationReasons: ["TARGET_IS_MODERATOR"] } as const;
+    const offered = (changes: Parameters<typeof sampleReport>[0]) =>
+      verdicts({ photoId: null, ...changes }).find(({ value }) => value === "UPHOLD");
+
+    it.each([
+      ["a member, for child safety", { targetType: "MEMBER", reason: "CHILD_SAFETY" }],
+      ["an event, for child safety", { targetType: "EVENT", reason: "CHILD_SAFETY" }],
+      ["a moderator", { targetType: "MEMBER", reason: "SPAM", ...MARKED }],
+      ["a moderator's event", { targetType: "EVENT", reason: "OTHER", ...MARKED }],
+    ] as const)("is offered for %s", (_name, { ...changes }) => {
+      expect(offered(changes as never)).toMatchObject({ label: "Uphold Report", finalWord: null });
+    });
+
+    it.each([
+      ["any other member", { targetType: "MEMBER", reason: "SPAM" }],
+      ["any other event", { targetType: "EVENT", reason: "OTHER" }],
+      ["an intimate image", { targetType: "EVENT" }],
+      ["a moderator's intimate image", { targetType: "EVENT", ...MARKED }],
+      ["a photo, which has its removal", { targetType: "PHOTO", reason: "CHILD_SAFETY", ...MARKED }],
+    ] as const)("isn't for %s: the API answers 400", (_name, { ...changes }) => {
+      expect(offered(changes as never)).toBeUndefined();
+    });
+
+    it("says what has to be done first, or that it is already", () => {
+      const said = (changes: object) => offered({ reason: "CHILD_SAFETY", ...changes })!.description;
+      expect(said({ targetType: "MEMBER" })).toContain(
+        "once @petra.lund is removed from the event or their account is suspended.",
+      );
+      expect(said({ targetType: "MEMBER", reportedUserId: null })).toContain("The account is already deleted.");
+      expect(said({ targetType: "EVENT" })).toContain("as right, once the event is suspended.");
+      expect(said({ targetType: "EVENT", eventId: null })).toContain("The event is already deleted.");
+    });
+
+    it("asks to report child abuse first", () => {
+      const warning = (authorityReportedAt: string | null) =>
+        offered({ targetType: "EVENT", reason: "CHILD_SAFETY", authorityReportedAt })!.warning?.title;
+      expect(warning(null)).toBe("Report It First");
+      expect(warning("2026-12-18T09:00:00.000Z")).toBeUndefined();
+    });
+  });
+
   it("deletes a member's other photos to begin with only for child safety", () => {
     const photosOf = (reason: "SPAM" | "CHILD_SAFETY") =>
       verdicts({ reason }).find(({ value }) => value === "REMOVE_MEMBER")!.otherPhotos?.initial;

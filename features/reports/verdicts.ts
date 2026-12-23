@@ -5,7 +5,7 @@ import { confirmWord } from "@/lib/confirm-word";
 import { countPhotos } from "@/lib/format-count";
 
 export type Verdict = {
-  value: "REMOVE_PHOTO" | "REMOVE_MEMBER" | "SUSPEND_EVENT" | "DISMISS";
+  value: "REMOVE_PHOTO" | "REMOVE_MEMBER" | "SUSPEND_EVENT" | "UPHOLD" | "DISMISS";
   /** Verb + Noun: the choice, the button and the dialog's title. */
   label: string;
   description: string;
@@ -188,6 +188,30 @@ export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdi
   finalWord: null,
 });
 
+/** What an upheld report does, and what has to be done before one on a person or an event can be. */
+const upheldOnce = (report: Decided) => {
+  const { targetType, eventId, reportedUserId } = report;
+  if (eventId === null) return "Closes this report as right. The event is already deleted.";
+  if (targetType === "EVENT") return "Closes this report as right, once the event is suspended.";
+  if (reportedUserId === null) return "Closes this report as right. The account is already deleted.";
+  return `Closes this report as right, once ${describeSubject(report)} is removed from the event or their account is suspended.`;
+};
+
+/** Only for what no other verdict can say was right. A photo has its removal, an intimate image of an event too. */
+const canUphold = ({ targetType, reason, escalationReasons }: Decided) =>
+  targetType !== "PHOTO" &&
+  reason !== "NON_CONSENSUAL_INTIMATE_IMAGE" &&
+  (reason === "CHILD_SAFETY" || escalationReasons.includes("TARGET_IS_MODERATOR"));
+
+const upholdReport = (report: Decided): Verdict => ({
+  value: "UPHOLD",
+  label: "Uphold Report",
+  description: upheldOnce(report),
+  consequences: ["The report closes as upheld. That removes nothing and tells nobody.", ONLY_THIS_ONE],
+  done: `The report on ${nameTarget(report)} is upheld.`,
+  finalWord: null,
+});
+
 /** One report of these kinds hides a photo or a cover by itself. */
 const hidesAtOnce = (reason: Decided["reason"]) =>
   isModeratorsOnly(reason) || reason === "NUDITY_OR_SEXUAL" || reason === "VIOLENCE";
@@ -355,15 +379,16 @@ const REPORT_FIRST = {
 
 const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
   const { targetType, reason, reportedUserId, eventId } = report;
+  const uphold = canUphold(report) ? [upholdReport(report)] : [];
 
   if (targetType === "EVENT") {
     // Suspending an event leaves a report of an intimate image open: its cover needs an answer of its own.
     if (reason === "NON_CONSENSUAL_INTIMATE_IMAGE") return [removePhoto(report, now)];
-    return eventId === null ? [] : [suspendEvent(report)];
+    return [...(eventId === null ? [] : [suspendEvent(report)]), ...uphold];
   }
 
   const member = reportedUserId === null || eventId === null ? [] : [removeMember(report, now)];
-  if (targetType === "MEMBER") return member;
+  if (targetType === "MEMBER") return [...member, ...uphold];
   // The runbook has child safety take the member with everything they added.
   return reason === "CHILD_SAFETY" ? [...member, removePhoto(report, now)] : [removePhoto(report, now), ...member];
 };

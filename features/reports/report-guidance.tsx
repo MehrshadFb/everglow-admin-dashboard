@@ -59,6 +59,10 @@ const steps: { title: string; text: ReactNode }[] = [
     text: "Every identical copy in other events goes too. Each gets its own report, already upheld, about whoever added it: go through these steps for them as well.",
   },
   { title: "Suspend the account", text: "Remove their reported photos first, because those reports stay open." },
+  {
+    title: "Uphold the report if it is still open",
+    text: "That works once they are removed or their account or event is suspended. Never dismiss a report that was right.",
+  },
   { title: "Tell nobody involved why", text: "Nothing they see may get in the way of an investigation." },
 ];
 

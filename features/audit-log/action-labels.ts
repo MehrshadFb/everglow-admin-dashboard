@@ -7,6 +7,7 @@ export const actionLabels: Record<AdminAuditAction, string> = {
   REPORT_DISMISSED: "Dismissed a report",
   REPORT_PHOTO_REMOVED: "Removed a reported photo",
   REPORT_MEMBER_REMOVED: "Removed a reported member",
+  REPORT_UPHELD: "Upheld a report",
   REPORT_HOLD_SET: "Set a hold on a report",
   REPORT_HOLD_RELEASED: "Released a hold on a report",
   REPORT_AUTHORITY_REPORTED: "Recorded a report to the authorities",
