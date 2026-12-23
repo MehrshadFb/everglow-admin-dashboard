@@ -38,6 +38,20 @@ This page explains the whole design, including the parts that come later. `prism
 - **Updated** means the last time anything happened to the issue, a comment included.
 - **Search** looks for every word in the title and description, up to the first ten different ones, and for a key or number. It reads all issues, which is quick for some thousands. Past that, add a `pg_trgm` index.
 
+## What the database refuses by itself
+
+The functions in `features/work/` check every rule and say in words what is wrong. The database holds the most important ones a second time, for scripts and imports that write to it directly:
+
+- **One row:** a title of 1 to 200 characters that shows something, a description of up to 50,000 and a comment of up to 20,000, no empty comment, a deleted comment without its text, numbers and versions from 1.
+- **Who did it:** an agent always acts for a person, a person never for someone else, and a connection joins an agent to a person. A person never becomes an agent.
+- **Between issues:** no loops, and no open issue under a closed one. These are checked when the transaction ends, so a script may write issues in any order.
+
+A refusal names the rule, and the issue when it is about several. A text the dashboard accepts always passes, because Postgres counts an emoji as one character and JavaScript as two.
+
+**A script that changes statuses, parents or blockers must first take the same lock as the dashboard,** with `SELECT pg_advisory_xact_lock(412)` at the start of its transaction. The database checks what it can see, and it doesn't see what somebody else is saving at that moment.
+
+Only the code holds the rest: archived choices and deactivated members aren't given to anything new, mentions fit the text, an agent makes at most 60 changes an hour and only through its own connection, every change has its activity, and a version goes up by one.
+
 ## Who may come in
 
 The Everglow API decides who is staff. The tracker adds people who may use only the tracker.
