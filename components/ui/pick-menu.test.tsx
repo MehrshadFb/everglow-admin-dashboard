@@ -179,6 +179,21 @@ describe("options from the server", () => {
     expect(onPick).toHaveBeenCalledExactlyOnceWith("EV-409");
   });
 
+  it("name one that can't be picked with the reason, and offer no other in its place", async () => {
+    const onPick = vi.fn();
+    const asked = { value: "EV-9", label: "EV-9 Mine", cannot: "This is the issue itself." };
+    render(<Menu start={[]} options={[]} find={async () => [asked, ...optionsOf("EV-10")]} onPick={onPick} />);
+    await open();
+    const option = await screen.findByRole("option", { name: "EV-9 Mine. This is the issue itself." });
+    expect(option.getAttribute("aria-disabled")).toBe("true");
+    expect(pointedAt()).toContain("EV-9");
+    press("Enter");
+    fireEvent.click(option);
+    expect(onPick).not.toHaveBeenCalled();
+    press("ArrowDown", "Enter");
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("EV-10");
+  });
+
   it("says when there was no answer", async () => {
     render(<Menu start={[]} options={[]} find={async () => null} />);
     await open();
