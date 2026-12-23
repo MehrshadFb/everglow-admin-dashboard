@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Markdown } from "@/features/work/markdown";
-import { chooseDrawn } from "@/features/work/markdown-limits";
+import { drawMarkdown, Markdown } from "@/features/work/markdown";
+import { allowTexts } from "@/features/work/markdown-limits";
 import type { Mentions } from "@/features/work/markdown-plugins";
 
 const SAM = "00000000-0000-4000-8000-000000000002";
@@ -22,7 +22,8 @@ const DANGEROUS =
 
 afterEach(cleanup);
 
-describe("hostile text", () => {
+// Long texts take their time on a busy machine. What they may cost is in markdown-cost.test.tsx.
+describe("hostile text", { timeout: 60_000 }, () => {
   it.each([
     "<script>alert(1)</script>",
     "Hello <img src=x onerror=alert(1)> there",
@@ -134,42 +135,23 @@ describe("hostile text", () => {
     expect(container.querySelector("a")).toBeNull();
   });
 
-  // Each of these once kept the server busy for seconds, or ran it out of memory.
-  it.each([
-    ["quotes in quotes", ">".repeat(49_000)],
-    ["lists in lists", `${"- ".repeat(24_000)}a`],
-    ["numbered lists in lists", `${"1. ".repeat(16_000)}a`],
-    ["ten lists in each other, many times", `${"- ".repeat(10)}a\n`.repeat(2_000)],
-    ["emphasis that never closes", "*_a".repeat(16_000)],
-    ["emphasis that closes the wrong way", "*a_ ".repeat(12_000)],
-    ["pictures that never close", "![".repeat(24_000)],
-    ["links that never close", "[a](".repeat(12_000)],
-    ["a table of millions of cells", `${"|a".repeat(3_000)}\n${"|-".repeat(3_000)}\n${"|a\n".repeat(9_000)}`],
-    ["headings under lines", "a\n-\n".repeat(12_000)],
-    ["quotes after each other", "> a\n\n".repeat(9_000)],
-    ["mentions", "@sam.r ".repeat(7_000)],
-    ["an address with fifty thousand question marks", `http://a.b/${"?".repeat(49_980)}b`],
-    ["an address with fifty thousand dots", `http://a.b/${".".repeat(49_980)}b`],
-    ["an address with fifty thousand brackets", `http://a.b/${")".repeat(49_980)}b`],
-    ["an address of nothing but closing marks", `http://a.b/${"?".repeat(49_980)}`],
-    ["an address with brackets in brackets", `http://a.b/${"(".repeat(24_000)}${")".repeat(24_000)}`],
-    ["thousands of short addresses", "http://a.b?! ".repeat(3_800)],
-    ["the start of an address again and again", "http://".repeat(7_000)],
-    ["addresses without a protocol", "www.a._".repeat(2_857)],
-    ["a bracket before thousands of words", `[${"a ".repeat(24_990)}`],
-    ["a bracket before thousands of h", `[${"h ".repeat(24_990)}`],
-  ])("shows %s without holding up the server", (_, text) => {
-    const startedAt = performance.now();
-    expect(show(text, mentions).textContent).not.toBe("");
-    // A tenth of this on its own. The tests share a busy machine.
-    expect(performance.now() - startedAt).toBeLessThan(3_000);
-  });
-
   it("still draws a long text that someone could have written", () => {
     const text = "## Step\n\nSee `code` and **bold** in [the docs](https://example.com).\n\n- [x] one\n- [ ] two\n\n";
     const container = show(text.repeat(120));
     expect(container.querySelectorAll("h3")).toHaveLength(120);
     expect(container.querySelectorAll("a")).toHaveLength(120);
+  });
+
+  it.each([
+    ["a pasted log", `\`\`\`\n${"2026-01-01 12:00:00 [info] <request> * done\n".repeat(550)}\`\`\``, "pre", 1],
+    ["a list of two thousand items", "- One more thing to check\n".repeat(2_000), "li", 2_000],
+    ["steps with details", "1. Open the page\n   - It loads\n   - It is fast\n\n".repeat(200), "ol li", 600],
+    ["a checklist", "- [ ] Look at one more screen\n".repeat(500), "li", 500],
+    ["a table", `|Name|Size|\n|-|-|\n${"|photo|large|\n".repeat(1_400)}`, "tr", 1_401],
+    ["hundreds of issues", "- EV-412 waits for @sam.r\n".repeat(700), "a", 1_400],
+    ["quoted mail", `${"> One more line of it\n".repeat(1_500)}\nThanks`, "blockquote", 1],
+  ])("still draws %s", (_, text, selector, count) => {
+    expect(show(text, mentions).querySelectorAll(selector)).toHaveLength(count);
   });
 
   const manyLists = `${"- ".repeat(2_900)}a${"\n".repeat(2_900)}b`;
@@ -183,10 +165,8 @@ describe("hostile text", () => {
       "line by line, each five tabs deeper",
       Array.from({ length: 99 }, (_, line) => `${"\t".repeat(5 * line)}${"- ".repeat(10)}a`).join("\n"),
     ],
-  ])("stops at once at thousands of lists in each other, %s, and shows the text", (_, text) => {
-    const startedAt = performance.now();
+  ])("shows thousands of lists in each other as they were typed, %s", (_, text) => {
     expect(show(text).textContent).toBe(text);
-    expect(performance.now() - startedAt).toBeLessThan(1_000);
   });
 
   it("counts only the lists and quotes that are open", () => {
@@ -203,32 +183,32 @@ describe("hostile text", () => {
   });
 });
 
-describe("a page of texts", () => {
+describe("a page of texts", { timeout: 60_000 }, () => {
   const table = `|a|b|c|d|e|f\n|-|-|-|-|-|-\n${"|a|b|c|d|e|f\n".repeat(1_400)}`;
 
+  /** Which of the texts on one page are drawn and not shown as they were typed. */
+  const drawnOf = (texts: string[]) => {
+    const allow = allowTexts(2);
+    return texts.map((text) => {
+      const { container } = render(drawMarkdown({ text, mentions }, allow()));
+      const isDrawn = container.querySelector("p.whitespace-pre-wrap") === null;
+      if (!isDrawn) expect(container.textContent).toBe(text);
+      cleanup();
+      return isDrawn;
+    });
+  };
+
   it("draws the first ones, and shows the rest as they were typed when it gets too much", () => {
-    const drawn = chooseDrawn([...Array.from({ length: 20 }, () => table), "**Short**"]);
-    expect(drawn.slice(0, 4)).toEqual([true, true, true, true]);
-    expect(drawn.slice(4, 20)).not.toContain(true);
-    expect(drawn[20]).toBe(true);
-    const { container } = render(<Markdown text="**Short**" mentions={{ members: [], issues: [] }} isDrawn={false} />);
-    expect(container.textContent).toBe("**Short**");
+    const drawn = drawnOf([...Array.from({ length: 8 }, () => table), "**Short**"]);
+    expect(drawn).toEqual([true, true, true, true, false, false, false, false, true]);
   });
 
   it("draws every one of twenty long comments someone could have written", () => {
     const text = "## Step\n\nSee `code` and **bold** in [the docs](https://example.com).\n\n- [x] one\n- [ ] two\n\n";
-    expect(chooseDrawn(Array.from({ length: 20 }, () => text.repeat(20)))).not.toContain(false);
-    const addresses = "See https://example.com/a_b and tell me\n".repeat(100);
-    expect(chooseDrawn(Array.from({ length: 20 }, () => addresses))).not.toContain(false);
+    expect(drawnOf(Array.from({ length: 20 }, () => text.repeat(20)))).not.toContain(false);
+    const addresses = "See https://example.com/a_b and EV-412\n".repeat(50);
+    expect(drawnOf(Array.from({ length: 20 }, () => addresses))).not.toContain(false);
   });
-
-  it.each([" https://a.b/?", " HTTP://a", " (http://a", "[](http://a"])(
-    "draws only a few comments of nothing but %s, which would make a page of many megabytes",
-    (address) => {
-      const text = address.repeat(20_000 / address.length);
-      expect(chooseDrawn(Array.from({ length: 20 }, () => text)).filter(Boolean).length).toBeLessThan(6);
-    },
-  );
 });
 
 describe("mentions", () => {

@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DateTime, DeadlineTitle, TimeAgo, TimeLeft } from "@/components/ui/time";
+import { DateTime, DeadlineTitle, EndTime, TimeAgo, TimeLeft } from "@/components/ui/time";
 import { HOUR, MINUTE } from "@/lib/time";
 
 const now = Date.parse("2026-12-18T19:12:00Z");
@@ -62,5 +62,23 @@ describe("DateTime", () => {
     expect(renderToString(<DateTime at="2026-12-19T10:12:00.000Z" />)).toContain("Dec 19, 2026, 10:12 AM UTC");
     render(<DateTime at="2026-12-19T10:12:00.000Z" />);
     expect(screen.getByRole("time").textContent).not.toContain("UTC");
+  });
+});
+
+describe("EndTime", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["the whole day for whoever picked it", "America/Toronto", "2027-02-11T04:59:59.999Z", "Feb 10, 2027"],
+    ["the time further west", "America/Los_Angeles", "2027-02-11T04:59:59.999Z", "Feb 10, 2027, 8:59 PM"],
+    ["and further east", "Asia/Kolkata", "2027-02-11T04:59:59.999Z", "Feb 11, 2027, 10:29 AM"],
+    ["and for an end that nobody picked", "America/Toronto", "2027-12-23T02:00:00.000Z", "Dec 22, 2027, 9:00 PM"],
+  ])("says %s", (_name, zone, at, text) => {
+    vi.stubEnv("TZ", zone);
+    expect(renderToString(<EndTime at={at} />)).toContain("UTC");
+    render(<EndTime at={at} />);
+    expect(screen.getByRole("time").textContent).toBe(text);
   });
 });

@@ -43,6 +43,16 @@ export const NOT_NOW = {
   ),
 };
 
+/** For when saving gave no answer, by whyNoAnswer(). */
+export const NO_ANSWER = {
+  "signed-out": NOT_NOW["signed-out"],
+  "new-version": refuse(
+    "The dashboard was updated after you opened this page, so nothing was saved. Nothing you wrote is lost. Reload the page, then save again.",
+    "reload",
+  ),
+  unknown: UNCERTAIN,
+};
+
 /** Only an agent gets these, and it reads the WorkError's own words. */
 const AGENT_STOPPED = refuse("This agent can’t use the issue tracker any more, so nothing was saved.");
 
@@ -78,11 +88,8 @@ const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT" | "SAVED_BEFORE">,
   NOT_FOUND: { ...refuse("It isn’t there any more, so nothing was saved.", "reload"), isGone: true },
   NOT_YOURS: refuse("Only the person who wrote a comment can change or delete it."),
   NO_ACCESS: NOT_NOW["no-access"],
-  OPEN_SUB_ISSUES: refuse("It still has open sub-issues. Close those first, then close this one.", "reload"),
-  PARENT_CLOSED: refuse(
-    "The issue it is part of is closed. Reopen that one first, or take this issue out of it.",
-    "reload",
-  ),
+  OPEN_SUB_ISSUES: refuse("It still has open sub-issues. Close those first, then close this one."),
+  PARENT_CLOSED: refuse("The issue it is part of is closed. Reopen that one first, or take this issue out of it."),
   PEOPLE_ONLY: refuse("Only a person can do this."),
   READ_ONLY: refuse("You can read issues but not change them."),
   NOT_CONFIGURED: refuse("The issue tracker isn’t set up here, so nothing was saved."),

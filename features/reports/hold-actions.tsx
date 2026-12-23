@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { Note } from "@/components/ui/note";
-import { DateTime } from "@/components/ui/time";
+import { EndTime } from "@/components/ui/time";
 import { ChangeGroup } from "@/features/changes/change-group";
 import { useChange } from "@/features/changes/use-change";
 import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
-import { endOfDay, type HoldReason, holdReasonLabels } from "@/features/reports/holds";
+import { type HoldReason, holdDays, holdReasonLabels } from "@/features/reports/holds";
+import { dayOf, endOfDay } from "@/lib/time";
 
 type HoldActionsProps = {
   reportId: string;
@@ -19,6 +20,8 @@ type HoldActionsProps = {
   target: string;
   /** Null when it isn't held. */
   heldUntil: string | null;
+  /** Whether a new hold may take the place of the one it has. */
+  canChange: boolean;
   canRelease: boolean;
   /** What a release leaves, if anything. */
   keptUntil: string | null;
@@ -27,7 +30,8 @@ type HoldActionsProps = {
   isCopyDeleted: boolean;
   /** What to type before that. */
   finalWord: string;
-  days: { first: string; usual: string; last: string };
+  /** The server's time. */
+  now: number;
   reason: HoldReason;
   reference: string | null;
 };
@@ -49,8 +53,10 @@ const text = (fields: FormData, name: string) => {
 const localMinute = (at: Date) =>
   new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, "yyyy-mm-ddThh:mm".length);
 
-const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose, finish }: HoldDialogProps) => {
-  const current = heldUntil?.slice(0, 10);
+const HoldDialog = ({ about, target, heldUntil, now, reason, reportId, onClose, finish }: HoldDialogProps) => {
+  // Opened by a click, so these are days in the moderator's own time zone, as the page shows them.
+  const days = holdDays(now);
+  const current = heldUntil && dayOf(Date.parse(heldUntil));
   const day = current && current >= days.first && current <= days.last ? current : days.usual;
 
   return (
@@ -64,7 +70,7 @@ const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose,
         finish(
           holdReport({
             reportId,
-            until: endOfDay(text(fields, "until")),
+            until: new Date(endOfDay(text(fields, "until"))).toISOString(),
             reason: text(fields, "reason") as HoldReason,
           }),
           heldUntil ? `The hold for the report on ${target} is changed.` : `The report on ${target} is held.`,
@@ -72,7 +78,7 @@ const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose,
       }
     >
       <p>
-        The report and its evidence are kept through this day, even after the report closes.
+        The report and its evidence are kept until the end of this day in your time zone, even after the report closes.
         {heldUntil && " This replaces the hold it has now, also when the new day is earlier."}
       </p>
       <TextField
@@ -122,8 +128,8 @@ const ReleaseDialog = (props: HoldDialogProps) => {
       )}
       {keptUntil ? (
         <p>
-          It went to the authorities, so the report and its evidence stay held until{" "}
-          <DateTime at={keptUntil} style="date" />, a year after that.
+          It went to the authorities, so the report and its evidence stay held until <EndTime at={keptUntil} />, a year
+          after that.
         </p>
       ) : (
         <p>
@@ -195,9 +201,11 @@ export const HoldActions = (props: HoldActionsProps) => {
   return (
     <>
       <ChangeGroup label="Hold" place={place} className="flex flex-col gap-2">
-        <Button isWide onClick={() => ask("hold")}>
-          {props.heldUntil ? "Change Hold" : "Set Hold"}
-        </Button>
+        {props.canChange && (
+          <Button isWide onClick={() => ask("hold")}>
+            {props.heldUntil ? "Change Hold" : "Set Hold"}
+          </Button>
+        )}
         {props.canRelease && (
           <Button isWide onClick={() => ask("release")}>
             Release Hold

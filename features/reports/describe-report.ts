@@ -126,7 +126,13 @@ export const describeClosing = ({ targetType, closedReason, closedByRole, resolv
 };
 
 /** What passing `dueAt` means. An organizers' report isn't late for a moderator yet: it only moves to them. */
-export const describeOverdue = ({ queue, removalDueAt }: Pick<ReportListItem, "queue" | "removalDueAt">) => {
+export const describeOverdue = ({
+  queue,
+  removalDueAt,
+}: {
+  queue: ReportListItem["queue"] | "UNKNOWN";
+  removalDueAt?: string | null;
+}) => {
   if (removalDueAt) return "Past Legal Limit";
   return queue === "ORGANIZERS" ? "Due to Move" : "Overdue";
 };

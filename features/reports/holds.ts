@@ -1,7 +1,7 @@
 import type { Report } from "@/lib/api/reports";
-import { DAY } from "@/lib/time";
+import { DAY, dayOf, HOUR } from "@/lib/time";
 
-export type HoldReason = NonNullable<Report["holdReason"]>;
+export type HoldReason = Exclude<Report["holdReason"], "UNKNOWN" | null>;
 
 export const holdReasonLabels: Record<HoldReason, string> = {
   CHILD_SAFETY: "Child safety",
@@ -9,6 +9,9 @@ export const holdReasonLabels: Record<HoldReason, string> = {
   LAW_ENFORCEMENT: "Police or a preservation request",
   LEGAL: "Legal advice or a court case",
 };
+
+/** The day on which the clocks go back. */
+const LONGEST_DAY = DAY + HOUR;
 
 /** The API keeps a report this long after it went to the authorities, whatever else is set. */
 const AUTHORITY_HOLD = 365 * DAY;
@@ -32,15 +35,13 @@ export const canRelease = (report: Held, now: number) => {
   return kept === null || Date.parse(report.holdUntil!) - Date.parse(kept) > DAY;
 };
 
-const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
-
-/** The days a hold can end on. The API takes at most 3 years, to the minute, so the last one is the day before. */
+/**
+ * The days a hold can end on where the moderator is, so only for the browser. The API takes at most 3 years, to the
+ * minute, so the last one is the day before.
+ */
 export const holdDays = (now: number) => {
   const latest = new Date(now);
   latest.setUTCFullYear(latest.getUTCFullYear() + 3);
   // A preservation request asks for 90 days.
-  return { first: dayOf(now + DAY), usual: dayOf(now + 90 * DAY), last: dayOf(latest.getTime() - DAY) };
+  return { first: dayOf(now + DAY), usual: dayOf(now + 90 * DAY), last: dayOf(latest.getTime() - LONGEST_DAY) };
 };
-
-/** A hold lasts through the day that was picked. */
-export const endOfDay = (day: string) => `${day}T23:59:59.999Z`;

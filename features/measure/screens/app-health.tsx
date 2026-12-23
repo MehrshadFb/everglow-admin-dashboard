@@ -2,7 +2,7 @@ import { type ReactNode, Suspense } from "react";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartEmpty, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
 import { StatTileSkeleton } from "@/components/charts/figure-skeletons";
-import { formatValue } from "@/components/charts/format";
+import { formatShare, formatValue } from "@/components/charts/format";
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
 import { Steady } from "@/components/charts/steady";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,12 @@ const isProblem = ({ status }: Pick<Job, "status">) => status === "LATE" || stat
 /** As long for five jobs as for none, so the page doesn't move when it comes. The table has the rest, worst first. */
 export const verdict = (jobs: Pick<Job, "job" | "status">[]) => {
   const [problem, ...others] = jobs.filter(isProblem);
+  if (!problem && jobs.some(({ status }) => status === "UNKNOWN"))
+    return {
+      tone: "amber",
+      title: "Not Every Job Can Be Read",
+      text: "Everglow says something about a job that is newer than this dashboard. No other job is late or failing.",
+    } as const;
   if (!problem)
     return {
       tone: "green",
@@ -74,7 +80,7 @@ const Tiles = async () => {
       <StatTile label="Healthy Jobs" {...healthyJobs(jobs)} />
       <StatTile
         label="Notifications Delivered"
-        value={reached === null ? null : `${formatValue(reached * 100, "decimal")}%`}
+        value={reached === null ? null : formatShare(reached, 1)}
         missing="None sent"
         aside={{ text: `${formatValue(delivered)} of ${formatValue(delivered + failed)}` }}
       >

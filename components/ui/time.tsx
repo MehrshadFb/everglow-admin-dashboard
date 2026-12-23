@@ -2,7 +2,17 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
-import { type DateStyle, formatAgo, formatDate, formatLeft, formatUntil, HOUR, MINUTE } from "@/lib/time";
+import {
+  type DateStyle,
+  dayOf,
+  endOfDay,
+  formatAgo,
+  formatDate,
+  formatLeft,
+  formatUntil,
+  HOUR,
+  MINUTE,
+} from "@/lib/time";
 
 /** Counts on from the server's time while the page stays open, so a deadline doesn't stand still on the screen. */
 const useNow = (serverNow: number) => {
@@ -70,17 +80,21 @@ export const TimeLeft = ({ at, now, overdue, urgent = false }: DeadlineProps & {
 
 const subscribeToNothing = () => () => {};
 
+/** False on the server and until the page has started, which don't know the reader's time zone. */
+const useIsBrowser = () =>
+  useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+
 /**
  * A date in the reader's own time zone. The server doesn't know it, so until the page has started this shows UTC and
  * says so: a legal deadline must never be read in the wrong zone. It stays on one line, or losing "UTC" would move what
  * is under it.
  */
 export const DateTime = ({ at, style = "minute" }: { at: string; style?: DateStyle }) => {
-  const isBrowser = useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  );
+  const isBrowser = useIsBrowser();
   const text = isBrowser
     ? formatDate(Date.parse(at), { style })
     : `${formatDate(Date.parse(at), { style, timeZone: "UTC" })} UTC`;
@@ -90,4 +104,14 @@ export const DateTime = ({ at, style = "minute" }: { at: string; style?: DateSty
       {text}
     </time>
   );
+};
+
+/**
+ * When something ends, in the reader's own time zone: a day alone when it lasts through that day, or else the time too.
+ * So nobody reads a day on which it is already gone, also when someone in another zone chose it.
+ */
+export const EndTime = ({ at }: { at: string }) => {
+  const end = Date.parse(at);
+  const isWholeDay = useIsBrowser() && endOfDay(dayOf(end)) === end;
+  return <DateTime at={at} style={isWholeDay ? "date" : "minute"} />;
 };

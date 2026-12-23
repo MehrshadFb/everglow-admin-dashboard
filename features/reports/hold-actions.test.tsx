@@ -7,7 +7,10 @@ import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/features/reports/actions", () => ({
   holdReport: vi.fn(),
   recordReferral: vi.fn(),
@@ -27,10 +30,20 @@ beforeAll(stubDialog);
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("KeepAsEvidence", () => {
-  it("holds through the end of the day that was picked", async () => {
+  it("leaves a hold alone whose reason is newer than this dashboard, and still records an authority report", () => {
+    show({ ...HELD, holdReason: "UNKNOWN" });
+    expect(screen.getByText("Newer than this dashboard")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Change Hold" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Release Hold" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Record Authority Report" })).toBeDefined();
+  });
+
+  it("holds through the end of the day that was picked, where the moderator is", async () => {
+    vi.stubEnv("TZ", "America/Toronto");
     vi.mocked(holdReport).mockResolvedValue(null);
     show();
     expect(screen.queryByRole("button", { name: "Release Hold" })).toBeNull();
@@ -38,7 +51,7 @@ describe("KeepAsEvidence", () => {
     fireEvent.change(screen.getByLabelText("Hold Until"), { target: { value: "2027-03-01" } });
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "LEGAL" } });
     await confirm("Set Hold");
-    expect(holdReport).toHaveBeenCalledWith({ reportId, until: "2027-03-01T23:59:59.999Z", reason: "LEGAL" });
+    expect(holdReport).toHaveBeenCalledWith({ reportId, until: "2027-03-02T04:59:59.999Z", reason: "LEGAL" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "The report on the photo by @petra.lund is held." });
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Hold" }));
@@ -55,7 +68,30 @@ describe("KeepAsEvidence", () => {
     expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2027-03-01");
   });
 
+  it("shows the same day in the field and on the page, also when nobody picked it", () => {
+    vi.stubEnv("TZ", "America/Toronto");
+    // A year after an authority report at 9 PM.
+    show({ ...HELD, holdUntil: "2027-12-23T02:00:00.000Z" });
+    expect(screen.getByText("Dec 22, 2027, 9:00 PM")).toBeDefined();
+    click("Change Hold");
+    expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2027-12-22");
+  });
+
+  it.each(["America/Los_Angeles", "America/Toronto", "Asia/Kolkata", "Pacific/Kiritimati"])(
+    "never makes a hold from Toronto shorter when its day stays as it is: %s",
+    async (zone) => {
+      vi.stubEnv("TZ", zone);
+      vi.mocked(holdReport).mockResolvedValue(null);
+      const holdUntil = "2027-02-11T04:59:59.999Z";
+      show({ ...HELD, holdUntil });
+      click("Change Hold");
+      await confirm("Change Hold");
+      expect(Date.parse(vi.mocked(holdReport).mock.calls[0]![0].until)).toBeGreaterThanOrEqual(Date.parse(holdUntil));
+    },
+  );
+
   it("starts a change from the hold there is", () => {
+    vi.stubEnv("TZ", "UTC");
     show(HELD);
     click("Change Hold");
     expect((screen.getByLabelText("Hold Until") as HTMLInputElement).value).toBe("2027-06-01");

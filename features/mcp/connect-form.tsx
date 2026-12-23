@@ -13,6 +13,7 @@ import { type AgentName, CHANGES_PER_HOUR, CONFIRMATION_HOURS, KEY_DAYS } from "
 import { helpFor, titleFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
 import { forgetRequestKey, requestKeyFor } from "@/lib/request-key";
+import { useDraft, useIsReady } from "@/lib/use-draft";
 
 const agents: { value: AgentName; label: string }[] = [
   { value: "CLAUDE", label: "Claude Code" },
@@ -29,43 +30,51 @@ const accesses = [
   },
 ] as const;
 
-/** Names this form for its request key. There is one of it, and nobody else can use the key. */
-const FORM = "connect-agent";
+type ConnectFormProps = {
+  /** Where agents call. */
+  address: string;
+  /** Whose draft it is. */
+  memberId: string;
+};
+
+type Form = { agent: AgentName; label: string; access: (typeof accesses)[number]["value"]; days: string };
+
+const start: Form = { agent: "CLAUDE", label: "", access: "read", days: String(KEY_DAYS[0]) };
 
 const lengths = KEY_DAYS.map((days) => ({ value: String(days), label: `${days} days` }));
 
-export const ConnectForm = ({ address }: { /** Where agents call. */ address: string }) => {
+export const ConnectForm = ({ address, memberId }: ConnectFormProps) => {
+  const isReady = useIsReady();
+  const formName = `${memberId}:connect-agent`;
+  const [draft, setDraft] = useDraft(formName, start);
   const { isBusy, refusal, send } = useAnswer();
   const formRef = useFocusOnRefusal(refusal);
-  const [agent, setAgent] = useState<AgentName>("CLAUDE");
-  const [label, setLabel] = useState("");
-  const [access, setAccess] = useState<(typeof accesses)[number]["value"]>("read");
-  const [days, setDays] = useState(String(KEY_DAYS[0]));
-  const [agentKey, setAgentKey] = useState<string | null>(null);
+  const [connected, setConnected] = useState<{ agent: AgentName; agentKey: string } | null>(null);
 
   // It may be connected as it was sent, and only that can be asked for again. The fields stay as they are, so nobody
   // thinks that the key does something else.
   const isFixed = isBusy || refusal?.isUncertain === true;
-  const unlessFixed =
-    <T,>(set: (value: T) => void) =>
-    (value: T) => {
-      if (!isFixed) set(value);
-    };
+  const { agent, label, access, days } = draft ?? start;
+  const change = (part: Partial<Form>) => {
+    if (!isFixed) setDraft({ agent, label, access, days, ...part });
+  };
 
-  if (agentKey) return <Connected agent={agent} address={address} agentKey={agentKey} />;
+  if (connected) return <Connected {...connected} address={address} />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const length = KEY_DAYS.find((choice) => String(choice) === days) ?? KEY_DAYS[0];
     const input = { agent, label, canWrite: access === "write", days: length };
-    const answer = await send(() => connectOwnAgent(input, requestKeyFor(FORM)));
+    const answer = await send(() => connectOwnAgent(input, requestKeyFor(formName)));
     if (!answer) return;
-    if (!answer.refusal || answer.refusal.firstTry) forgetRequestKey(FORM);
-    if (!answer.refusal) setAgentKey(answer.saved);
+    if (!answer.refusal || answer.refusal.firstTry) forgetRequestKey(formName);
+    if (answer.refusal) return;
+    setConnected({ agent, agentKey: answer.saved });
+    setDraft(null);
   };
 
   return (
-    <form ref={formRef} onSubmit={submit}>
+    <form ref={formRef} inert={!isReady} onSubmit={submit}>
       <Card title="What It May Do">
         {refusal && (
           <Note tone="red" role="alert" title={titleFor(refusal, "Connected")}>
@@ -81,7 +90,7 @@ export const ConnectForm = ({ address }: { /** Where agents call. */ address: st
           name="agent"
           choices={agents}
           value={agent}
-          onChange={unlessFixed(setAgent)}
+          onChange={(value) => change({ agent: value })}
         />
         <TextField
           label="Where It Runs"
@@ -89,7 +98,7 @@ export const ConnectForm = ({ address }: { /** Where agents call. */ address: st
           maxLength={60}
           autoComplete="off"
           value={label}
-          onChange={({ target }) => unlessFixed(setLabel)(target.value)}
+          onChange={({ target }) => change({ label: target.value })}
           hint="To tell your agents apart, such as “Work laptop”."
           error={helpFor(refusal, "label")}
         />
@@ -99,12 +108,12 @@ export const ConnectForm = ({ address }: { /** Where agents call. */ address: st
           name="access"
           choices={[...accesses]}
           value={access}
-          onChange={unlessFixed(setAccess)}
+          onChange={(value) => change({ access: value })}
         />
         <SelectField
           label="Key Works For"
           value={days}
-          onChange={({ target }) => unlessFixed(setDays)(target.value)}
+          onChange={({ target }) => change({ days: target.value })}
           options={lengths}
           hint={`After that, connect the agent again. It also pauses when you haven’t opened the dashboard for ${CONFIRMATION_HOURS} hours, until you do.`}
         />
@@ -115,7 +124,9 @@ export const ConnectForm = ({ address }: { /** Where agents call. */ address: st
           <Button variant="primary" type="submit" isBusy={isBusy}>
             {isBusy ? "Connecting…" : "Connect Agent"}
           </Button>
-          <PageLink href={AGENTS_PATH}>Cancel</PageLink>
+          <PageLink href={AGENTS_PATH} onClick={() => setDraft(null)}>
+            Cancel
+          </PageLink>
         </div>
       </Card>
     </form>
