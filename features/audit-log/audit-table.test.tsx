@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuditTable } from "@/features/audit-log/audit-table";
 import { readView } from "@/features/audit-log/audit-view";
 import type { AuditEntry } from "@/lib/api/audit-log";
-import { formatDate } from "@/lib/time";
 import { sampleAuditEntry } from "@/testing/sample-audit-entry";
 
 const SOMEONE = "a0000000-0000-4000-8000-000000000001";
@@ -90,7 +89,7 @@ describe("AuditTable", () => {
         action: "EVENT_RESTORED",
         details: { closedReports: 0, galleryClosesAt: "2026-12-28T12:00:00.000Z" },
       },
-      `Restored an eventIts gallery got days back and now closes ${formatDate(Date.parse("2026-12-28T12:00:00.000Z"), { style: "minute" })}.`,
+      "Restored an eventIts gallery got days back and now closes Dec 28, 2026, 7:00 AM.",
     ],
     [
       { ...inEvent, action: "EVENT_RESTORED", details: { closedReports: 0, galleryClosesAt: null } },
