@@ -44,12 +44,9 @@ export const findRelated = async (tx: WorkTransaction, ownKey: string | null, re
   };
 };
 
-/**
- * An issue waits for its sub-issues and for what blocks it. If following those leads back to the issue itself, none
- * of them could ever be finished. Every new link touches this issue, so any new loop goes through it.
- */
-const refuseLoop = async (tx: WorkTransaction, id: string) => {
-  const [loop] = await tx.$queryRaw<unknown[]>`
+/** An issue waits for its sub-issues and for what blocks it. Whether following those leads from one to the other. */
+export const isWaitingFor = async (tx: WorkTransaction, id: string, otherId: string) => {
+  const [found] = await tx.$queryRaw<unknown[]>`
     WITH RECURSIVE "link" ("from", "to") AS (
       SELECT "parentId", "id" FROM "Issue" WHERE "parentId" IS NOT NULL
       UNION ALL
@@ -59,8 +56,16 @@ const refuseLoop = async (tx: WorkTransaction, id: string) => {
       UNION
       SELECT "link"."to" FROM "waitsFor" JOIN "link" ON "link"."from" = "waitsFor"."id"
     )
-    SELECT 1 FROM "waitsFor" WHERE "id" = ${id}::uuid`;
-  if (loop) throw new WorkError("WOULD_LOOP");
+    SELECT 1 FROM "waitsFor" WHERE "id" = ${otherId}::uuid`;
+  return found !== undefined;
+};
+
+/**
+ * Issues that wait for each other could never be finished. Every new link touches this issue, so any new loop goes
+ * through it.
+ */
+const refuseLoop = async (tx: WorkTransaction, id: string) => {
+  if (await isWaitingFor(tx, id, id)) throw new WorkError("WOULD_LOOP");
 };
 
 /** A closed issue has no open sub-issue, whichever of the two is being changed. */

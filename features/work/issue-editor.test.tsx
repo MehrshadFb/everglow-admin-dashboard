@@ -83,7 +83,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(searchIssues).mockResolvedValue([blocker]);
+  vi.mocked(searchIssues).mockResolvedValue({ issues: [blocker], unfit: null });
 });
 afterEach(cleanup);
 
@@ -228,6 +228,32 @@ describe("when someone else saved first", () => {
     expect(saveIssue).toHaveBeenCalledOnce();
     expect(valueOf("Priority")).toBe("Low");
     expect(dialog()).toContain("Priority is now Low.");
+  });
+
+  it.each([
+    ["Priority", { priority: "LOW" }, "High", "Priority is now Low."],
+    ["Labels", { labelIds: ["small"] }, "Risky", "Labels are now Small."],
+    ["Part Of", { parent: "EV-7" }, /^EV-3/, "Parent issue is now EV-7."],
+    ["Blocked By", { blockedBy: "EV-7" }, /^EV-3/, "Blocked by EV-7 now."],
+  ] as const)("never replaces what came to the page while the menu was open: %s", async (label, theirs, mine, now) => {
+    const { rerender } = render(page(issueOf(4)));
+    await open(label);
+    await screen.findByRole("option", { name: mine });
+    rerender(page(issueOf(5, theirs as Partial<IssueForm>)));
+    await pick(mine);
+    expect(saveIssue).not.toHaveBeenCalled();
+    expect(dialog()).toContain(now);
+  });
+
+  it("is replaced by the next choice, which was made knowing it", async () => {
+    vi.mocked(saveIssue).mockResolvedValue({ saved: issueOf(6, { priority: "HIGH" }) });
+    const { rerender } = render(page(issueOf(4)));
+    await open("Priority");
+    rerender(page(issueOf(5, { priority: "LOW" })));
+    await pick("High");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
+    await choose("Priority", "High");
+    expect(saveIssue).toHaveBeenCalledExactlyOnceWith("EV-9", { version: 5, priority: "HIGH" });
   });
 
   it("gives up after three tries", async () => {

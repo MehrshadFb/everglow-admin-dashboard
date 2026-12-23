@@ -28,10 +28,10 @@ const issueOf = (version: number, title: string): EditableIssue => ({
 });
 
 let person = 0;
-const show = (memberId = `person-${++person}`) => {
+const show = (memberId = `person-${++person}`, issue = issueOf(3, "Old title")) => {
   render(
     <IssuesEditor choices={noChoices} memberId="dana">
-      <IssueEditor issue={issueOf(3, "Old title")}>
+      <IssueEditor issue={issue}>
         <IssueTitle memberId={memberId} />
       </IssueEditor>
     </IssuesEditor>,
@@ -121,5 +121,22 @@ describe("IssueTitle", () => {
     cleanup();
     show(memberId);
     expect(field().value).toBe("My title");
+  });
+
+  it("asks before what was typed earlier replaces a title that someone gave it since", async () => {
+    vi.mocked(saveIssue).mockRejectedValueOnce(new Error("offline"));
+    const memberId = show();
+    await open();
+    fill("My title");
+    await press("Enter");
+    cleanup();
+    show(memberId, issueOf(4, "Their title"));
+    expect(field().value).toBe("My title");
+    await press("Enter");
+    expect(saveIssue).toHaveBeenCalledOnce();
+    expect(screen.getByRole("dialog").textContent).toContain("The title is now “Their title”.");
+    expect(field().value).toBe("My title");
+    await press("Enter");
+    expect(saveIssue).toHaveBeenLastCalledWith("EV-9", { version: 4, title: "My title" });
   });
 });

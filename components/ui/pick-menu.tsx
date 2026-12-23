@@ -12,13 +12,15 @@ export type PickMenuProps = PickListProps & {
   children: ReactNode;
   /** The button's own look. */
   className: string;
+  /** Right before the options are shown. */
+  onOpening?: () => void;
 };
 
 /**
  * A value that is its own button: a press shows what else it could be, and picking one is all there is to do. The menu
  * then closes, unless several can be chosen. For a choice that belongs in the address use LinkMenu.
  */
-export const PickMenu = ({ value, children, className, ...list }: PickMenuProps) => {
+export const PickMenu = ({ value, children, className, onOpening, ...list }: PickMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const isReady = useIsReady();
   const panel = useRef<HTMLDivElement>(null);
@@ -36,7 +38,10 @@ export const PickMenu = ({ value, children, className, ...list }: PickMenuProps)
       buttonClassName={className}
       label={children}
       // A page can have a hundred of these, so the options are only drawn while it is open.
-      onOpening={() => setIsOpen(true)}
+      onOpening={() => {
+        onOpening?.();
+        setIsOpen(true);
+      }}
       onClosed={() => setIsOpen(false)}
       onOpen={() => {
         focus.current?.focus({ preventScroll: true });

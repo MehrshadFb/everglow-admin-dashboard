@@ -19,14 +19,14 @@ const small =
 
 type BoardCardProps = {
   issue: IssueSummary;
-  onMove: (to: IssueStatus) => void;
+  onMove: (to: IssueStatus, from: IssueStatus) => void;
   onDragStart: (event: DragEvent) => void;
   onDragEnd: () => void;
 };
 
 /** Inside the IssueEditor of its issue. */
 export const BoardCard = ({ issue: { key, title, ...issue }, onMove, onDragStart, onDragEnd }: BoardCardProps) => {
-  const { form } = useIssueEditor();
+  const { form, look, seenOf } = useIssueEditor();
   const { values, assignee } = useIssueValues();
 
   return (
@@ -62,13 +62,18 @@ export const BoardCard = ({ issue: { key, title, ...issue }, onMove, onDragStart
             </span>
           )}
         </PickMenu>
-        <Popover accessibleName={`Move ${key}`} buttonClassName={small} label={<Icon name="more" />}>
+        <Popover
+          accessibleName={`Move ${key}`}
+          buttonClassName={small}
+          label={<Icon name="more" />}
+          onOpening={() => look("status")}
+        >
           <ul aria-label={`Move ${key} to another status`} className="flex flex-col">
             {BOARD_STATUSES.filter((to) => to !== form.status).map((to) => (
               <li key={to}>
                 <button
                   type="button"
-                  onClick={() => onMove(to)}
+                  onClick={() => onMove(to, seenOf("status"))}
                   className="flex min-h-9 w-full cursor-pointer items-center rounded-control px-2.5 py-1.5 text-left -outline-offset-2 hover:bg-gray-100 pointer-coarse:min-h-11"
                 >
                   Move to {statusLabels[to]}
