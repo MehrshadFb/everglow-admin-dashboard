@@ -73,8 +73,8 @@ const EVENT_REPORTS_DISMISSED =
   "Open reports about the event itself close as dismissed, except those about an intimate image.";
 const REPORTS_STAY = "Its reports stay as they are. Decide each one separately.";
 
-const emptySuspensionOf = (event: EventDetail): EventChange => {
-  const warnings = [suspensionLossOf(event)];
+const emptySuspensionOf = (event: DecidableEvent): EventChange => {
+  const warnings = [...photoLossesOf(event.lossIfSuspended, "Suspending the event"), suspensionLossOf(event)];
   return {
     warnings,
     consequences: [
@@ -96,7 +96,7 @@ const joinedSuspensionOf = (event: EventDetail): EventChange => ({
   finalWord: null,
 });
 
-export const suspensionOf = (event: EventDetail): EventChange =>
+export const suspensionOf = (event: DecidableEvent): EventChange =>
   isEmpty(event) ? emptySuspensionOf(event) : joinedSuspensionOf(event);
 
 const galleryAfterRestorationOf = (event: EventDetail, now: number): string[] => {

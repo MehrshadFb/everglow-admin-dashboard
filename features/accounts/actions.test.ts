@@ -8,17 +8,18 @@ vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiSend: vi.fn() }));
 
 const userId = "a0000000-0000-4000-8000-000000000001";
+const suspendedAt = "2026-12-20T15:00:00.123Z";
 
 afterEach(() => void vi.clearAllMocks());
 
 describe("changing an account", () => {
   it.each([
-    [suspendAccount, "suspend"],
-    [liftSuspension, "unsuspend"],
-  ])("asks Everglow to do it, and only for an id", async (change, route) => {
-    await expect(change({ userId })).resolves.toBeNull();
-    expect(apiSend).toHaveBeenCalledWith({ method: "POST", path: `/api/v2/admin/users/${userId}/${route}` });
-    await expect(change({ userId: "../me" })).resolves.toMatchObject({ next: "stop" });
+    [suspendAccount, "suspend", {}, {}],
+    [liftSuspension, "unsuspend", { suspendedAt }, { body: { shown: { suspendedAt } } }],
+  ])("asks Everglow to do it, and only for an id", async (change, route, shown, sent) => {
+    await expect(change({ userId, ...shown } as never)).resolves.toBeNull();
+    expect(apiSend).toHaveBeenCalledWith({ method: "POST", path: `/api/v2/admin/users/${userId}/${route}`, ...sent });
+    await expect(change({ ...shown, userId: "../me" } as never)).resolves.toMatchObject({ next: "stop" });
     expect(apiSend).toHaveBeenCalledTimes(1);
   });
 

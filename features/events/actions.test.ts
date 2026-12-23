@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { editTitle, endReview, removeCover, restoreEvent, suspendEvent } from "@/features/events/actions";
+import {
+  editTitle,
+  endReview,
+  removeCover,
+  restoreEvent,
+  suspendEvent,
+  suspendReportedEvent,
+} from "@/features/events/actions";
+import { ApiError } from "@/lib/api/api-error";
 import { apiSend } from "@/lib/api/client";
 
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
@@ -17,25 +25,32 @@ describe("changing an event", () => {
   it.each([
     [restoreEvent, "/restore", { suspendedAt: at, underReviewAt: null, newestEventReportAt: at, loss }],
     [endReview, "/lift-review", { underReviewAt: at, loss }],
+    [suspendEvent, "/suspend", { loss }],
   ])("sends what the page showed, exactly as it came (%#)", async (change, route, shown) => {
     await expect(change({ eventId, shown } as never)).resolves.toBeNull();
     const path = `/api/v2/admin/events/${eventId}${route}`;
     expect(apiSend).toHaveBeenCalledExactlyOnceWith({ method: "POST", path, body: { shown } });
-    for (const wrong of [undefined, { ...shown, loss: undefined }, { ...shown, underReviewAt: "yesterday" }]) {
+    for (const wrong of [undefined, { ...shown, loss: undefined }]) {
       await expect(change({ eventId, shown: wrong } as never)).resolves.toMatchObject({ next: "stop" });
     }
     expect(apiSend).toHaveBeenCalledTimes(1);
   });
 
-  it.each([[suspendEvent, "POST", "/suspend"]])(
-    "asks Everglow to do it, and only for an id (%#)",
-    async (change, method, route) => {
-      await expect(change({ eventId })).resolves.toBeNull();
-      expect(apiSend).toHaveBeenCalledWith({ method, path: `/api/v2/admin/events/${eventId}${route}` });
-      await expect(change({ eventId: "../me" })).resolves.toMatchObject({ next: "stop" });
-      expect(apiSend).toHaveBeenCalledTimes(1);
-    },
-  );
+  it("suspends from a report without a loss, and only for an id", async () => {
+    await expect(suspendReportedEvent({ eventId })).resolves.toBeNull();
+    const path = `/api/v2/admin/events/${eventId}/suspend`;
+    expect(apiSend).toHaveBeenCalledExactlyOnceWith({ method: "POST", path });
+    await expect(suspendReportedEvent({ eventId: "../me" })).resolves.toMatchObject({ next: "stop" });
+    expect(apiSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads to the event's page when a suspension from a report would delete the event", async () => {
+    vi.mocked(apiSend).mockRejectedValueOnce(new ApiError({ code: "CHANGED_SINCE_SHOWN", status: 409 }));
+    const refusal = await suspendReportedEvent({ eventId });
+    expect(refusal).toMatchObject({ next: "stop", message: expect.stringContaining("on the event’s page") });
+    vi.mocked(apiSend).mockRejectedValueOnce(new ApiError({ code: "NOT_FOUND", status: 404 }));
+    await expect(suspendReportedEvent({ eventId })).resolves.toMatchObject({ next: "reload" });
+  });
 
   it("removes only the cover the page knew of", async () => {
     await expect(removeCover({ eventId, coverVersion: "3f1c+/=" })).resolves.toBeNull();

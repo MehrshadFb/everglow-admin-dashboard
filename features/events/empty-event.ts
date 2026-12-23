@@ -17,22 +17,19 @@ const goneOf = ({ photos }: EventLoss) => (photos > 0 ? `the event with its ${co
 
 const lossOf = (text: string): Warning => ({ tone: "red", title: "The Event Is Deleted", text });
 
-const unlessKept = (canJoin: boolean) =>
-  canJoin ? "if nobody has joined by then and no open report keeps it" : "if no open report keeps it";
-
 /** For the schedule. */
 export const deletionOf = (event: EventDetail) =>
   `Nobody is in it any more. A daily job deletes ${allOf(event)} once no review and no open report keeps it.`;
 
-export const suspensionLossOf = (event: EventDetail): Warning =>
-  event.underReviewAt
-    ? {
+export const suspensionLossOf = (event: DecidableEvent): Warning =>
+  event.lossIfSuspended.event
+    ? lossOf(
+        `Nobody is in it any more, and only open reports about the event keep it. Suspending it closes them, and a daily job then deletes ${goneOf(event.lossIfSuspended)}.`,
+      )
+    : {
         title: "Nobody Is in It",
-        text: `Its review keeps it for as long as that lasts, but a suspension doesn’t. Once no review and no open report keeps it, a daily job deletes ${allOf(event)}.`,
-      }
-    : lossOf(
-        `Nobody is in it any more, and a suspension doesn’t keep it. A daily job deletes ${allOf(event)}, ${unlessKept(false)}.`,
-      );
+        text: `A suspension doesn’t keep it. Once no review and no open report does, a daily job deletes ${allOf(event)}.`,
+      };
 
 /** Whether people can join it once it is restored. */
 export const canJoinRestored = (event: EventDetail, now: number) =>

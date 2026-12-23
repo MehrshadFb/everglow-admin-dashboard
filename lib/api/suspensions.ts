@@ -1,5 +1,6 @@
 import "server-only";
 import { apiSend } from "@/lib/api/client";
+import type { EventLoss } from "@/lib/api/events";
 import type {
   PlatformModerationControllerLiftReviewData as LiftReview,
   PlatformModerationControllerRestoreEventData as RestoreEvent,
@@ -9,11 +10,15 @@ import type {
 } from "@/lib/api/generated";
 import { apiPath } from "@/lib/api/path";
 
-/** Hides an event's content from its members and makes it read-only. Doing it twice changes nothing. */
-export const suspendEvent = (eventId: string): Promise<void> =>
+/**
+ * Hides an event's content from its members and makes it read-only. Doing it twice changes nothing. `loss` is what the
+ * page said goes with it. Without one, the API refuses when anything would.
+ */
+export const suspendEvent = (eventId: string, loss?: EventLoss): Promise<void> =>
   apiSend({
     method: "POST",
     path: apiPath<SuspendEvent>({ url: "/api/v2/admin/events/{eventId}/suspend", path: { eventId } }),
+    ...(loss && { body: { shown: { loss } } satisfies SuspendEvent["body"] }),
   });
 
 /** Ends an event's suspension and its review, and dismisses the open reports about the event itself. */
@@ -39,9 +44,10 @@ export const suspendAccount = (userId: string): Promise<void> =>
     path: apiPath<SuspendUser>({ url: "/api/v2/admin/users/{userId}/suspend", path: { userId } }),
   });
 
-/** Lets an account in again. The events suspended with it stay so. Doing it twice changes nothing. */
-export const liftSuspension = (userId: string): Promise<void> =>
+/** Lets an account in again, out of the suspension that the page showed. The events suspended with it stay so. */
+export const liftSuspension = (userId: string, suspendedAt: string): Promise<void> =>
   apiSend({
     method: "POST",
     path: apiPath<UnsuspendUser>({ url: "/api/v2/admin/users/{userId}/unsuspend", path: { userId } }),
+    body: { shown: { suspendedAt } } satisfies UnsuspendUser["body"],
   });

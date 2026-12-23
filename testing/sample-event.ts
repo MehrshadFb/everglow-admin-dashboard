@@ -43,6 +43,7 @@ export const sampleOpenEvent = (changes: Partial<DecidableEvent> = {}): Decidabl
     coverVersion: "3f1c",
     newestEventReportAt: null,
     lossIfRestored: { photos: 0, event: false },
+    lossIfSuspended: { photos: 0, event: false },
     lossIfReviewEnds: { photos: 0, event: false },
     organizers: [annika],
     members: { items: [annika], nextCursor: null },

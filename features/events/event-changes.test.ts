@@ -190,16 +190,20 @@ describe("an event that everyone has left", () => {
     for (const { finalWord } of [goesAnyway, kept]) expect(finalWord).toBeNull();
   });
 
-  it("isn't kept by a suspension, only by a review", () => {
-    const change = suspensionOf(empty(reported));
-    expect(said(change)).toContain("a suspension doesn’t keep it");
-    expect(change.warnings).toMatchObject([{ tone: "red" }]);
-    // Suspending closes the reports about the event, which can be the last that kept it.
+  it("is deleted after a suspension that closes the last reports that kept it", () => {
+    const change = suspensionOf(empty({ ...reported, lossIfSuspended: lost(214, true) }));
+    expect(change.warnings).toMatchObject([{ tone: "red", title: "The Event Is Deleted" }]);
+    expect(said(change)).toContain(
+      "Suspending it closes them, and a daily job then deletes the event with its 214 photos.",
+    );
     expect(change.finalWord).toBe("Lake weekend");
-    const reviewed = suspensionOf(empty({ underReviewAt: review }));
-    expect(said(reviewed)).toContain("Its review keeps it for as long as that lasts, but a suspension doesn’t.");
-    expect(reviewed.finalWord).toBeNull();
-    for (const one of [change, reviewed]) expect(said(one)).not.toMatch(/photos are kept|both keep|days it lost/);
+
+    for (const changes of [{}, reported, { underReviewAt: review }]) {
+      const kept = suspensionOf(empty(changes));
+      expect(said(kept)).toContain("A suspension doesn’t keep it.");
+      expect(kept.finalWord).toBeNull();
+    }
+    expect(said(change)).not.toMatch(/photos are kept|both keep|days it lost/);
   });
 
   it("speaks of photos only when it has any, and never of 0 people", () => {

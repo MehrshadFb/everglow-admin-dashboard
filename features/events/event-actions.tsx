@@ -16,7 +16,7 @@ type EventActionsProps = {
   /** The event as the page shows it. */
   shown: Pick<
     DecidableEvent,
-    "suspendedAt" | "underReviewAt" | "newestEventReportAt" | "lossIfRestored" | "lossIfReviewEnds"
+    "suspendedAt" | "underReviewAt" | "newestEventReportAt" | "lossIfRestored" | "lossIfReviewEnds" | "lossIfSuspended"
   >;
   suspension: EventChange;
   restoration: EventChange;
@@ -55,7 +55,9 @@ export const EventActions = ({ eventId, title, shown, children, ...changes }: Ev
           finalWord={asking.change.finalWord}
           action="Suspend Event"
           variant="error"
-          onConfirm={() => finish(suspendEvent({ eventId }), `“${title}” is suspended.`)}
+          onConfirm={() =>
+            finish(suspendEvent({ eventId, shown: { loss: asking.shown.lossIfSuspended } }), `“${title}” is suspended.`)
+          }
           onClose={close}
         >
           <Consequences warnings={asking.change.warnings} texts={asking.change.consequences} />

@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { useToast } from "@/components/ui/toast";
 import { NO_ANSWER } from "@/features/changes/refusals";
-import { suspendEvent } from "@/features/events/actions";
+import { suspendReportedEvent } from "@/features/events/actions";
 import { decideReport } from "@/features/reports/actions";
 import type { Verdict } from "@/features/reports/verdicts";
 import { whyNoAnswer } from "@/lib/no-answer";
@@ -25,7 +25,7 @@ type DecisionFormProps = {
 const send = (verdict: Verdict, fields: FormData, { reportId, eventId }: DecisionFormProps) => {
   switch (verdict.value) {
     case "SUSPEND_EVENT":
-      return suspendEvent({ eventId: eventId ?? "" });
+      return suspendReportedEvent({ eventId: eventId ?? "" });
     case "REMOVE_MEMBER":
       return decideReport({
         reportId,
