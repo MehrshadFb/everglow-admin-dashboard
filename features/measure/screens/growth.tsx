@@ -27,7 +27,7 @@ import {
   LEAST_PEOPLE,
   notCounted,
   pointsBetween,
-  redWords,
+  boldWords,
   share,
 } from "@/features/measure/words";
 
@@ -182,7 +182,7 @@ const StepsCard = async ({ period }: SectionProps) => {
     <ChartCard
       title={cards.steps.title}
       description={`${progressWords(accounts, period.days)} Deleted ones aren’t in it, so it can be fewer than New Accounts above.`}
-      howToRead={`Each bar is who’s left. ${redWords(worst)}`.trim()}
+      howToRead={`Each bar is who’s left. ${boldWords(worst)}`.trim()}
       whatToDo={worst.length > 0 && advice[worst[0]!]}
     >
       <StepBars steps={steps} />
