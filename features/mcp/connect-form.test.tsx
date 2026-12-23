@@ -11,6 +11,7 @@ const ADDRESS = "https://admin.example.com/mcp";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  sessionStorage.clear();
   vi.mocked(connectOwnAgent).mockResolvedValue({ saved: KEY });
 });
 afterEach(cleanup);
@@ -25,12 +26,15 @@ describe("connecting an agent", () => {
   it("gives as little as possible unless someone chooses more", async () => {
     render(<ConnectForm address={ADDRESS} />);
     await connect();
-    expect(connectOwnAgent).toHaveBeenCalledExactlyOnceWith({
-      agent: "CLAUDE",
-      label: "Work laptop",
-      canWrite: false,
-      days: 30,
-    });
+    expect(connectOwnAgent).toHaveBeenCalledExactlyOnceWith(
+      {
+        agent: "CLAUDE",
+        label: "Work laptop",
+        canWrite: false,
+        days: 30,
+      },
+      expect.any(String),
+    );
   });
 
   it.each([
@@ -42,7 +46,7 @@ describe("connecting an agent", () => {
     fireEvent.click(screen.getByLabelText(agent));
     fireEvent.click(screen.getByLabelText(/^Read and Write/));
     await connect();
-    expect(connectOwnAgent).toHaveBeenCalledWith(expect.objectContaining({ canWrite: true }));
+    expect(connectOwnAgent).toHaveBeenCalledWith(expect.objectContaining({ canWrite: true }), expect.any(String));
     expect(isShown(`export EVERGLOW_WORK_KEY=${KEY}`)).toBe(true);
     expect(isShown(step)).toBe(true);
     expect(isShown("Never put the key in a project’s files")).toBe(true);
@@ -64,10 +68,28 @@ describe("connecting an agent", () => {
     expect(isShown("in 1 to 60 characters")).toBe(true);
   });
 
-  it("says so when the answer is lost, because the agent may be connected without anyone having its key", async () => {
-    vi.mocked(connectOwnAgent).mockRejectedValue(new Error("lost"));
+  it("asks for the same key when the answer is lost, with nothing changed meanwhile", async () => {
+    vi.mocked(connectOwnAgent).mockRejectedValueOnce(new Error("lost"));
     render(<ConnectForm address={ADDRESS} />);
     await connect();
-    expect(screen.getByRole("alert").textContent).toContain("may or may not have happened");
+    expect(screen.getByRole("alert").textContent).toContain("you get its key, and never a second one");
+    fireEvent.click(screen.getByLabelText(/^Read and Write/));
+    await connect("Something else");
+    const [first, second] = vi.mocked(connectOwnAgent).mock.calls;
+    expect(second).toEqual(first);
+    expect(isShown(`export EVERGLOW_WORK_KEY=${KEY}`)).toBe(true);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("says what to do with an agent that a page before this one connected", async () => {
+    vi.mocked(connectOwnAgent).mockResolvedValue({
+      refusal: describeRefusal({ code: "ALREADY_CONNECTED", fields: [] }),
+    });
+    render(<ConnectForm address={ADDRESS} />);
+    await connect();
+    expect(screen.getByRole("alert").textContent).toContain("Revoke that one on the Agents page");
+    await connect();
+    const keys = vi.mocked(connectOwnAgent).mock.calls.map(([, key]) => key);
+    expect(keys[1]).not.toBe(keys[0]);
   });
 });

@@ -68,7 +68,7 @@ describe("CommentForm", () => {
     show();
     fill("New Comment", "Hello @lena");
     await press("Add Comment");
-    expect(sendComment).toHaveBeenCalledExactlyOnceWith("EV-9", "Hello @lena");
+    expect(sendComment).toHaveBeenCalledExactlyOnceWith("EV-9", "Hello @lena", expect.any(String));
     expect(screen.getByText("Comment added")).toBeDefined();
     expect(field("New Comment").value).toBe("");
     expect(push).not.toHaveBeenCalled();
@@ -96,10 +96,10 @@ describe("CommentForm", () => {
     expect(screen.getByText("Comment added, without what you typed since")).toBeDefined();
     expect(push).not.toHaveBeenCalled();
     await press("Add Comment");
-    expect(vi.mocked(sendComment).mock.calls).toEqual([
-      ["EV-9", "Hello"],
-      ["EV-9", "and more"],
-    ]);
+    const [first, second] = vi.mocked(sendComment).mock.calls;
+    expect([first?.[1], second?.[1]]).toEqual(["Hello", "and more"]);
+    // Another comment, so another key.
+    expect(first?.[2]).not.toBe(second?.[2]);
   });
 
   it("lets nobody change the words that are already on their way", async () => {
@@ -134,13 +134,35 @@ describe("CommentForm", () => {
     expect(sendComment).not.toHaveBeenCalled();
   });
 
-  it("keeps the text when no answer came, and says to check first", async () => {
+  it("keeps the text when no answer came, and says that trying again is safe", async () => {
     vi.mocked(sendComment).mockRejectedValue(new Error("Failed to fetch"));
     show();
     fill("New Comment", "Hello");
     await press("Add Comment");
     expect(field("New Comment").value).toBe("Hello");
     expect(screen.getByRole("alert").textContent).toContain("may or may not have happened");
+  });
+
+  it("sends the same key until it is clear what became of the comment, also after a reload", async () => {
+    vi.mocked(sendComment).mockRejectedValue(new Error("Failed to fetch"));
+    const { memberId } = show();
+    fill("New Comment", "Hello");
+    await press("Add Comment");
+    cleanup();
+    show({ memberId });
+    fill("New Comment", "Hello again");
+    const made = { issueKey: "EV-9", commentId: "c1" };
+    vi.mocked(sendComment).mockResolvedValue({ refusal: describeRefusal({ code: "SAVED_BEFORE", fields: [], made }) });
+    await press("Add Comment");
+    expect(screen.getByRole("alert").textContent).toContain("Your first try did add the comment");
+    expect(field("New Comment").value).toBe("Hello again");
+    vi.mocked(sendComment).mockResolvedValue({ saved: null });
+    await press("Add Comment");
+    const keys = vi.mocked(sendComment).mock.calls.map(([, , key]) => key);
+    expect(keys[1]).toBe(keys[0]);
+    // Now they know, and want another one.
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(sessionStorage.length).toBe(0);
   });
 });
 

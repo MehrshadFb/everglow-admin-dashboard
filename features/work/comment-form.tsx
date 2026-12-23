@@ -11,6 +11,7 @@ import { useSayDone } from "@/features/work/done-card";
 import { commentsHref } from "@/features/work/describe-issue";
 import { helpFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
+import { forgetRequestKey, requestKeyFor } from "@/lib/request-key";
 import { useDraft, useIsReady } from "@/lib/use-draft";
 
 export const MAX_COMMENT = 20_000;
@@ -30,7 +31,8 @@ type CommentFormProps = {
 export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: CommentFormProps) => {
   const router = useRouter();
   const isReady = useIsReady();
-  const [draft, setDraft, readDraft] = useDraft(newCommentDraft(memberId, issueKey), "");
+  const draftKey = newCommentDraft(memberId, issueKey);
+  const [draft, setDraft, readDraft] = useDraft(draftKey, "");
   /** The words on their way. They can't be changed any more, only added to. */
   const [sent, setSent] = useState("");
   const { isBusy, refusal, send } = useAnswer();
@@ -44,8 +46,9 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
     if (isBusy) return;
     setSent(body);
     sayDone(null);
-    const answer = await send(() => sendComment(issueKey, body));
+    const answer = await send(() => sendComment(issueKey, body, requestKeyFor(draftKey)));
     if (!answer) return;
+    if (!answer.refusal || answer.refusal.firstTry) forgetRequestKey(draftKey);
     setSent("");
     if (answer.refusal) return;
     // Only what was typed since is left, so that no words are posted twice.
