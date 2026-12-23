@@ -201,7 +201,7 @@ const removeMember = (report: Decided, now: number): Verdict => {
       `${capitalized(subject)} is removed from “${eventTitle}” and can’t join it again, unless an organizer lifts the ban. They are told, but not why.`,
       ...photoGoes,
       othersAboutMemberUpheld(report),
-      "Reports they filed in this event stop counting if the organizers still have them: those for nudity or violence come to moderators, the others close as dismissed.",
+      "Reports they filed in this event stop counting if the organizers still have them: those for nudity or violence, and those about a moderator, come to moderators, the others close as dismissed.",
     ],
     done: `${capitalized(subject)} is removed from “${eventTitle}”.`,
     // The ban can be lifted again. A photo doesn't come back.

@@ -338,7 +338,7 @@ describe("verdictsFor", () => {
 
     it("that a removed member filed stop counting", () => {
       expect(said("REMOVE_MEMBER", { ...member, reason: "SPAM" })).toContain(
-        "those for nudity or violence come to moderators, the others close as dismissed",
+        "those for nudity or violence, and those about a moderator, come to moderators, the others close as dismissed",
       );
     });
   });
