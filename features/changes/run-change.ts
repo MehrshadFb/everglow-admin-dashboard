@@ -13,13 +13,14 @@ import { ApiError } from "@/lib/api/api-error";
 export const runChange = async <T>(
   schema: z.ZodType<T>,
   input: unknown,
-  change: (values: T) => Promise<void>,
+  change: (values: T) => Promise<Refusal | null | void>,
 ): Promise<Refusal | null> => {
   const values = schema.safeParse(input);
   if (!values.success) return describeRefusal({ code: "INVALID", status: 400 });
 
   try {
-    await change(values.data);
+    const refusal = await change(values.data);
+    if (refusal) return refusal;
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     const refusal = describeRefusal(error);

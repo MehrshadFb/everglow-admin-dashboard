@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmDialog, LONGEST_WAIT_MS, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
+import { LostAnswerProvider } from "@/components/ui/lost-answer";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
 const refresh = vi.fn();
@@ -11,20 +12,20 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const onClose = vi.fn();
 const onConfirm = vi.fn<(fields: FormData) => Promise<Refusal | null>>();
 
-const open = (finalWord: string | null = null, field?: ReactNode) =>
-  render(
-    <ConfirmDialog
-      title="Suspend Event"
-      about="“Lake weekend”"
-      action="Suspend Event"
-      finalWord={finalWord}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    >
-      <p>Its photos are hidden.</p>
-      {field ?? <TextField label="Why" name="why" defaultValue="Spam" hint="One line." />}
-    </ConfirmDialog>,
-  );
+const suspend = (finalWord: string | null = null, field?: ReactNode) => (
+  <ConfirmDialog
+    title="Suspend Event"
+    about="“Lake weekend”"
+    action="Suspend Event"
+    finalWord={finalWord}
+    onConfirm={onConfirm}
+    onClose={onClose}
+  >
+    <p>Its photos are hidden.</p>
+    {field ?? <TextField label="Why" name="why" defaultValue="Spam" hint="One line." />}
+  </ConfirmDialog>
+);
+const open = (...options: Parameters<typeof suspend>) => render(suspend(...options));
 const button = (name: string) => screen.queryByRole("button", { name });
 const confirm = () => act(async () => void fireEvent.click(button("Suspend Event")!));
 
@@ -149,5 +150,97 @@ describe("ConfirmDialog", () => {
     fireEvent.click(button("Reload Page")!);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays when the browser closes it while it is under way", async () => {
+    onConfirm.mockReturnValue(new Promise(() => {}));
+    open();
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+    expect(dialog.getAttribute("closedby")).toBeNull();
+    await confirm();
+    expect(dialog.getAttribute("closedby")).toBe("none");
+    dialog.open = false;
+    fireEvent(dialog, new Event("close"));
+    expect(dialog.open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("no answer at all", () => {
+  let answer: (value: Refusal | null) => void = () => {};
+  const alert = () => screen.queryByRole("alert")?.textContent;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onConfirm.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    await confirm();
+    act(() => vi.advanceTimersByTime(LONGEST_WAIT_MS - 1));
+    expect(button("Working…")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("lets go of the dialog in the end, and offers to look instead of sending again", () => {
+    expect(alert()).toMatch(/no answer, so this may or may not have happened/);
+    expect(screen.getByRole("dialog").getAttribute("closedby")).toBeNull();
+    expect(button("Suspend Event")).toBeNull();
+    fireEvent.click(button("Close")!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("still takes the answer that comes later", async () => {
+    await act(async () => answer({ message: "They are a moderator.", next: "stop" }));
+    expect(alert()).toBe("They are a moderator.");
+  });
+
+  it("closes when it turns out to have worked", async () => {
+    await act(async () => answer(null));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a refusal whose page is gone", () => {
+  const page = (content: ReactNode) => <LostAnswerProvider>{content}</LostAnswerProvider>;
+  const refused: Refusal = { message: "This may or may not have happened.", next: "reload" };
+  const lost = () => screen.queryByRole("dialog", { name: "What Became of “Suspend Event”" });
+
+  it("is said by itself when it comes afterwards, and stays until it is closed", async () => {
+    let answer: (value: Refusal) => void = () => {};
+    onConfirm.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { rerender } = render(page(suspend()));
+    await confirm();
+    rerender(page(<p>This page didn’t load</p>));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => answer(refused));
+    expect(lost()!.textContent).toContain("“Lake weekend”This may or may not have happened.");
+    expect(button("Reload Page")).toBeDefined();
+    fireEvent.click(button("Close")!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is said again when the page goes away before anyone has closed it", async () => {
+    onConfirm.mockResolvedValue(refused);
+    const { rerender } = render(page(suspend()));
+    await confirm();
+    expect(lost()).toBeNull();
+    rerender(page(null));
+    expect(lost()).not.toBeNull();
+  });
+
+  it("isn't said again once it was closed, nor when it worked", async () => {
+    onConfirm.mockResolvedValueOnce(refused).mockResolvedValueOnce(null);
+    const { rerender } = render(page(suspend()));
+    await confirm();
+    fireEvent.click(button("Close")!);
+    rerender(page(null));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rerender(page(suspend()));
+    await confirm();
+    rerender(page(null));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
