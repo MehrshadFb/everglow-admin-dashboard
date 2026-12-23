@@ -1,4 +1,5 @@
 import type { LastStaffChangeDto } from "@/lib/api/generated";
+import { digestOf } from "@/lib/api/too-many-requests";
 
 type ApiErrorOptions = {
   /** The API's own code, such as ACCOUNT_SUSPENDED, or one of ours when it gave no usable answer. */
@@ -18,6 +19,8 @@ export class ApiError extends Error {
   readonly retryAfter: number | null;
   /** A function, because it names someone, and a log writes out everything else. */
   readonly getLastChange: () => LastStaffChangeDto | null;
+  /** For an error page. Next.js makes one for every other error. */
+  readonly digest?: string;
 
   constructor({ code, status, retryAfter = null, lastChange = null }: ApiErrorOptions) {
     super(`Everglow API request failed: ${code} (${status ?? "no answer"})`);
@@ -26,5 +29,6 @@ export class ApiError extends Error {
     this.status = status;
     this.retryAfter = retryAfter;
     this.getLastChange = () => lastChange;
+    if (status === 429) this.digest = digestOf(retryAfter);
   }
 }

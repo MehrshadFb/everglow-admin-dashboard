@@ -27,7 +27,7 @@ export const Sidebar = ({ account, groups }: { account: Account; groups: NavGrou
   return (
     <header
       onKeyDown={closeOnEscape}
-      className="flex flex-col border-b border-gray-400 bg-background-subtle px-3 py-2 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:flex-none lg:border-r lg:border-b-0 lg:py-4"
+      className="flex flex-col border-b border-gray-400 bg-background-subtle px-3 py-2 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:flex-none lg:border-r lg:border-b-0 lg:py-4 print:hidden"
     >
       <div className="flex min-h-9 items-center justify-between px-3 lg:min-h-7">
         <p className="text-base font-semibold tracking-[-0.02em]">Everglow Admin</p>
@@ -37,7 +37,7 @@ export const Sidebar = ({ account, groups }: { account: Account; groups: NavGrou
           aria-expanded={open}
           aria-controls={panelId}
           onClick={toggleOpen}
-          className="-mr-2 flex h-9 cursor-pointer items-center gap-2 rounded-control px-2 font-medium hover:bg-gray-100 lg:hidden"
+          className="-mr-2 flex h-9 cursor-pointer items-center gap-2 rounded-control px-2 font-medium hover:bg-gray-100 lg:hidden pointer-coarse:h-11"
         >
           <Icon name={open ? "close" : "menu"} />
           Menu

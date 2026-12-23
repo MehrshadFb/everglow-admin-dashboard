@@ -114,7 +114,9 @@ describe("verdictsFor", () => {
 
     it("still says that a reported cover shows again", () => {
       const cover = dismissal({ targetType: "EVENT", photosDeletedIfDismissed: 3 });
-      expect(cover.consequences).toContain("The event’s cover shows again for everyone in it.");
+      expect(cover.consequences).toContain(
+        "The event’s cover shows again for everyone in the event, unless another open report hides it.",
+      );
     });
 
     it("warns in general when the number isn't known, without a guess at why", () => {
@@ -131,6 +133,83 @@ describe("verdictsFor", () => {
       expect(none.finalWord).toBeNull();
       expect(JSON.stringify(none)).not.toContain("deleted");
     });
+  });
+
+  // As ReportsService.resolveAsPlatform in Everglow's API decides them. Check there before changing one.
+  describe("the other reports", () => {
+    const said = (value: string, changes: Parameters<typeof sampleReport>[0]) =>
+      verdicts(changes)
+        .find((verdict) => verdict.value === value)!
+        .consequences.join(" ");
+    const member = { targetType: "MEMBER", photoId: null } as const;
+
+    it("are dismissed with one on the same photo or member, except the worst kinds", () => {
+      const dismissed = (changes: Parameters<typeof sampleReport>[0]) => said("DISMISS", changes);
+      const photo = "Other open reports on this photo close as dismissed too. If someone reported it";
+      expect(dismissed({ reason: "SPAM" })).toContain(`${photo} for child safety or as an intimate image, that report`);
+      expect(dismissed({ reason: "CHILD_SAFETY" })).toContain(`${photo} as an intimate image, that report stays open,`);
+      expect(dismissed({})).toContain(`${photo} for child safety, that report stays open, and the photo stays hidden.`);
+      const them = "Other open reports about them as a member close as dismissed too.";
+      expect(dismissed({ ...member, reason: "SPAM" })).toContain(
+        `${them} If someone reported them for child safety, that report stays open.`,
+      );
+      expect(dismissed({ ...member, reason: "CHILD_SAFETY" })).toMatch(new RegExp(`${them}$`));
+    });
+
+    it.each([{ reason: "SPAM" }, { reason: "CHILD_SAFETY" }, {}] as const)(
+      "stay open when one about the event is dismissed: %j",
+      (changes) => {
+        const text = said("DISMISS", { targetType: "EVENT", ...changes });
+        expect(text).toContain("Only this report closes. Other open reports about the event stay open.");
+        // So one of them can go on hiding the cover.
+        expect(text.includes("unless another open report hides it")).toBe(
+          !("reason" in changes && changes.reason === "SPAM"),
+        );
+      },
+    );
+
+    it("are upheld with a removal", () => {
+      expect(said("REMOVE_PHOTO", { reason: "SPAM" })).toContain(
+        "Other open reports on this photo close as upheld too.",
+      );
+      expect(said("REMOVE_PHOTO", { targetType: "EVENT" })).toContain("The event’s other reports stay open.");
+      expect(said("REMOVE_MEMBER", { reason: "SPAM" })).toContain(
+        "Other open reports about them as a member, and on this photo, close as upheld too.",
+      );
+      expect(said("REMOVE_MEMBER", { ...member, reason: "SPAM" })).toContain(
+        "Other open reports about them as a member close as upheld too.",
+      );
+    });
+
+    it("that a removed member filed stop counting", () => {
+      expect(said("REMOVE_MEMBER", { ...member, reason: "SPAM" })).toContain(
+        "those for nudity or violence come to moderators, the others close as dismissed",
+      );
+    });
+  });
+
+  it("deletes identical photos elsewhere for the worst kinds, also when the photo itself is gone", () => {
+    for (const reason of ["CHILD_SAFETY", "NON_CONSENSUAL_INTIMATE_IMAGE"] as const) {
+      const [uphold, member] = ["REMOVE_PHOTO", "REMOVE_MEMBER"].map((value) =>
+        verdicts({ reason, photoId: null }).find((verdict) => verdict.value === value)!,
+      );
+      for (const verdict of [uphold!, member!]) {
+        expect(verdict.consequences.join(" ")).toContain("Every identical photo in other events is deleted");
+        expect(verdict.finalWord).toBe("petra.lund");
+      }
+      expect(uphold!.label).toBe("Uphold Report");
+    }
+    expect(text({ reason: "SPAM", photoId: null })).not.toContain("identical");
+  });
+
+  it("says who is told about a removed photo", () => {
+    for (const reason of ["SPAM", "CHILD_SAFETY", "NON_CONSENSUAL_INTIMATE_IMAGE"] as const) {
+      const said = (changes = {}) =>
+        JSON.stringify(verdicts({ reason, ...changes }).find(({ value }) => value === "REMOVE_PHOTO"));
+      expect(said()).toMatch(/is told.*but not why/);
+      expect(said({ reportedUserId: null })).not.toContain("is told");
+    }
+    expect(text({ targetType: "EVENT" })).not.toContain("is told");
   });
 
   it("says that an intimate image's own copy goes too, unless a hold keeps it", () => {

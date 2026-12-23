@@ -48,7 +48,7 @@ export const ColumnChart = ({ label, points, series, format = "count", height = 
                   // Counted, and there was nothing. A day without a number has no mark here at all.
                   <div
                     data-zero
-                    className="absolute inset-x-0 h-0.5 bg-gray-500"
+                    className="absolute inset-x-0 h-0.5 bg-gray-500 keeps-color"
                     style={{ bottom: `${heightOf(0, scale)}%` }}
                   />
                 )}
@@ -86,7 +86,7 @@ const Stack = ({ point, series, scale, isBelow = false }: StackProps) => {
       {parts.map((one) => (
         <div
           key={one.key}
-          className="min-h-0.5"
+          className="min-h-0.5 keeps-color"
           // As a share of the column: a grow factor under 1, such as a percentage, would leave part of it empty.
           style={{ flex: `${valueOf(point, one)! / total} 1 0`, background: chartColor(one.color) }}
         />

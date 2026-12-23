@@ -26,7 +26,7 @@ export const StepBars = ({ steps }: { steps: Step[] }) => {
               <span className="col-span-full min-w-40 @xl:col-span-1">{label}</span>
               <span aria-hidden="true" className="h-5 rounded-r-sm bg-gray-100">
                 <span
-                  className="block h-full rounded-r-sm"
+                  className="block h-full rounded-r-sm keeps-color"
                   style={{ width: `${share * 100}%`, background: chartColor("blue") }}
                 />
               </span>
@@ -34,7 +34,7 @@ export const StepBars = ({ steps }: { steps: Step[] }) => {
                 {formatValue(value)} · {formatValue(share, "percent")}
               </span>
               <span
-                className={`col-start-2 min-w-28 text-right text-[13px] tabular-nums @xl:col-start-4 @xl:text-left ${worst.includes(index) ? "text-red-900" : "text-gray-900"}`}
+                className={`col-start-2 min-w-28 text-right text-[13px] tabular-nums @xl:col-start-4 @xl:text-left ${worst.includes(index) ? "font-medium text-red-900" : "text-gray-900"}`}
               >
                 {lost > 0 && `${formatValue(lost)} stopped here`}
               </span>

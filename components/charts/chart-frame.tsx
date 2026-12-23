@@ -219,7 +219,7 @@ const Tooltip = ({
         <span className="grid grid-cols-[auto_auto_1fr] items-center gap-x-2 gap-y-1">
           {series.map((one) => (
             <span key={one.key} className="contents">
-              <span className="h-0.5 w-3 rounded-full" style={{ background: chartColor(one.color) }} />
+              <span className="h-0.5 w-3 rounded-full keeps-color" style={{ background: chartColor(one.color) }} />
               <span className="font-semibold tabular-nums">{textOf(valueOf(point, one), format)}</span>
               <span className="text-gray-900">{one.name}</span>
             </span>
