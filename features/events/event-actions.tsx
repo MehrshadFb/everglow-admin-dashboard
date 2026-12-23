@@ -53,6 +53,7 @@ export const EventActions = ({ eventId, title, shown, children, ...changes }: Ev
           title="Suspend Event"
           about={`“${title}”`}
           finalWord={asking.change.finalWord}
+          isOnlyDeletionFinal
           action="Suspend Event"
           variant="error"
           onConfirm={() =>
@@ -68,6 +69,7 @@ export const EventActions = ({ eventId, title, shown, children, ...changes }: Ev
           title="Restore Event"
           about={`“${title}”`}
           finalWord={asking.change.finalWord}
+          isOnlyDeletionFinal
           action="Restore Event"
           variant={asking.change.finalWord ? "error" : "primary"}
           onConfirm={() => {

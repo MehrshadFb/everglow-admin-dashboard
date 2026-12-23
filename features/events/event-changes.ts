@@ -80,7 +80,7 @@ const emptySuspensionOf = (event: DecidableEvent): EventChange => {
     consequences: [
       "Nobody can join it or add to it.",
       EVENT_REPORTS_UPHELD,
-      "Nobody is notified. You can restore the event here for as long as it exists.",
+      "Nobody is notified. You can restore the event here until it is deleted, but that alone doesn’t keep it.",
     ],
     finalWord: wordFor(event, warnings, "Suspend Event"),
   };
