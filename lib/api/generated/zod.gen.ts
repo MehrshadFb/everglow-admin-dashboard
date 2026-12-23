@@ -44,15 +44,6 @@ export const zReportStatus = z.enum([
 export const zReportQueue = z.enum(['ORGANIZERS', 'PLATFORM']);
 
 /**
- * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. Every action closes all OPEN reports on the same target.
- */
-export const zReportResolutionAction = z.enum([
-    'REMOVE_PHOTO',
-    'REMOVE_MEMBER',
-    'DISMISS'
-]);
-
-/**
  * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
  */
 export const zMemberPhotos = z.enum(['KEEP', 'DELETE']);
@@ -388,14 +379,24 @@ export const zPlatformReportResponseDto = z.object({
     photosDeletedIfDismissed: z.int().nullable()
 });
 
+/**
+ * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a child-safety report about a member or an event was right, and the account or event has been dealt with already; closes this report alone and removes nothing.
+ */
+export const zPlatformReportResolutionAction = z.enum([
+    'REMOVE_PHOTO',
+    'REMOVE_MEMBER',
+    'DISMISS',
+    'UPHOLD'
+]);
+
 export const zShownBeforeDismissalDto = z.object({
     loss: zEventLossDto.nullable(),
     newestTargetReportAt: z.iso.datetime().nullable()
 });
 
 export const zResolvePlatformReportDto = z.object({
-    action: zReportResolutionAction,
     photos: zMemberPhotos.optional(),
+    action: zPlatformReportResolutionAction,
     shown: zShownBeforeDismissalDto.optional()
 });
 
@@ -454,6 +455,7 @@ export const zAdminAuditAction = z.enum([
     'REPORT_DISMISSED',
     'REPORT_PHOTO_REMOVED',
     'REPORT_MEMBER_REMOVED',
+    'REPORT_UPHELD',
     'REPORT_HOLD_SET',
     'REPORT_HOLD_RELEASED',
     'REPORT_AUTHORITY_REPORTED',
@@ -489,6 +491,8 @@ export const zAdminAuditDetailsDto = z.object({
     deletedPhotos: z.number().optional(),
     suspendedEvents: z.number().optional(),
     galleryClosesAt: z.iso.datetime().nullish(),
+    closedReason: zReportClosedReason.optional(),
+    authorityReported: z.boolean().optional(),
     reviewLifted: z.boolean().optional(),
     holdUntil: z.iso.datetime().nullish(),
     holdReason: zReportHoldReason.optional(),
@@ -931,7 +935,9 @@ export const zApiErrorDto = z.object({
         'PLATFORM_MODERATOR_ONLY',
         'RATE_LIMIT_EXCEEDED',
         'REMOVED_FROM_EVENT',
+        'REPORTED_EVENT_STILL_ACTIVE',
         'REPORTED_MEMBER_GONE',
+        'REPORTED_MEMBER_STILL_ACTIVE',
         'REPORTED_PHOTO_GONE',
         'REPORT_ALREADY_RESOLVED',
         'REPORT_CHANGED_CONCURRENTLY',

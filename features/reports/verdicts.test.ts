@@ -22,6 +22,76 @@ describe("verdictsFor", () => {
     expect(labels(report)).toEqual(expected);
   });
 
+  describe("Uphold Report", () => {
+    const offered = (changes: Parameters<typeof sampleReport>[0]) =>
+      verdicts({ photoId: null, ...changes }).find(({ value }) => value === "UPHOLD");
+
+    it.each([
+      ["a member, for child safety", { targetType: "MEMBER", reason: "CHILD_SAFETY" }],
+      ["an event, for child safety", { targetType: "EVENT", reason: "CHILD_SAFETY" }],
+    ] as const)("is offered for %s", (_name, { ...changes }) => {
+      expect(offered(changes as never)).toMatchObject({ label: "Uphold Report", finalWord: null });
+    });
+
+    it.each([
+      ["any other member", { targetType: "MEMBER", reason: "SPAM" }],
+      ["any other event", { targetType: "EVENT", reason: "OTHER" }],
+      ["an intimate image", { targetType: "EVENT" }],
+      ["a photo, which has its removal", { targetType: "PHOTO", reason: "CHILD_SAFETY" }],
+    ] as const)("isn't for %s: the API answers 400", (_name, { ...changes }) => {
+      expect(offered(changes as never)).toBeUndefined();
+    });
+
+    it("says what has to be done first, or that it is already", () => {
+      const said = (changes: object) => offered({ reason: "CHILD_SAFETY", ...changes })!.description;
+      expect(said({ targetType: "MEMBER" })).toContain(
+        "once @petra.lund is removed from the event or their account is suspended.",
+      );
+      expect(said({ targetType: "MEMBER", reportedUserId: null })).toContain("The account is already deleted.");
+      expect(said({ targetType: "EVENT" })).toContain("as right, once the event is suspended.");
+      expect(said({ targetType: "EVENT", eventId: null })).toContain("The event is already deleted.");
+    });
+
+    it("asks to report child abuse first", () => {
+      const warning = (authorityReportedAt: string | null) =>
+        offered({ targetType: "EVENT", reason: "CHILD_SAFETY", authorityReportedAt })!.warning?.title;
+      expect(warning(null)).toBe("Report It First");
+      expect(warning("2026-12-18T09:00:00.000Z")).toBeUndefined();
+    });
+
+    it("says where to record a report to the authorities", () => {
+      const { warning } = offered({ targetType: "EVENT", reason: "CHILD_SAFETY", authorityReportedAt: null })!;
+      expect(warning?.text).toContain("Record Authority Report, under Keep as Evidence");
+    });
+
+    it.each(["MEMBER", "EVENT"] as const)(
+      "warns that an event nobody is in can go, for a report on a %s",
+      (targetType) => {
+        const { consequences, finalWord } = offered({
+          targetType,
+          reason: "CHILD_SAFETY",
+          eventTitle: "Lake weekend",
+          lossIfDismissed: { photos: 3, event: true },
+        })!;
+        expect(consequences.join(" ")).toContain(
+          "Nobody is in “Lake weekend” any more. Once no open report or review keeps it, it is deleted for good",
+        );
+        expect(finalWord).toBe("Lake weekend");
+      },
+    );
+
+    it.each([
+      ["the event stays", { photos: 0, event: false }],
+      // A suspension keeps the photos, and a report on a member never held them.
+      ["only a dismissal would delete photos", { photos: 3, event: false }],
+      ["the API doesn't say", null],
+    ])("says nothing of the event when %s", (_name, lossIfDismissed) => {
+      const { consequences, finalWord } = offered({ targetType: "EVENT", reason: "CHILD_SAFETY", lossIfDismissed })!;
+      expect(consequences.join(" ")).not.toContain("deleted");
+      expect(finalWord).toBeNull();
+    });
+  });
+
   it("deletes a member's other photos to begin with only for child safety", () => {
     const photosOf = (reason: "SPAM" | "CHILD_SAFETY") =>
       verdicts({ reason }).find(({ value }) => value === "REMOVE_MEMBER")!.otherPhotos?.initial;

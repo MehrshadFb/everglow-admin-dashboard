@@ -48,6 +48,8 @@ describe("a decision on a report that is closed already", () => {
       { action: "DISMISS", shown: { loss: null, newestTargetReportAt: null } },
       { status: "DISMISSED", closedReason: "DISMISSED" },
     ],
+    [{ action: "UPHOLD" }, { closedReason: "EVENT_SUSPENDED", resolvedAt: ago(600) }],
+    [{ action: "UPHOLD" }, { closedReason: "ACCOUNT_DELETED", resolvedAt: ago(600) }],
   ] as const)("worked when this person closed it with the same $action", async (verdict, changes) => {
     closed(changes);
     await expect(decideReport({ reportId, ...verdict })).resolves.toBeNull();
@@ -61,7 +63,7 @@ describe("a decision on a report that is closed already", () => {
     closed({ closedReason: "MEMBER_REMOVED", resolvedAt: ago(5) });
     await expect(remove("KEEP")).resolves.toBeNull();
     await expect(remove("DELETE")).resolves.toEqual({
-      message: "This report is closed already. Member removed from the event by you. Reload to see it.",
+      message: "This report is closed already. Upheld by you. The member was removed from the event. Reload to see it.",
       next: "reload",
     });
   });

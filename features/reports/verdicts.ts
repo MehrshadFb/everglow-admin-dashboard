@@ -5,7 +5,7 @@ import { confirmWord } from "@/lib/confirm-word";
 import { countPhotos } from "@/lib/format-count";
 
 export type Verdict = {
-  value: "REMOVE_PHOTO" | "REMOVE_MEMBER" | "SUSPEND_EVENT" | "DISMISS";
+  value: "REMOVE_PHOTO" | "REMOVE_MEMBER" | "SUSPEND_EVENT" | "UPHOLD" | "DISMISS";
   /** Verb + Noun: the choice, the button and the dialog's title. */
   label: string;
   description: string;
@@ -188,6 +188,42 @@ export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdi
   finalWord: null,
 });
 
+/** What an upheld report does, and what has to be done before one on a person or an event can be. */
+const upheldOnce = (report: Decided) => {
+  const { targetType, eventId, reportedUserId } = report;
+  if (eventId === null) return "Closes this report as right. The event is already deleted.";
+  if (targetType === "EVENT") return "Closes this report as right, once the event is suspended.";
+  if (reportedUserId === null) return "Closes this report as right. The account is already deleted.";
+  return `Closes this report as right, once ${describeSubject(report)} is removed from the event or their account is suspended.`;
+};
+
+/** A photo has its removal, which upholds the report too. */
+const canUphold = ({ targetType, reason }: Decided) => targetType !== "PHOTO" && reason === "CHILD_SAFETY";
+
+const upholdReport = (report: Decided): Verdict => {
+  const { eventTitle, lossIfDismissed } = report;
+  const label = "Uphold Report";
+  // All that is certain: nobody is in the event, and only reports or a review keep it. Upholding closes fewer reports
+  // than a dismissal and ends no review, so this can't say that the event goes with this one.
+  const canLoseEvent = lossIfDismissed?.event === true;
+  return {
+    value: "UPHOLD",
+    label,
+    description: upheldOnce(report),
+    consequences: [
+      "The report closes as upheld. That by itself removes nothing and tells nobody.",
+      ONLY_THIS_ONE,
+      ...(canLoseEvent
+        ? [
+            `Nobody is in “${eventTitle}” any more. Once no open report or review keeps it, it is deleted for good within a day, with everything in it, unless someone joins it first.`,
+          ]
+        : []),
+    ],
+    done: `The report on ${nameTarget(report)} is upheld.`,
+    finalWord: canLoseEvent ? confirmWord(eventTitle, label) : null,
+  };
+};
+
 /** One report of these kinds hides a photo or a cover by itself. */
 const hidesAtOnce = (reason: Decided["reason"]) =>
   isModeratorsOnly(reason) || reason === "NUDITY_OR_SEXUAL" || reason === "VIOLENCE";
@@ -350,20 +386,21 @@ const dismiss = (report: Decided): Verdict => {
 
 const REPORT_FIRST = {
   title: "Report It First",
-  text: "No report to the authorities is recorded here. If this is child sexual abuse material, report it and record the number first.",
+  text: "No report to the authorities is recorded here. If this is child sexual abuse material, report it first. Then record the number with Record Authority Report, under Keep as Evidence.",
 };
 
 const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
   const { targetType, reason, reportedUserId, eventId } = report;
+  const uphold = canUphold(report) ? [upholdReport(report)] : [];
 
   if (targetType === "EVENT") {
     // Suspending an event leaves a report of an intimate image open: its cover needs an answer of its own.
     if (reason === "NON_CONSENSUAL_INTIMATE_IMAGE") return [removePhoto(report, now)];
-    return eventId === null ? [] : [suspendEvent(report)];
+    return [...(eventId === null ? [] : [suspendEvent(report)]), ...uphold];
   }
 
   const member = reportedUserId === null || eventId === null ? [] : [removeMember(report, now)];
-  if (targetType === "MEMBER") return member;
+  if (targetType === "MEMBER") return [...member, ...uphold];
   // The runbook has child safety take the member with everything they added.
   return reason === "CHILD_SAFETY" ? [...member, removePhoto(report, now)] : [removePhoto(report, now), ...member];
 };

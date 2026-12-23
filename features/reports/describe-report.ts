@@ -103,13 +103,16 @@ export const describeClosing = ({ targetType, closedReason, closedByRole, resolv
     case "PHOTO_REMOVED":
       return `${targetType === "EVENT" ? "Cover" : "Photo"} removed${by}.`;
     case "MEMBER_REMOVED":
+      if (closedByRole === "PLATFORM") return `Upheld${by}. The member was removed from the event.`;
       return `Member removed from the event${by}.`;
     case "ACCOUNT_SUSPENDED":
-      return `Account suspended${by}.`;
+      return `Upheld${by}. The account was suspended.`;
     case "EVENT_SUSPENDED":
-      return `Event suspended${by}.`;
+      return `Upheld${by}. The event was suspended.`;
     case "EVENT_DELETED":
-      return closedByRole === "SYSTEM" ? "The event was deleted before anyone decided." : `Event deleted${by}.`;
+      return closedByRole === "SYSTEM"
+        ? "The event was deleted before anyone decided."
+        : `Upheld${by}. The event was deleted.`;
     case "DISMISSED":
       return `Dismissed${by}.`;
     case "REPORTER_REMOVED":
@@ -119,6 +122,7 @@ export const describeClosing = ({ targetType, closedReason, closedByRole, resolv
         ? "The person who added the photo deleted it before anyone decided."
         : "The photo was deleted before anyone decided.";
     case "ACCOUNT_DELETED":
+      if (closedByRole === "PLATFORM") return `Upheld${by}. The account was already deleted.`;
       return "The account was deleted before anyone decided.";
     default:
       return `Closed${by}. The reason isn’t known.`;

@@ -93,6 +93,12 @@ describe("the decisions", () => {
     expect(sent()).toEqual({ url: `https://api.example.com/api/v2/admin/${path}`, method, body });
   });
 
+  it("upholds a report", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+    await expect(decideReport({ reportId: ID, action: "UPHOLD" })).resolves.toBeNull();
+    expect(sent().body).toEqual({ action: "UPHOLD" });
+  });
+
   it.each([" ", "x".repeat(101)])("refuses %j as a report number", async (reference) => {
     const answer = recordReferral({ reportId: ID, reference, submittedAt: AT, shown: noNumber });
     await expect(answer).resolves.toMatchObject({ next: "stop" });

@@ -63,6 +63,11 @@ describe("describeClosing", () => {
     [{ closedReason: "PHOTO_REMOVED", resolvedById: ME }, "Photo removed by you."],
     [{ closedReason: "PHOTO_REMOVED", targetType: "EVENT" }, "Cover removed by a moderator."],
     [{ closedReason: "MEMBER_REMOVED", closedByRole: "ORGANIZER" }, "Member removed from the event by an organizer."],
+    [{ closedReason: "MEMBER_REMOVED" }, "Upheld by a moderator. The member was removed from the event."],
+    [{ closedReason: "EVENT_SUSPENDED", resolvedById: ME }, "Upheld by you. The event was suspended."],
+    [{ closedReason: "EVENT_DELETED" }, "Upheld by a moderator. The event was deleted."],
+    [{ closedReason: "ACCOUNT_DELETED", resolvedById: ME }, "Upheld by you. The account was already deleted."],
+    [{ closedReason: "ACCOUNT_DELETED", closedByRole: "SYSTEM" }, "The account was deleted before anyone decided."],
     [{ closedReason: "EVENT_DELETED", closedByRole: "SYSTEM" }, "The event was deleted before anyone decided."],
     [
       { closedReason: "PHOTO_DELETED", closedByRole: "SUBJECT" },

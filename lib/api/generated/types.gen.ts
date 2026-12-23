@@ -29,11 +29,6 @@ export type ReportStatus = 'OPEN' | 'ACTIONED' | 'DISMISSED' | 'TARGET_GONE';
 export type ReportQueue = 'ORGANIZERS' | 'PLATFORM';
 
 /**
- * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. Every action closes all OPEN reports on the same target.
- */
-export type ReportResolutionAction = 'REMOVE_PHOTO' | 'REMOVE_MEMBER' | 'DISMISS';
-
-/**
  * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
  */
 export type MemberPhotos = 'KEEP' | 'DELETE';
@@ -504,7 +499,7 @@ export type PlatformReportListItemDto = {
      */
     dueAt: string | null;
     /**
-     * When it was reported to NCMEC or the police. It is held at least a year from then.
+     * When it was reported to NCMEC or the police. It is held at least a year from then. Null when that isn't on record, which no verdict requires: after upholding a child-safety report, ask whether it has to be.
      */
     authorityReportedAt: string | null;
     /**
@@ -604,7 +599,7 @@ export type PlatformReportResponseDto = {
      */
     dueAt: string | null;
     /**
-     * When it was reported to NCMEC or the police. It is held at least a year from then.
+     * When it was reported to NCMEC or the police. It is held at least a year from then. Null when that isn't on record, which no verdict requires: after upholding a child-safety report, ask whether it has to be.
      */
     authorityReportedAt: string | null;
     /**
@@ -633,6 +628,11 @@ export type PlatformReportResponseDto = {
     photosDeletedIfDismissed: number | null;
 };
 
+/**
+ * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a child-safety report about a member or an event was right, and the account or event has been dealt with already; closes this report alone and removes nothing.
+ */
+export type PlatformReportResolutionAction = 'REMOVE_PHOTO' | 'REMOVE_MEMBER' | 'DISMISS' | 'UPHOLD';
+
 export type ShownBeforeDismissalDto = {
     /**
      * `lossIfDismissed` as the page showed it, null included.
@@ -646,13 +646,13 @@ export type ShownBeforeDismissalDto = {
 
 export type ResolvePlatformReportDto = {
     /**
-     * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. Every action closes all OPEN reports on the same target.
-     */
-    action: ReportResolutionAction;
-    /**
      * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
      */
     photos?: MemberPhotos;
+    /**
+     * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a child-safety report about a member or an event was right, and the account or event has been dealt with already; closes this report alone and removes nothing.
+     */
+    action: PlatformReportResolutionAction;
     /**
      * Required with DISMISS, which is refused when it would now delete more, or close a report filed since. Leave it out with the other actions.
      */
@@ -762,7 +762,7 @@ export type EditEventAsPlatformDto = {
     description?: string | null;
 };
 
-export type AdminAuditAction = 'REPORT_VIEWED' | 'REPORT_EVIDENCE_VIEWED' | 'REPORT_DISMISSED' | 'REPORT_PHOTO_REMOVED' | 'REPORT_MEMBER_REMOVED' | 'REPORT_HOLD_SET' | 'REPORT_HOLD_RELEASED' | 'REPORT_AUTHORITY_REPORTED' | 'EVENT_EDITED' | 'EVENT_COVER_REMOVED' | 'EVENT_SUSPENDED' | 'EVENT_RESTORED' | 'EVENT_REVIEW_LIFTED' | 'EVENT_DELETED' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_UNSUSPENDED';
+export type AdminAuditAction = 'REPORT_VIEWED' | 'REPORT_EVIDENCE_VIEWED' | 'REPORT_DISMISSED' | 'REPORT_PHOTO_REMOVED' | 'REPORT_MEMBER_REMOVED' | 'REPORT_UPHELD' | 'REPORT_HOLD_SET' | 'REPORT_HOLD_RELEASED' | 'REPORT_AUTHORITY_REPORTED' | 'EVENT_EDITED' | 'EVENT_COVER_REMOVED' | 'EVENT_SUSPENDED' | 'EVENT_RESTORED' | 'EVENT_REVIEW_LIFTED' | 'EVENT_DELETED' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_UNSUSPENDED';
 
 export type AdminAuditAccountDto = {
     id: string;
@@ -813,6 +813,14 @@ export type AdminAuditDetailsDto = {
      * EVENT_RESTORED: the gallery's new closing date, when it got back the days it lost. Null when the date didn't change.
      */
     galleryClosesAt?: string | null;
+    /**
+     * REPORT_UPHELD: what had been done about the member or the event.
+     */
+    closedReason?: ReportClosedReason;
+    /**
+     * REPORT_UPHELD: whether a report to NCMEC or the police was on record when it was upheld.
+     */
+    authorityReported?: boolean;
     /**
      * A verdict: whether it ended the event's review too.
      */
@@ -1589,7 +1597,7 @@ export type ApiErrorDto = {
     /**
      * Stable machine-readable error code
      */
-    code: 'ACCOUNT_DELETED' | 'ACCOUNT_DELETION_IN_PROGRESS' | 'ACCOUNT_DELETION_UNAVAILABLE' | 'ACCOUNT_SUSPENDED' | 'ACTIVE_EVENT_LIMIT_REACHED' | 'ALREADY_A_MEMBER' | 'AVATAR_CHANGED_CONCURRENTLY' | 'BAD_REQUEST' | 'CANNOT_BLOCK_SELF' | 'CANNOT_CHANGE_OWN_ROLE' | 'CANNOT_DECIDE_OWN_CASE' | 'CANNOT_HANDLE_OWN_REPORT' | 'CANNOT_REMOVE_SELF' | 'CANNOT_REPORT_SELF' | 'CANNOT_RESOLVE_OWN_REPORT' | 'CANNOT_SUSPEND_MODERATOR' | 'CHANGED_SINCE_SHOWN' | 'CONFLICT' | 'COVER_CHANGED_CONCURRENTLY' | 'DETAILS_ALREADY_EXIST' | 'EVENT_GALLERY_CLOSED' | 'EVENT_GALLERY_NOT_OPEN' | 'EVENT_HAS_OPEN_REPORTS' | 'EVENT_MEMBER_LIMIT_REACHED' | 'EVENT_REQUEST_KEY_USED' | 'EVENT_SCHEDULE_LOCKED' | 'EVENT_STILL_ACTIVE' | 'EVENT_STORAGE_LIMIT_REACHED' | 'EVENT_SUSPENDED' | 'EVENT_UNDER_REVIEW' | 'EVIDENCE_NOT_AVAILABLE' | 'EVIDENCE_REPORT_CLOSED' | 'FORBIDDEN' | 'IMAGE_INVALID_SIZE' | 'IMAGE_UNSUPPORTED_CONTENT_TYPE' | 'IMAGE_UPLOAD_EXPIRED' | 'IMAGE_UPLOAD_NOT_FOUND' | 'IMAGE_UPLOAD_REJECTED' | 'INTERNAL_ERROR' | 'LAST_ORGANIZER' | 'NOT_A_MEMBER' | 'NOT_FOUND' | 'ONBOARDING_INCOMPLETE' | 'ORGANIZER_BLOCKED_BY_CALLER' | 'ORGANIZER_ONLY' | 'OWN_REPORT_WAITS' | 'PASSWORD_CHANGE_NOT_AVAILABLE' | 'PHOTO_REJECTED_MATCHES_REMOVED_IMAGE' | 'PLATFORM_MODERATOR_ONLY' | 'RATE_LIMIT_EXCEEDED' | 'REMOVED_FROM_EVENT' | 'REPORTED_MEMBER_GONE' | 'REPORTED_PHOTO_GONE' | 'REPORT_ALREADY_RESOLVED' | 'REPORT_CHANGED_CONCURRENTLY' | 'REPORT_DAILY_LIMIT_REACHED' | 'REPORT_ESCALATED' | 'REPORT_RECENTLY_DISMISSED' | 'STORAGE_RESERVATION_CONFLICT' | 'TARGET_NOT_A_MEMBER' | 'TERMS_NOT_ACCEPTED' | 'TOKEN_NOT_FOR_ROUTE' | 'TOO_MANY_REQUESTS' | 'UNAUTHORIZED' | 'UNPROCESSABLE_ENTITY' | 'UPLOAD_REQUEST_KEY_USED' | 'USERNAME_CHANGE_LIMITED' | 'USERNAME_RESERVED' | 'USERNAME_TAKEN' | 'VIEWER_CANNOT_UPLOAD';
+    code: 'ACCOUNT_DELETED' | 'ACCOUNT_DELETION_IN_PROGRESS' | 'ACCOUNT_DELETION_UNAVAILABLE' | 'ACCOUNT_SUSPENDED' | 'ACTIVE_EVENT_LIMIT_REACHED' | 'ALREADY_A_MEMBER' | 'AVATAR_CHANGED_CONCURRENTLY' | 'BAD_REQUEST' | 'CANNOT_BLOCK_SELF' | 'CANNOT_CHANGE_OWN_ROLE' | 'CANNOT_DECIDE_OWN_CASE' | 'CANNOT_HANDLE_OWN_REPORT' | 'CANNOT_REMOVE_SELF' | 'CANNOT_REPORT_SELF' | 'CANNOT_RESOLVE_OWN_REPORT' | 'CANNOT_SUSPEND_MODERATOR' | 'CHANGED_SINCE_SHOWN' | 'CONFLICT' | 'COVER_CHANGED_CONCURRENTLY' | 'DETAILS_ALREADY_EXIST' | 'EVENT_GALLERY_CLOSED' | 'EVENT_GALLERY_NOT_OPEN' | 'EVENT_HAS_OPEN_REPORTS' | 'EVENT_MEMBER_LIMIT_REACHED' | 'EVENT_REQUEST_KEY_USED' | 'EVENT_SCHEDULE_LOCKED' | 'EVENT_STILL_ACTIVE' | 'EVENT_STORAGE_LIMIT_REACHED' | 'EVENT_SUSPENDED' | 'EVENT_UNDER_REVIEW' | 'EVIDENCE_NOT_AVAILABLE' | 'EVIDENCE_REPORT_CLOSED' | 'FORBIDDEN' | 'IMAGE_INVALID_SIZE' | 'IMAGE_UNSUPPORTED_CONTENT_TYPE' | 'IMAGE_UPLOAD_EXPIRED' | 'IMAGE_UPLOAD_NOT_FOUND' | 'IMAGE_UPLOAD_REJECTED' | 'INTERNAL_ERROR' | 'LAST_ORGANIZER' | 'NOT_A_MEMBER' | 'NOT_FOUND' | 'ONBOARDING_INCOMPLETE' | 'ORGANIZER_BLOCKED_BY_CALLER' | 'ORGANIZER_ONLY' | 'OWN_REPORT_WAITS' | 'PASSWORD_CHANGE_NOT_AVAILABLE' | 'PHOTO_REJECTED_MATCHES_REMOVED_IMAGE' | 'PLATFORM_MODERATOR_ONLY' | 'RATE_LIMIT_EXCEEDED' | 'REMOVED_FROM_EVENT' | 'REPORTED_EVENT_STILL_ACTIVE' | 'REPORTED_MEMBER_GONE' | 'REPORTED_MEMBER_STILL_ACTIVE' | 'REPORTED_PHOTO_GONE' | 'REPORT_ALREADY_RESOLVED' | 'REPORT_CHANGED_CONCURRENTLY' | 'REPORT_DAILY_LIMIT_REACHED' | 'REPORT_ESCALATED' | 'REPORT_RECENTLY_DISMISSED' | 'STORAGE_RESERVATION_CONFLICT' | 'TARGET_NOT_A_MEMBER' | 'TERMS_NOT_ACCEPTED' | 'TOKEN_NOT_FOR_ROUTE' | 'TOO_MANY_REQUESTS' | 'UNAUTHORIZED' | 'UNPROCESSABLE_ENTITY' | 'UPLOAD_REQUEST_KEY_USED' | 'USERNAME_CHANGE_LIMITED' | 'USERNAME_RESERVED' | 'USERNAME_TAKEN' | 'VIEWER_CANNOT_UPLOAD';
     meta: ResponseMetaDto;
     /**
      * CHANGED_SINCE_SHOWN only: the moderator who changed it. Null when that can't be said for certain, because an organizer or Everglow itself may have done it, and when it is the caller's own case.

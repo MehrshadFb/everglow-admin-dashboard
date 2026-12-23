@@ -15,7 +15,7 @@ import {
 import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
 
 const verdictSchema = z.union([
-  z.object({ reportId: z.uuid(), action: z.literal("REMOVE_PHOTO") }),
+  z.object({ reportId: z.uuid(), action: z.enum(["REMOVE_PHOTO", "UPHOLD"]) }),
   z.object({
     reportId: z.uuid(),
     action: z.literal("DISMISS"),
