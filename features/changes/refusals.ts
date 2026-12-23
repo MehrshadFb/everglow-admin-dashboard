@@ -43,6 +43,10 @@ const refusals: Record<string, Refusal> = {
   RATE_LIMIT_EXCEEDED: { message: "Too many requests, so nothing was done. Try again in a minute.", next: "retry" },
 };
 
+/** Whether the API said that this person may use none of the staff pages any more. */
+export const isShutOut = ({ code }: { code: string }) =>
+  code === "PLATFORM_MODERATOR_ONLY" || code === "ACCOUNT_SUSPENDED";
+
 /** For when the answer got lost: the change may have been made, so nobody should send it again blindly. */
 export const UNCERTAIN: Refusal = {
   message:

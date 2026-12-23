@@ -19,11 +19,14 @@ export type Answer<T> =
   | { saved: T; refusal?: undefined }
   | { refusal: Refusal; /** With "someone changed this": how it is now. */ newer?: EditableIssue };
 
-/** Never redirects, unlike a page: someone is writing, and leaving would take their text away. */
+/** Leaves the page only when someone is shut out: with every other answer they may be writing, and would lose it. */
 const whoAsks = async (): Promise<Actor | Refusal> => {
   try {
     const access = await getWorkAccess();
-    return access.status === "in" ? access.actor : NOT_NOW[access.status];
+    if (access.status === "in") return access.actor;
+    // They may no longer read the tracker either, so the page goes away now, not at their next click.
+    if (access.status === "no-access") refresh();
+    return NOT_NOW[access.status];
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     console.error(error.message);
@@ -53,6 +56,8 @@ const run = async <T>(
     // A refusal is an everyday answer. An outage belongs in the log, and the message never holds what was written.
     if (error.code === "UNAVAILABLE") console.error(error.message);
     const refusal = describeRefusal(error);
+    // The page shows something that is no longer so, and what someone chooses next should build on how it is now.
+    if (refusal.next === "reload") refresh();
     if (error.code !== "CHANGED_SINCE" || !readNewer) return { refusal };
     // Without the newer version the refusal still says what to do.
     return { refusal, newer: await readNewer(actor).catch(() => undefined) };

@@ -3,9 +3,8 @@ import { AccessTokenError } from "@auth0/nextjs-auth0/errors";
 import { Auth0Client } from "@auth0/nextjs-auth0/server";
 import { connection, NextResponse } from "next/server";
 import { CALLBACK_PATH, LOGIN_PATH, LOGOUT_PATH, safeReturnTo, signInUrl } from "@/lib/auth/paths";
+import { IDLE_LIMIT, TOTAL_LIMIT } from "@/lib/auth/session-limits";
 import { getEnv } from "@/lib/env";
-
-const HOUR = 60 * 60;
 
 const createClient = () => {
   const env = getEnv();
@@ -30,8 +29,8 @@ const createClient = () => {
     enableAccessTokenEndpoint: false,
     session: {
       rolling: true,
-      inactivityDuration: HOUR,
-      absoluteDuration: 12 * HOUR,
+      inactivityDuration: IDLE_LIMIT,
+      absoluteDuration: TOTAL_LIMIT,
       cookie: {
         // Lax, not strict: a strict cookie isn't sent on the way back from Auth0, which would loop.
         sameSite: "lax",

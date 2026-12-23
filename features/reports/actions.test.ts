@@ -84,7 +84,6 @@ describe("the decisions", () => {
     [409, "REPORT_ALREADY_RESOLVED", "reload", /Someone else closed this report first/],
     [422, "LAST_ORGANIZER", "stop", /only organizer/],
     [403, "CANNOT_RESOLVE_OWN_REPORT", "stop", /Another moderator/],
-    [403, "PLATFORM_MODERATOR_ONLY", "stop", /no longer has access/],
     [429, "RATE_LIMIT_EXCEEDED", "retry", /in a minute/],
     [418, "SOMETHING_NEW", "stop", /nothing was done/],
   ])("explains a %i %s, and leaves the page alone", async (status, code, next, message) => {
@@ -93,6 +92,13 @@ describe("the decisions", () => {
     expect(refusal).toMatchObject({ next, message: expect.stringMatching(message) as string });
     expect(refresh).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it.each(["PLATFORM_MODERATOR_ONLY", "ACCOUNT_SUSPENDED"])("takes the page away at once after %s", async (code) => {
+    refuse(403, code);
+    const refusal = await decideReport({ reportId: ID, action: "DISMISS" });
+    expect(refusal).toMatchObject({ next: "stop", message: expect.stringMatching(/no longer has access/) as string });
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it.each([
