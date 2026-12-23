@@ -64,9 +64,17 @@ const run = async <T>(
   }
 };
 
+/**
+ * Three forms make something new, and each sends the key of its form (lib/request-key.ts), because a browser sends a
+ * request again by itself when the connection drops. A page from before an update may send none.
+ */
+type RequestKey = string | undefined;
+
 /** The new issue's key. */
-export const addIssue = async (input: Parameters<typeof createIssue>[1]): Promise<Answer<string>> =>
-  run(async (actor) => (await createIssue(actor, input)).key);
+export const addIssue = async (
+  input: Parameters<typeof createIssue>[1],
+  requestKey: RequestKey,
+): Promise<Answer<string>> => run(async (actor) => (await createIssue(actor, input, { requestKey })).key);
 
 const requireText = (value: unknown) => {
   if (typeof value !== "string") throw new WorkError("NOT_FOUND");
@@ -94,9 +102,9 @@ export const searchIssues = async (search: string): Promise<IssueLink[] | null> 
   }
 };
 
-export const sendComment = async (key: string, body: string): Promise<Answer<null>> =>
+export const sendComment = async (key: string, body: string, requestKey: RequestKey): Promise<Answer<null>> =>
   run(async (actor) => {
-    await addComment(actor, requireText(key), { body });
+    await addComment(actor, requireText(key), { body }, { requestKey });
     return null;
   });
 
@@ -114,8 +122,8 @@ export const removeComment = async (at: CommentAt): Promise<Answer<null>> =>
   });
 
 /** Lets an agent act for whoever asks. Answers with its key, which can't be read again. */
-export const connectOwnAgent = async (input: ConnectAgentInput): Promise<Answer<string>> =>
-  run(async (actor) => (await connectAgent(actor, input)).key);
+export const connectOwnAgent = async (input: ConnectAgentInput, requestKey: RequestKey): Promise<Answer<string>> =>
+  run(async (actor) => (await connectAgent(actor, input, { requestKey })).key);
 
 /** Stops an agent at once: one of your own, or anyone's when you are staff. */
 export const stopAgent = async (connectionId: string): Promise<Answer<null>> =>

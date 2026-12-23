@@ -19,6 +19,7 @@ vi.mock("@/features/work/list-issues", () => ({ listIssues: vi.fn() }));
 vi.mock("@/features/work/get-issue", () => ({ getIssue: vi.fn() }));
 
 const actor = { kind: "PERSON", id: "member" } as const;
+const KEY = "00000000-0000-4000-8000-000000000001";
 const input = toInput({ ...emptyForm, title: "Title" });
 
 beforeEach(() => {
@@ -34,8 +35,8 @@ beforeEach(() => {
 
 describe("who may change something", () => {
   it("is asked with every change, and only the checked sign-in says who it is", async () => {
-    await expect(addIssue(input)).resolves.toEqual({ saved: "EV-9" });
-    expect(createIssue).toHaveBeenCalledExactlyOnceWith(actor, input);
+    await expect(addIssue(input, KEY)).resolves.toEqual({ saved: "EV-9" });
+    expect(createIssue).toHaveBeenCalledExactlyOnceWith(actor, input, { requestKey: KEY });
     expect(refresh).toHaveBeenCalledOnce();
   });
 
@@ -46,7 +47,7 @@ describe("who may change something", () => {
     [{ status: "down" as const, reason: "UNAVAILABLE" as const, account: null }, "couldn’t check your access"],
   ])("stops at %j", async (access, words) => {
     vi.mocked(getWorkAccess).mockResolvedValue(access);
-    const answer = await addIssue(input);
+    const answer = await addIssue(input, KEY);
     expect(answer.refusal?.message).toContain(words);
     expect(answer.refusal?.message).toContain("nothing was saved");
     expect(createIssue).not.toHaveBeenCalled();
@@ -56,7 +57,7 @@ describe("who may change something", () => {
 
   it("stops when the Everglow API doesn't answer", async () => {
     vi.mocked(getWorkAccess).mockRejectedValue(new ApiError({ status: 503, code: "UNAVAILABLE" }));
-    expect((await addIssue(input)).refusal?.message).toContain("nothing was saved");
+    expect((await addIssue(input, KEY)).refusal?.message).toContain("nothing was saved");
     expect(createIssue).not.toHaveBeenCalled();
   });
 });
@@ -64,13 +65,21 @@ describe("who may change something", () => {
 describe("a refusal", () => {
   const refuse = async (code: WorkErrorCode, fields?: string[]) => {
     vi.mocked(createIssue).mockRejectedValue(new WorkError(code, { fields }));
-    return (await addIssue(input)).refusal;
+    return (await addIssue(input, KEY)).refusal;
   };
 
   it("names the fields to look at", async () => {
     expect(await refuse("INVALID_INPUT", ["areaId"])).toMatchObject({ next: "stop", fields: ["areaId"] });
     expect(refresh).not.toHaveBeenCalled();
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("names the issue that an earlier try made", async () => {
+    const made = { issueKey: "EV-8", commentId: null };
+    vi.mocked(createIssue).mockRejectedValue(new WorkError("SAVED_BEFORE", { made }));
+    const { refusal } = await addIssue(input, KEY);
+    expect(refusal).toMatchObject({ next: "stop", firstTry: { issueKey: "EV-8" } });
+    expect(refusal?.message).toContain("Your first try did make an issue, EV-8, without what you changed since");
   });
 
   it("doesn't claim that nothing was saved when nobody can know", async () => {
@@ -80,7 +89,7 @@ describe("a refusal", () => {
 
   it("leaves a mistake of ours to the error page and the log", async () => {
     vi.mocked(createIssue).mockRejectedValue(new TypeError("a bug"));
-    await expect(addIssue(input)).rejects.toThrow("a bug");
+    await expect(addIssue(input, KEY)).rejects.toThrow("a bug");
   });
 });
 
