@@ -20,7 +20,7 @@ const cell =
  * "relative" keeps text for screen readers inside it, which would make the page as wide as the table.
  */
 const region =
-  "relative max-h-[calc(100dvh-2rem)] overflow-auto rounded-table ring-1 ring-gray-400 @min-[60rem]:max-h-none @min-[60rem]:overflow-visible";
+  "relative max-h-[calc(100dvh-2rem)] overflow-auto rounded-table ring-1 ring-gray-400 @min-[60rem]:max-h-none @min-[60rem]:overflow-visible print:max-h-none print:overflow-visible";
 
 const HeaderRow = ({ columns }: { columns: Column[] }) => (
   <thead>
@@ -29,7 +29,7 @@ const HeaderRow = ({ columns }: { columns: Column[] }) => (
         <th
           key={label}
           scope="col"
-          className={`sticky top-0 z-1 border-b border-gray-400 bg-background-subtle px-3 py-2.5 text-[13px] font-medium text-gray-900 first:rounded-tl-table last:rounded-tr-table ${width} ${alignment({ align })}`}
+          className={`sticky top-0 z-1 border-b border-gray-400 bg-background-subtle px-3 py-2.5 text-[13px] font-medium text-gray-900 first:rounded-tl-table last:rounded-tr-table print:static ${width} ${alignment({ align })}`}
         >
           {label}
         </th>
@@ -52,7 +52,7 @@ export const Table = ({ label, columns, minWidth, children }: TableProps) => (
   <div className="@container">
     {/* Focusable, so the arrow keys can scroll it when it is wider than the screen. */}
     <div role="region" aria-label={label} tabIndex={0} className={region}>
-      <table className={`w-full border-separate border-spacing-0 tabular-nums ${minWidth}`}>
+      <table className={`w-full border-separate border-spacing-0 tabular-nums ${minWidth} print:min-w-0`}>
         <HeaderRow columns={columns} />
         {/* The margin keeps a link that gets the focus from ending up under the header. */}
         <tbody className="[&_a]:scroll-mt-14">{children}</tbody>

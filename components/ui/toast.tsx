@@ -184,7 +184,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
         onPointerLeave={() => setIsHovered(false)}
         onFocus={holdForFocus}
         onBlur={({ relatedTarget, currentTarget }) => setIsFocused(currentTarget.contains(relatedTarget))}
-        className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex flex-col-reverse gap-2 sm:left-auto sm:w-105"
+        className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex flex-col-reverse gap-2 sm:left-auto sm:w-105 print:hidden"
       >
         {shown.map((toast) => (
           <Toast
