@@ -20,7 +20,7 @@ export const PeriodSelect = () => {
         disabled={isPending}
         value={days}
         onChange={(event) => startTransition(() => router.push(`${pathname}?days=${event.target.value}`))}
-        className="h-8 cursor-pointer appearance-none rounded-control border border-gray-400 bg-background pr-8 pl-3 font-medium hover:bg-gray-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-900"
+        className="h-8 cursor-pointer appearance-none rounded-control border border-gray-400 bg-background pr-8 pl-3 font-medium hover:bg-gray-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-900 pointer-coarse:h-11"
       >
         {PERIODS.map((period) => (
           <option key={period} value={period}>

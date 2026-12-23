@@ -43,7 +43,7 @@ export const CopyId = ({ id, of, href }: CopyIdProps) => {
         type="button"
         aria-label={`Copy ${of} ID`}
         onClick={copy}
-        className="-my-1 flex size-7 flex-none cursor-pointer items-center justify-center rounded-control text-gray-900 hover:bg-gray-100 hover:text-gray-1000"
+        className="-my-1 flex size-7 flex-none cursor-pointer items-center justify-center rounded-control text-gray-900 hover:bg-gray-100 hover:text-gray-1000 pointer-coarse:-my-3 pointer-coarse:size-11"
       >
         <Icon name={result === "copied" ? "check" : "copy"} />
       </button>

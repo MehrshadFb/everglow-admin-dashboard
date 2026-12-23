@@ -58,7 +58,7 @@ export const DetailFields = ({ form, onChange, choices, refusal }: DetailFieldsP
       <fieldset className="flex flex-col gap-1.5 text-sm">
         <legend className="mb-1.5 font-medium">Labels</legend>
         {choices.labels.map(({ id, name }) => (
-          <label key={id} className="flex cursor-pointer items-center gap-2">
+          <label key={id} className="flex cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
             <input
               type="checkbox"
               checked={form.labelIds.includes(id)}

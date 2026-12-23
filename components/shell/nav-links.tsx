@@ -24,7 +24,7 @@ const Group = ({ group, onNavigate }: { group: NavGroup; onNavigate: () => void 
               href={href}
               aria-current={isCurrent(href, pathname) ? "page" : undefined}
               onClick={onNavigate}
-              className="flex h-9 items-center gap-2.5 rounded-control px-3 text-gray-900 hover:bg-gray-100 aria-[current=page]:bg-gray-200 aria-[current=page]:font-medium aria-[current=page]:text-gray-1000"
+              className="flex h-9 items-center gap-2.5 rounded-control px-3 text-gray-900 hover:bg-gray-100 aria-[current=page]:bg-gray-200 aria-[current=page]:font-medium aria-[current=page]:text-gray-1000 pointer-coarse:h-11"
             >
               <Icon name={icon} />
               {label}
