@@ -209,8 +209,11 @@ const upheldOnce = (report: Decided) => {
   return `Closes this report as right, once ${describeSubject(report)} is removed from the event or their account is suspended.`;
 };
 
-/** A photo has its removal, which upholds the report too. */
-const canUphold = ({ targetType, reason }: Decided) => targetType !== "PHOTO" && reason === "CHILD_SAFETY";
+/** A photo and an intimate image have their removal, which upholds the report too. Most others close with what is done. */
+const canUphold = ({ targetType, reason, escalationReasons }: Decided) =>
+  targetType !== "PHOTO" &&
+  reason !== "NON_CONSENSUAL_INTIMATE_IMAGE" &&
+  (reason === "CHILD_SAFETY" || escalationReasons.includes("TARGET_IS_MODERATOR"));
 
 const upholdReport = (report: Decided): Verdict => {
   const { eventTitle, lossIfDismissed } = report;

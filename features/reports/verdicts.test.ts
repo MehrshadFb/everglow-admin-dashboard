@@ -24,12 +24,15 @@ describe("verdictsFor", () => {
   });
 
   describe("Uphold Report", () => {
+    const MARKED = { escalationReasons: ["TARGET_IS_MODERATOR"] } as const;
     const offered = (changes: Parameters<typeof sampleReport>[0]) =>
       verdicts({ photoId: null, ...changes }).find(({ value }) => value === "UPHOLD");
 
     it.each([
       ["a member, for child safety", { targetType: "MEMBER", reason: "CHILD_SAFETY" }],
       ["an event, for child safety", { targetType: "EVENT", reason: "CHILD_SAFETY" }],
+      ["a moderator", { targetType: "MEMBER", reason: "SPAM", ...MARKED }],
+      ["a moderator's event", { targetType: "EVENT", reason: "OTHER", ...MARKED }],
     ] as const)("is offered for %s", (_name, { ...changes }) => {
       expect(offered(changes as never)).toMatchObject({ label: "Uphold Report", finalWord: null });
     });
@@ -38,7 +41,8 @@ describe("verdictsFor", () => {
       ["any other member", { targetType: "MEMBER", reason: "SPAM" }],
       ["any other event", { targetType: "EVENT", reason: "OTHER" }],
       ["an intimate image", { targetType: "EVENT" }],
-      ["a photo, which has its removal", { targetType: "PHOTO", reason: "CHILD_SAFETY" }],
+      ["a moderator's intimate image", { targetType: "EVENT", ...MARKED }],
+      ["a photo, which has its removal", { targetType: "PHOTO", reason: "CHILD_SAFETY", ...MARKED }],
     ] as const)("isn't for %s: the API answers 400", (_name, { ...changes }) => {
       expect(offered(changes as never)).toBeUndefined();
     });

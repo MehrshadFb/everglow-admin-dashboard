@@ -50,6 +50,11 @@ describe("describeEscalations", () => {
     ]);
   });
 
+  it("says why a report about a moderator is still open", () => {
+    const [text] = describeEscalations(sampleReport({ escalationReasons: ["TARGET_IS_MODERATOR"] }));
+    expect(text).toContain("It’s about a moderator. It stayed open");
+  });
+
   it.each([[["UNKNOWN" as const]], [[]]])("always says something, even for %j", (escalationReasons) => {
     expect(describeEscalations(sampleReport({ escalationReasons }))).toHaveLength(1);
   });
