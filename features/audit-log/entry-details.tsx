@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DateTime } from "@/components/ui/time";
+import { DateTime, EndTime } from "@/components/ui/time";
 import { AccountName, PersonLine } from "@/features/audit-log/audit-person";
 import { holdReasonLabels } from "@/features/reports/holds";
 import type { AuditEntry } from "@/lib/api/audit-log";
@@ -19,6 +19,7 @@ const sentencesOf = ({ action, report, account, ownCase, details }: AuditEntry):
     holdUntil,
     holdReason,
     authorityReportedAt,
+    referenceReplaced,
     titleChanged,
     descriptionChanged,
     galleryClosesAt,
@@ -38,9 +39,10 @@ const sentencesOf = ({ action, report, account, ownCase, details }: AuditEntry):
         Sent <DateTime at={authorityReportedAt} />.
       </>
     ),
+    referenceReplaced && "It replaced another report number.",
     holdUntil && (
       <>
-        {action === "REPORT_HOLD_RELEASED" ? "Still kept until" : "Kept until"} <DateTime at={holdUntil} style="date" />
+        {action === "REPORT_HOLD_RELEASED" ? "Still kept until" : "Kept until"} <EndTime at={holdUntil} />
         {action === "REPORT_HOLD_RELEASED" && ", because it went to the authorities"}.
       </>
     ),

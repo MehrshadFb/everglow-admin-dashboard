@@ -36,6 +36,15 @@ afterEach(() => {
 });
 
 describe("apiGet", () => {
+  it("hands on who changed something, and keeps their name out of whatever a log could show", async () => {
+    const by = { id: "b0000000-0000-4000-8000-000000000002", name: PRIVATE, username: PRIVATE };
+    const lastChange = { at: "2026-12-20T09:00:00.000Z", by, byCaller: false };
+    answer(409, { code: "CHANGED_SINCE_SHOWN", lastChange });
+    const error = await failure();
+    expect(error).toMatchObject({ code: "CHANGED_SINCE_SHOWN", status: 409 });
+    expect(error.getLastChange()).toEqual(lastChange);
+  });
+
   it("returns the checked data, asking as the signed-in person and without caching", async () => {
     answer(200, { data: { id: "1", extra: true }, meta: {} });
     await expect(apiGet("/api/v2/things", schema)).resolves.toEqual({ id: "1" });

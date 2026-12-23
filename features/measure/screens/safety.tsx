@@ -420,7 +420,7 @@ export const SafetyScreen = ({ period }: ScreenProps) => (
       period={period}
       skeleton={
         <Loading label="Loading the legal deadline">
-          <Note action={<span className="h-8 w-28.5" />}>
+          <Note action={<span className="h-8 w-28.5 pointer-coarse:h-11" />}>
             <TextSkeleton length={125} />
           </Note>
         </Loading>

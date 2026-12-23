@@ -2,10 +2,11 @@ import type { Point, PointState } from "@/components/charts/points";
 
 /** Gaps fill the height of the plot. A real number that may be low keeps its column and gets a line under it. */
 export const patterns: Record<PointState, string> = {
-  before: "bg-gray-100",
-  missing: "bg-[repeating-linear-gradient(135deg,var(--color-gray-500)_0_1px,transparent_1px_6px)] bg-background",
-  late: "bg-gray-900",
-  partial: "bg-[repeating-linear-gradient(90deg,var(--color-gray-900)_0_3px,transparent_3px_6px)]",
+  before: "keeps-color bg-gray-100",
+  missing:
+    "keeps-color bg-[repeating-linear-gradient(135deg,var(--color-gray-500)_0_1px,transparent_1px_6px)] bg-background",
+  late: "keeps-color bg-gray-900",
+  partial: "keeps-color bg-[repeating-linear-gradient(90deg,var(--color-gray-900)_0_3px,transparent_3px_6px)]",
 };
 
 export const stateNotes: Record<PointState, string> = {

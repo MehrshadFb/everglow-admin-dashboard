@@ -388,9 +388,15 @@ export const zSetReportHoldDto = z.object({
     reason: zReportHoldReason
 });
 
+export const zShownAuthorityReportDto = z.object({
+    authorityReference: z.string().nullable(),
+    authorityReportedAt: z.iso.datetime().nullable()
+});
+
 export const zRecordAuthorityReportDto = z.object({
     reference: z.string().max(100),
-    submittedAt: z.iso.datetime().optional()
+    submittedAt: z.iso.datetime().optional(),
+    shown: zShownAuthorityReportDto
 });
 
 export const zEditEventAsPlatformDto = z.object({
@@ -443,6 +449,7 @@ export const zAdminAuditDetailsDto = z.object({
     holdUntil: z.iso.datetime().nullish(),
     holdReason: zReportHoldReason.optional(),
     authorityReportedAt: z.iso.datetime().optional(),
+    referenceReplaced: z.boolean().optional(),
     titleChanged: z.boolean().optional(),
     descriptionChanged: z.boolean().optional()
 });
@@ -820,6 +827,12 @@ export const zAppHealthResponseDto = z.object({
     stuck: zStuckWorkDto
 });
 
+export const zLastStaffChangeDto = z.object({
+    at: z.iso.datetime(),
+    by: zAdminAuditAccountDto,
+    byCaller: z.boolean()
+});
+
 export const zApiErrorDto = z.object({
     message: z.string(),
     code: z.enum([
@@ -839,6 +852,7 @@ export const zApiErrorDto = z.object({
         'CANNOT_REPORT_SELF',
         'CANNOT_RESOLVE_OWN_REPORT',
         'CANNOT_SUSPEND_MODERATOR',
+        'CHANGED_SINCE_SHOWN',
         'CONFLICT',
         'COVER_CHANGED_CONCURRENTLY',
         'DETAILS_ALREADY_EXIST',
@@ -892,5 +906,6 @@ export const zApiErrorDto = z.object({
         'USERNAME_TAKEN',
         'VIEWER_CANNOT_UPLOAD'
     ]),
-    meta: zResponseMetaDto
+    meta: zResponseMetaDto,
+    lastChange: zLastStaffChangeDto.nullish()
 });

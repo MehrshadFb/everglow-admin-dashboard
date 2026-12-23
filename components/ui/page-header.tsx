@@ -19,7 +19,8 @@ export const PageHeader = ({ title, description, back, actions }: PageHeaderProp
         <Link
           href={back.href}
           prefetch={false}
-          className="inline-flex items-center gap-1 self-start text-gray-900 hover:text-gray-1000"
+          // Easier to hit with a finger than it looks.
+          className="relative inline-flex items-center gap-1 self-start text-gray-900 hover:text-gray-1000 pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
         >
           <Icon name="back" />
           {back.label}

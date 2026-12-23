@@ -45,10 +45,10 @@ export const ScreenHeader = ({ title, description, period, freshness, children }
 
 /** The longest LoadedAt: "Not enough data yet: 3 of 30 days counted · Loaded just now", with its button. */
 const FreshnessRoom = () => (
-  <div className="flex min-h-8 flex-wrap items-center gap-3">
+  <div className="flex min-h-8 flex-wrap items-center gap-3 pointer-coarse:min-h-11">
     <p className="text-[13px]">
       <TextSkeleton length={62} />
     </p>
-    <span className="h-8 w-28" />
+    <span className="h-8 w-28 pointer-coarse:h-11" />
   </div>
 );

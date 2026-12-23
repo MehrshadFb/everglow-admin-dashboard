@@ -23,7 +23,7 @@ export const ChartTable = ({ label, step, points, series, format }: ChartTablePr
     role="region"
     aria-label={label}
     tabIndex={0}
-    className="max-h-80 overflow-auto rounded-control ring-1 ring-gray-400"
+    className="max-h-80 overflow-auto rounded-control ring-1 ring-gray-400 print:max-h-none print:overflow-visible"
   >
     <table className="w-full border-separate border-spacing-0">
       <thead>

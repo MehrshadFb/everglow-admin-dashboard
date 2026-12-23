@@ -30,7 +30,7 @@ import {
   LEAST_GALLERIES,
   notCounted,
   pointsBetween,
-  redWords,
+  boldWords,
   share,
 } from "@/features/measure/words";
 
@@ -141,7 +141,7 @@ const StepsCard = async ({ period }: SectionProps) => {
       <ChartCard
         title={cards.steps.title}
         description={`What became of the ${countOf(closed, "gallery", "galleries")} that closed ${inPeriod(events.range)}.`}
-        howToRead={`Each bar is the events left after that step. ${redWords(worst)} The last step only counts events with 5 or more members, so it can be lower than Live Events.`}
+        howToRead={`Each bar is the events left after that step. ${boldWords(worst)} The last step only counts events with 5 or more members, so it can be lower than Live Events.`}
         whatToDo={worst.length > 0 && advice[worst[0]!]}
       >
         <StepBars steps={steps} />
