@@ -47,7 +47,8 @@ BEGIN
     FOR "rule" IN SELECT * FROM (VALUES
         ('Issue', 'Issue_number_check', '"number" > 0'),
         ('Issue', 'Issue_version_check', '"version" > 0'),
-        ('Issue', 'Issue_title_length_check', 'char_length("title") BETWEEN 1 AND 200'),
+        -- Issue_title_check already asks for a character that shows, and leaves older titles alone. So does this.
+        ('Issue', 'Issue_title_length_check', 'char_length("title") <= 200'),
         ('Issue', 'Issue_description_length_check', 'char_length("description") <= 50000'),
         ('Comment', 'Comment_version_check', '"version" > 0'),
         ('Comment', 'Comment_body_length_check', 'char_length("body") <= 20000'),
