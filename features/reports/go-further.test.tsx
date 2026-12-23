@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { suspendAccount } from "@/features/accounts/actions";
+import { EMPTY_EVENT_GOES } from "@/features/events/empty-event";
 import { GoFurther } from "@/features/reports/go-further";
 import { sampleReport } from "@/testing/sample-report";
 import { stubDialog } from "@/testing/stub-dialog";
@@ -48,6 +49,7 @@ describe("GoFurther", () => {
     fireEvent.click(screen.getByRole("button", { name: "Suspend @petra.lund" }));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText(/It stays open/)).toBeDefined();
+    expect(dialog.getByText(EMPTY_EVENT_GOES)).toBeDefined();
     expect(suspendAccount).not.toHaveBeenCalled();
     await act(async () => void fireEvent.click(dialog.getByRole("button", { name: "Suspend @petra.lund" })));
     expect(suspendAccount).toHaveBeenCalledWith({ userId: sampleReport().reportedUserId });

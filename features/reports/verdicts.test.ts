@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_EVENT_GOES } from "@/features/events/empty-event";
 import { verdictsFor } from "@/features/reports/verdicts";
 import { sampleReport } from "@/testing/sample-report";
 
@@ -293,6 +294,16 @@ describe("verdictsFor", () => {
       expect(said("REMOVE_MEMBER", { ...member, reason: "SPAM" })).toContain(
         "Other open reports about them as a member close as upheld too.",
       );
+    });
+
+    it.each([
+      ["REMOVE_PHOTO", {}],
+      ["REMOVE_PHOTO", { photoId: null }],
+      ["REMOVE_PHOTO", { targetType: "EVENT" }],
+      ["REMOVE_MEMBER", {}],
+      ["REMOVE_MEMBER", member],
+    ] as const)("can be all that kept an event nobody is in: %s %j", (value, changes) => {
+      expect(said(value, changes)).toContain(EMPTY_EVENT_GOES);
     });
 
     it("that a removed member filed stop counting", () => {

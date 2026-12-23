@@ -1,4 +1,5 @@
 import type { Account } from "@/lib/api/accounts";
+import { EMPTY_EVENT_GOES } from "@/features/events/empty-event";
 import { formatCount } from "@/lib/format-count";
 
 /** "Petra Lund (@petra.lund)", or what there is of it. */
@@ -33,6 +34,7 @@ export const suspensionOf = (account: Account): string[] => [
   "They can only see or delete their own account from now on. The app tells them that they are suspended, but not why.",
   ...eventsOf(account),
   "Open reports about them as a member close as upheld. Reports on their photos stay open.",
+  EMPTY_EVENT_GOES,
   "You can lift the suspension here. Events suspended with it are restored separately, one by one.",
 ];
 
