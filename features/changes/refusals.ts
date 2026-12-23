@@ -1,4 +1,6 @@
 import type { Refusal } from "@/components/ui/confirm-dialog";
+import type { LastStaffChangeDto } from "@/lib/api/generated";
+import { formatAgo, serverNow } from "@/lib/time";
 
 const refusals: Record<string, Refusal> = {
   REPORT_ALREADY_RESOLVED: {
@@ -54,8 +56,26 @@ export const UNCERTAIN: Refusal = {
   next: "reload",
 };
 
+/** Names a moderator only when the API is sure that it was one, and which. */
+const describeChange = (last: LastStaffChangeDto | null) => {
+  if (!last) return "This has changed since you opened the page, so it wasn’t done.";
+  const ago = formatAgo(Date.parse(last.at), serverNow());
+  const when = ago === "Just now" ? "just now" : ago;
+  if (last.byCaller) return `You changed this yourself ${when}, maybe in another tab, so it wasn’t done from here.`;
+  const { name, username } = last.by;
+  return `${name && username ? `${name} (@${username})` : "Another moderator"} changed this ${when}, after you opened the page, so yours wasn’t done.`;
+};
+
+type ApiRefusal = { code: string; status: number | null; getLastChange?: () => LastStaffChangeDto | null };
+
 /** The API's refusal in words that say what to do now. */
-export const describeRefusal = ({ code, status }: { code: string; status: number | null }): Refusal => {
+export const describeRefusal = ({ code, status, getLastChange }: ApiRefusal): Refusal => {
+  if (code === "CHANGED_SINCE_SHOWN") {
+    return {
+      message: `${describeChange(getLastChange?.() ?? null)} Reload to see how it is now, then decide again.`,
+      next: "reload",
+    };
+  }
   const known = Object.hasOwn(refusals, code) ? refusals[code] : undefined;
   if (known) return known;
   // The API turned it down, for a reason this dashboard doesn't know.

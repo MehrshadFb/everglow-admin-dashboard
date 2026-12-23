@@ -2,7 +2,8 @@
 type Route = { url: string; path?: Record<string, string>; query?: object };
 
 type Address<R extends Route> = Pick<R, "url"> &
-  (R["path"] extends Record<string, string> ? { path: R["path"] } : { path?: never }) & { query?: R["query"] };
+  (R["path"] extends Record<string, string> ? { path: R["path"] } : { path?: never }) &
+  (undefined extends R["query"] ? { query?: R["query"] } : { query: R["query"] });
 
 /** Our ids are letters, digits and dashes. A dot or a slash could turn the address into another route's. */
 const ID = /^[\w-]+$/;
