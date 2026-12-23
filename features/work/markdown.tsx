@@ -3,8 +3,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import ReactMarkdown, { type ExtraProps, type Options } from "react-markdown";
 import { BoxLook, boxPlace } from "@/features/work/box-look";
-import { isTooMuchToParse } from "@/features/work/markdown-limits";
-import { keepLineBreaks, limitDepth, linkMentions, markBoxes, type Mentions } from "@/features/work/markdown-plugins";
+import { allowTexts, effortOf, type Spend } from "@/features/work/markdown-limits";
+import {
+  keepLineBreaks,
+  limitDepth,
+  limitSize,
+  linkMentions,
+  markBoxes,
+  type Mentions,
+} from "@/features/work/markdown-plugins";
 import { gitHubSyntax } from "@/features/work/markdown-syntax";
 import { TickBox } from "@/features/work/tick-box";
 
@@ -90,26 +97,29 @@ const blocks =
 type MarkdownProps = {
   text: string;
   mentions: Mentions;
-  /** False shows it as it was typed. A page with many texts asks `chooseDrawn` which ones to draw. */
-  isDrawn?: boolean;
   /** Its boxes can be ticked. Only for the description, inside its IssueTextCard. */
   canTick?: boolean;
 };
 
-/** Called and not rendered, so that a text it can't take is caught here instead of taking the whole page down. */
-const draw = ({ text, mentions, isDrawn = true, canTick = false }: MarkdownProps) => {
-  const asTyped = <p className="whitespace-pre-wrap">{text}</p>;
-  if (!isDrawn || isTooMuchToParse(text)) return asTyped;
+const draw = ({ text, mentions, canTick = false }: MarkdownProps, spend: Spend) => {
   try {
+    spend("effort", effortOf(text));
     return ReactMarkdown({
       children: text,
-      remarkPlugins: [gitHubSyntax, limitDepth, markBoxes(text), linkMentions(mentions), keepLineBreaks],
+      remarkPlugins: [
+        [gitHubSyntax, spend],
+        limitDepth,
+        markBoxes(text),
+        linkMentions(mentions),
+        keepLineBreaks,
+        [limitSize, spend],
+      ],
       components: canTick ? tickable : components,
       urlTransform: (url, _key, { properties }) =>
         properties.dataMention !== undefined || SAFE_URL.test(url) ? url : undefined,
     });
   } catch {
-    return asTyped;
+    return <p className="whitespace-pre-wrap">{text}</p>;
   }
 };
 
@@ -117,5 +127,13 @@ const draw = ({ text, mentions, isDrawn = true, canTick = false }: MarkdownProps
  * Shows what someone wrote. People and agents write it, so it is treated as hostile: it becomes React elements and
  * never HTML, HTML in it is shown as text, and no address in it is loaded or followed by itself. The rules are in
  * docs/work-model.md.
+ *
+ * Call it and don't render it. It draws at once, so a text it can't take is caught here instead of taking the whole page
+ * down, and on a page with many texts the first ones it is called for are the ones that are drawn.
  */
-export const Markdown = (props: MarkdownProps) => <div className={blocks}>{draw(props)}</div>;
+export const drawMarkdown = (props: MarkdownProps, spend = allowTexts(1)()) => (
+  <div className={blocks}>{draw(props, spend)}</div>
+);
+
+/** For the only text of its kind on a page. */
+export const Markdown = (props: MarkdownProps) => drawMarkdown(props);
