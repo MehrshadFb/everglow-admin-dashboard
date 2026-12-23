@@ -240,6 +240,7 @@ export const zEventDetailResponseDto = z.object({
     coverVersion: z.string().nullable(),
     lossIfRestored: zEventLossDto,
     lossIfReviewEnds: zEventLossDto,
+    lossIfSuspended: zEventLossDto,
     newestEventReportAt: z.iso.datetime().nullable(),
     openReports: zEventOpenReportsDto,
     organizers: z.array(zEventMemberDto),
@@ -435,6 +436,14 @@ export const zLiftReviewDto = z.object({
     shown: zShownReviewDto
 });
 
+export const zShownBeforeSuspensionDto = z.object({
+    loss: zEventLossDto
+});
+
+export const zSuspendEventDto = z.object({
+    shown: zShownBeforeSuspensionDto.optional()
+});
+
 export const zShownEventStateDto = z.object({
     underReviewAt: z.iso.datetime().nullable(),
     loss: zEventLossDto,
@@ -453,6 +462,14 @@ export const zShownEventTitleDto = z.object({
 export const zEditEventAsPlatformDto = z.object({
     title: z.string().max(100),
     shown: zShownEventTitleDto
+});
+
+export const zShownAccountStateDto = z.object({
+    suspendedAt: z.iso.datetime().nullable()
+});
+
+export const zUnsuspendUserDto = z.object({
+    shown: zShownAccountStateDto
 });
 
 export const zAdminAuditAction = z.enum([
