@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Refusal } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { UNCERTAIN } from "@/features/changes/refusals";
+import { NO_ANSWER } from "@/features/changes/refusals";
+import { whyNoAnswer } from "@/lib/no-answer";
 
 /** Which dialog is open, and what to say once its change is made. For the buttons that belong together. */
 export const useChange = <Asking>() => {
@@ -36,7 +37,7 @@ export const useChange = <Asking>() => {
      */
     finish: async (change: Promise<Refusal | null>, message: string, lasting: string | null = null) => {
       // The browser can lose the answer on the way, after the change was made.
-      const refusal = await change.catch(() => UNCERTAIN);
+      const refusal = await change.catch((error: unknown) => NO_ANSWER[whyNoAnswer(error)]);
       if (refusal) return refusal;
       toast({ message });
       setNote(lasting);

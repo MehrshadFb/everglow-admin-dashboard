@@ -3,7 +3,8 @@ import { saveIssue } from "@/features/work/actions";
 import { nameIssue } from "@/features/work/describe-issue";
 import { describeNewer, type EditableIssue, type Field, isSame } from "@/features/work/editable-issue";
 import { type IssueForm, pickInput } from "@/features/work/issue-form";
-import { type Refusal, UNCERTAIN } from "@/features/work/refusals";
+import { NO_ANSWER, type Refusal } from "@/features/work/refusals";
+import { whyNoAnswer } from "@/lib/no-answer";
 
 type Change = {
   /** The issue's key. */
@@ -88,8 +89,8 @@ export const useIssueChanges = () => {
       const issue = newest.current.get(key)!;
       if (!isSame(issue.form[field], from)) return changedFirst(field, issue);
       const input = pickInput({ ...issue.form, [field]: value }, [field]);
-      const answer = await saveIssue(key, { version: issue.version, ...input }).catch(() => ({
-        refusal: UNCERTAIN,
+      const answer = await saveIssue(key, { version: issue.version, ...input }).catch((error: unknown) => ({
+        refusal: NO_ANSWER[whyNoAnswer(error)],
         newer: undefined,
       }));
       const latest = answer.refusal ? answer.newer : answer.saved;
@@ -105,11 +106,12 @@ export const useIssueChanges = () => {
     for (let next = queue.current[0]; next; next = queue.current[0]) {
       const sent = next;
       const refusal = await sendOne(sent);
-      // What was chosen after it for the same value was built on it. When nobody could answer, the rest would only
-      // fail one by one.
+      // What was chosen after it for the same value was built on it. When nobody could answer, or this page is
+      // too old, the rest would only fail one by one.
       const isOver = (change: Change) =>
         change === sent ||
         refusal?.next === "retry" ||
+        refusal === NO_ANSWER["new-version"] ||
         (refusal !== null && change.key === sent.key && change.field === sent.field);
       const settled = queue.current.filter(isOver);
       queue.current = queue.current.filter((change) => !isOver(change));
