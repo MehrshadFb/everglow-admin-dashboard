@@ -71,7 +71,8 @@ const orPartial = <T extends z.ZodType>(schema: T) =>
   });
 
 const listItemSchema = zPlatformReportListItemDto.extend(explanations);
-const reportSchema = zPlatformReportResponseDto.extend(explanations);
+// Everglow drops this older name for lossIfDismissed.photos one day. A report must still open then.
+const reportSchema = zPlatformReportResponseDto.omit({ photosDeletedIfDismissed: true }).extend(explanations);
 const reportPageSchema = zPlatformReportListResponseDto.extend({
   items: z.array(orPartial(listItemSchema)),
   aboutCaller: z.array(zReportAboutCallerDto.extend({ status: orUnknown(zReportStatus) })),

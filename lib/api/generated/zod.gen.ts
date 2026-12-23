@@ -248,6 +248,7 @@ export const zEventDetailResponseDto = z.object({
     deactivatedAt: z.iso.datetime().nullable(),
     lossIfRestored: zEventLossDto,
     lossIfReviewEnds: zEventLossDto,
+    newestEventReportAt: z.iso.datetime().nullable(),
     openReports: zEventOpenReportsDto,
     organizers: z.array(zEventMemberDto),
     members: zEventMemberListResponseDto
@@ -382,13 +383,18 @@ export const zPlatformReportResponseDto = z.object({
     holdReason: zReportHoldReason.nullable(),
     evidence: zReportEvidenceSummaryDto.nullable(),
     authorityReference: z.string().nullable(),
+    lossIfDismissed: zEventLossDto.nullable(),
     photosDeletedIfDismissed: z.int().nullable()
+});
+
+export const zShownBeforeDismissalDto = z.object({
+    loss: zEventLossDto.nullable()
 });
 
 export const zResolvePlatformReportDto = z.object({
     action: zReportResolutionAction,
     photos: zMemberPhotos.optional(),
-    photosDeletedIfDismissed: z.int().gte(0).nullish()
+    shown: zShownBeforeDismissalDto.optional()
 });
 
 export const zSetReportHoldDto = z.object({
@@ -419,7 +425,8 @@ export const zLiftReviewDto = z.object({
 export const zShownEventStateDto = z.object({
     underReviewAt: z.iso.datetime().nullable(),
     loss: zEventLossDto,
-    suspendedAt: z.iso.datetime().nullable()
+    suspendedAt: z.iso.datetime().nullable(),
+    newestEventReportAt: z.iso.datetime().nullable()
 });
 
 export const zRestoreEventDto = z.object({

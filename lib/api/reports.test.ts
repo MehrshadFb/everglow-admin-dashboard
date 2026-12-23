@@ -46,9 +46,16 @@ describe("getReport", () => {
     });
   });
 
-  it("never takes a missing number of photos for none", async () => {
-    answer({ ...sampleReport(), photosDeletedIfDismissed: undefined });
+  it("never takes a missing loss for none", async () => {
+    answer({ ...sampleReport(), lossIfDismissed: undefined });
     expect(isPartial(await getReport(sampleReport().id))).toBe(true);
+  });
+
+  it("opens a report with and without the older name for its loss", async () => {
+    for (const older of [{ photosDeletedIfDismissed: 3 }, {}]) {
+      answer({ ...sampleReport(), ...older });
+      expect(isPartial(await getReport(sampleReport().id))).toBe(false);
+    }
   });
 
   it.each(["reason", "status", "targetType", "queue"])("says so when it doesn't know the %s", async (field) => {

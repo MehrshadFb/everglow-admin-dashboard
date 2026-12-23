@@ -49,7 +49,7 @@ describe("DecisionForm", () => {
     expect(decideReport).toHaveBeenCalledWith({
       reportId: sampleReport().id,
       action: "DISMISS",
-      photosDeletedIfDismissed: sampleReport().photosDeletedIfDismissed,
+      shown: { loss: sampleReport().lossIfDismissed },
     });
     expect(toast).toHaveBeenCalledExactlyOnceWith({
       message: "The report on the photo by @petra.lund is dismissed.",
@@ -59,7 +59,7 @@ describe("DecisionForm", () => {
 
   it("dismisses a report that keeps photos only once the word is typed", async () => {
     vi.mocked(decideReport).mockResolvedValue(null);
-    render(form({ targetType: "EVENT", reason: "SPAM", photosDeletedIfDismissed: 14 }));
+    render(form({ targetType: "EVENT", reason: "SPAM", lossIfDismissed: { photos: 14, event: false } }));
     fireEvent.click(screen.getByRole("radio", { name: /^Dismiss Report.*14 photos/ }));
     click("Dismiss Report");
     expect(screen.getByRole("dialog").textContent).toContain("14 photos in “Lake weekend” are deleted for good");
@@ -70,13 +70,13 @@ describe("DecisionForm", () => {
     expect(decideReport).toHaveBeenCalledWith({
       reportId: sampleReport().id,
       action: "DISMISS",
-      photosDeletedIfDismissed: 14,
+      shown: { loss: { photos: 14, event: false } },
     });
   });
 
   it("warns before a dismissal when nobody knows how many photos go", async () => {
     vi.mocked(decideReport).mockResolvedValue(null);
-    render(form({ photosDeletedIfDismissed: null }));
+    render(form({ lossIfDismissed: null }));
     fireEvent.click(screen.getByRole("radio", { name: /^Dismiss Report/ }));
     click("Dismiss Report");
     expect(screen.getByRole("dialog").textContent).toContain("Photos May Be Deleted");

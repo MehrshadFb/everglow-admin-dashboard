@@ -5,7 +5,12 @@ import type { Refusal } from "@/components/ui/confirm-dialog";
 import { runChange } from "@/features/changes/run-change";
 import { answerForClosed } from "@/features/reports/closed-already";
 import { ApiError } from "@/lib/api/api-error";
-import { zReportHoldReason, zReportStatus, zShownAuthorityReportDto } from "@/lib/api/generated/zod.gen";
+import {
+  zReportHoldReason,
+  zReportStatus,
+  zShownAuthorityReportDto,
+  zShownBeforeDismissalDto,
+} from "@/lib/api/generated/zod.gen";
 import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
 
 const verdictSchema = z.union([
@@ -13,7 +18,7 @@ const verdictSchema = z.union([
   z.object({
     reportId: z.uuid(),
     action: z.literal("DISMISS"),
-    photosDeletedIfDismissed: z.int().min(0).nullable(),
+    shown: zShownBeforeDismissalDto,
   }),
   z.object({ reportId: z.uuid(), action: z.literal("REMOVE_MEMBER"), photos: z.enum(["KEEP", "DELETE"]) }),
 ]);

@@ -9,7 +9,7 @@ vi.mock("@/lib/auth/auth0", () => ({ getAccessToken: vi.fn() }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ EVERGLOW_API_URL: "https://api.example.com" }) }));
 
 const ID = "7c1e0000-0000-4000-8000-00000000a94f";
-const dismissal = { reportId: ID, action: "DISMISS", photosDeletedIfDismissed: null } as const;
+const dismissal = { reportId: ID, action: "DISMISS", shown: { loss: null } } as const;
 const AT = "2027-03-01T23:59:59.999Z";
 const REPORTED_AT = "2026-12-20T09:00:00.000Z";
 const held = { status: "OPEN", holdUntil: AT, holdReason: "LEGAL", authorityReportedAt: null } as const;
@@ -48,11 +48,14 @@ describe("the decisions", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it.each([12, 0, null])("dismisses with what the page said goes with it: %j", async (photosDeletedIfDismissed) => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
-    await expect(decideReport({ ...dismissal, photosDeletedIfDismissed })).resolves.toBeNull();
-    expect(sent().body).toEqual({ action: "DISMISS", photosDeletedIfDismissed });
-  });
+  it.each([{ photos: 12, event: false }, { photos: 0, event: true }, null])(
+    "dismisses with what the page said goes with it: %j",
+    async (loss) => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+      await expect(decideReport({ ...dismissal, shown: { loss } })).resolves.toBeNull();
+      expect(sent().body).toEqual({ action: "DISMISS", shown: { loss } });
+    },
+  );
 
   it.each([
     [
@@ -98,7 +101,8 @@ describe("the decisions", () => {
   it.each([
     { ...dismissal, reportId: "../users/1" },
     { reportId: ID, action: "DISMISS" },
-    { ...dismissal, photosDeletedIfDismissed: -1 },
+    { ...dismissal, shown: { loss: { photos: -1, event: false } } },
+    { ...dismissal, shown: {} },
     { reportId: ID, action: "DELETE_EVERYTHING" },
     { reportId: ID, action: "REMOVE_MEMBER" },
     null,

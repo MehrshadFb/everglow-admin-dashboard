@@ -45,7 +45,7 @@ describe("a decision on a report that is closed already", () => {
   it.each([
     [{ action: "REMOVE_PHOTO" }, { closedReason: "PHOTO_REMOVED", resolvedAt: ago(600) }],
     [
-      { action: "DISMISS", photosDeletedIfDismissed: 0 },
+      { action: "DISMISS", shown: { loss: null } },
       { status: "DISMISSED", closedReason: "DISMISSED" },
     ],
   ] as const)("worked when this person closed it with the same $action", async (verdict, changes) => {
