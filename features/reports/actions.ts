@@ -3,6 +3,8 @@
 import { z } from "zod";
 import type { Refusal } from "@/components/ui/confirm-dialog";
 import { runChange } from "@/features/changes/run-change";
+import { answerForClosed } from "@/features/reports/closed-already";
+import { ApiError } from "@/lib/api/api-error";
 import { zReportHoldReason } from "@/lib/api/generated/zod.gen";
 import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
 
@@ -12,7 +14,14 @@ const verdictSchema = z.union([
 ]);
 
 export const decideReport = async (input: z.infer<typeof verdictSchema>): Promise<Refusal | null> =>
-  runChange(verdictSchema, input, ({ reportId, ...verdict }) => resolveReport(reportId, verdict));
+  runChange(verdictSchema, input, async ({ reportId, ...verdict }) => {
+    try {
+      await resolveReport(reportId, verdict);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== "REPORT_ALREADY_RESOLVED") throw error;
+      return answerForClosed(reportId, verdict, error);
+    }
+  });
 
 const holdSchema = z.object({ reportId: z.uuid(), until: z.iso.datetime(), reason: zReportHoldReason });
 
