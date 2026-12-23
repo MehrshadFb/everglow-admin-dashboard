@@ -23,7 +23,7 @@ describe("EventNotes", () => {
     const event = { ...sampleOpenEvent(), lossIfRestored: null, lossIfReviewEnds: null, lossIfSuspended: null };
     const { container } = render(<EventNotes event={event} />);
     expect(container.textContent).toBe(
-      "Another Moderator Decides: You can’t change this event, because it is your own case: you organize it or used to, you filed one of its open reports, or you were reported in it.",
+      "Another Moderator Decides: You can’t change this event, because it is your own case: you organize it or used to, you filed one of its open reports, or a report about you in it wasn’t dismissed. Another moderator has to decide. If none can, whoever runs Everglow has to give someone else the role.",
     );
   });
 

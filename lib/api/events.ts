@@ -52,7 +52,7 @@ export type DecidableEvent = EventDetail & {
 };
 export type EventMemberPage = z.infer<typeof memberPageSchema>;
 
-/** Whether the person looking may change it. Not when it is their own case, while another moderator can decide. */
+/** Whether the person looking may change it. Nobody decides their own case. */
 export const isDecidable = (event: EventDetail): event is DecidableEvent =>
   event.lossIfRestored !== null && event.lossIfReviewEnds !== null && event.lossIfSuspended !== null;
 
