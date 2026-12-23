@@ -59,7 +59,7 @@ export const EventActions = ({
           onConfirm={() => finish(suspendEvent({ eventId }), `“${title}” is suspended.`)}
           onClose={close}
         >
-          <Consequences texts={asking.change.consequences} />
+          <Consequences warnings={asking.change.warnings} texts={asking.change.consequences} />
         </ConfirmDialog>
       )}
       {asking?.what === "restore" && (
@@ -72,10 +72,7 @@ export const EventActions = ({
           onConfirm={() => finish(restoreEvent({ eventId }), `“${title}” is restored.`)}
           onClose={close}
         >
-          <Consequences
-            warning={asking.change.warning ? { title: "No Organizer", text: asking.change.warning } : undefined}
-            texts={asking.change.consequences}
-          />
+          <Consequences warnings={asking.change.warnings} texts={asking.change.consequences} />
         </ConfirmDialog>
       )}
       {asking?.what === "review" && (
@@ -88,7 +85,7 @@ export const EventActions = ({
           onConfirm={() => finish(endReview({ eventId }), `The review of “${title}” is over.`)}
           onClose={close}
         >
-          <Consequences texts={asking.change.consequences} />
+          <Consequences warnings={asking.change.warnings} texts={asking.change.consequences} />
         </ConfirmDialog>
       )}
     </ChangeGroup>

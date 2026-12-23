@@ -193,6 +193,7 @@ Go through all of these on `https://admin.example.com`:
 - [ ] **A page with numbers**, such as Growth, shows numbers or says that there are none yet.
 - [ ] **Reports** opens, and so does one report, if there is any. Decide nothing: these are real people. That you opened it is recorded.
 - [ ] **Issues** opens. Make an issue, change its status, and cancel it.
+- [ ] **Issues after a quiet time.** Leave everything alone for ten minutes, so that Vercel pauses the server and the database goes to sleep. Then Issues opens at the first try.
 - [ ] **One agent key.** Agents → Connect Agent, and follow the steps there. Ask the agent to find the issue you made. Then revoke the key, and see that it is refused.
 - [ ] **Agents reach us and not Vercel.** This prints a line with `Bearer error="invalid_token"`:
 
@@ -213,7 +214,7 @@ When something doesn't work:
 | "You Don’t Have Access" for someone with a role | The role is on their password account and not on the Google one                                                                                |
 | "This Page Didn’t Load" on Issues only          | The migrations of part 5 didn’t run, or a new one is missing                                                                                   |
 | "This Page Didn’t Load" everywhere              | The API doesn't answer, or is older than `SPEC_COMMIT`                                                                                         |
-| "The Issue Tracker Can’t Be Reached"            | The database address or password. Once, after a quiet time: it was asleep, so press Try Again                                                  |
+| "The Issue Tracker Can’t Be Reached"            | The database address or password. If Try Again helps, the database took more than 5 seconds to wake up                                         |
 | No Work section                                 | `WORK_DATABASE_URL` isn't set, or no new deployment since                                                                                      |
 
 ## 7. From then on
