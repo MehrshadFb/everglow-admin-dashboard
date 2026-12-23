@@ -19,6 +19,8 @@ type HoldActionsProps = {
   target: string;
   /** Null when it isn't held. */
   heldUntil: string | null;
+  /** Whether a new hold may take the place of the one it has. */
+  canChange: boolean;
   canRelease: boolean;
   /** What a release leaves, if anything. */
   keptUntil: string | null;
@@ -195,9 +197,11 @@ export const HoldActions = (props: HoldActionsProps) => {
   return (
     <>
       <ChangeGroup label="Hold" place={place} className="flex flex-col gap-2">
-        <Button isWide onClick={() => ask("hold")}>
-          {props.heldUntil ? "Change Hold" : "Set Hold"}
-        </Button>
+        {props.canChange && (
+          <Button isWide onClick={() => ask("hold")}>
+            {props.heldUntil ? "Change Hold" : "Set Hold"}
+          </Button>
+        )}
         {props.canRelease && (
           <Button isWide onClick={() => ask("release")}>
             Release Hold

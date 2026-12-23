@@ -24,6 +24,11 @@ describe("dayPoints", () => {
   });
 });
 
+it("never shows a day as simply counted when its status is newer than this dashboard", () => {
+  const points = dayPoints([day("01", "UNKNOWN", 3)], ({ n }) => ({ n }));
+  expect(points).toMatchObject([{ values: { n: 3 }, state: "partial" }]);
+});
+
 describe("weekPoints", () => {
   const week = (statuses: DayStatus[]) =>
     statuses.map((status, index) =>
