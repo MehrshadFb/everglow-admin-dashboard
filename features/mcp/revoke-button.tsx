@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { stopAgent } from "@/features/work/actions";
 import { useSayDone } from "@/features/work/done-card";
-import { UNCERTAIN } from "@/features/work/refusals";
+import { NO_ANSWER } from "@/features/work/refusals";
+import { whyNoAnswer } from "@/lib/no-answer";
 
 type RevokeButtonProps = { id: string; /** "Claude on Laptop, for Sam Reyes". */ name: string };
 
@@ -15,7 +16,7 @@ export const RevokeButton = ({ id, name }: RevokeButtonProps) => {
 
   const revoke = async () => {
     sayDone(null);
-    const { refusal } = await stopAgent(id).catch(() => ({ refusal: UNCERTAIN }));
+    const { refusal } = await stopAgent(id).catch((error: unknown) => ({ refusal: NO_ANSWER[whyNoAnswer(error)] }));
     if (refusal) return refusal;
     sayDone("Agent revoked");
     return null;

@@ -15,7 +15,7 @@ const ConnectAgentPage = async () => {
 
   return (
     <ConnectFrame>
-      <ConnectForm address={new URL(MCP_PATH, getEnv().APP_BASE_URL).toString()} />
+      <ConnectForm address={new URL(MCP_PATH, getEnv().APP_BASE_URL).toString()} memberId={work.actor.id} />
     </ConnectFrame>
   );
 };

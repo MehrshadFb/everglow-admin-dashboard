@@ -1,10 +1,10 @@
 import type { Refusal } from "@/components/ui/confirm-dialog";
 
 /**
- * None of these says that nothing was done: a browser can send a request again by itself, and then the refusal is of the
- * second one, after the first one worked.
+ * These don't say that nothing was done: a browser can send a request again by itself, and then the refusal is of the
+ * second one, after the first one worked. An ended sign-in is the exception, since it turns away both.
  */
-const refusals: Record<string, Refusal> = {
+const refusals = {
   /** Ours: these values never went to Everglow. */
   INVALID: { message: "Everglow can’t take this as it is, so nothing was sent.", next: "stop" },
   REPORT_ALREADY_RESOLVED: {
@@ -46,11 +46,11 @@ const refusals: Record<string, Refusal> = {
   PLATFORM_MODERATOR_ONLY: { message: "Your account no longer has access.", next: "stop" },
   ACCOUNT_SUSPENDED: { message: "Your account no longer has access.", next: "stop" },
   UNAUTHORIZED: {
-    message: "Your sign-in ended. Reload to sign in again, then see whether this was done.",
-    next: "reload",
+    message: "Your sign-in ended, so nothing was done. Sign in again in a new tab, then try again here.",
+    next: "retry",
   },
   RATE_LIMIT_EXCEEDED: { message: "Too many requests. Try again in a minute.", next: "retry" },
-};
+} satisfies Record<string, Refusal>;
 
 /** Whether the API said that this person may use none of the staff pages any more. */
 export const isShutOut = ({ code }: { code: string }) =>
@@ -63,10 +63,19 @@ export const UNCERTAIN: Refusal = {
   next: "reload",
 };
 
+/** For when a change gave no answer, by whyNoAnswer(). */
+export const NO_ANSWER = {
+  "signed-out": refusals.UNAUTHORIZED,
+  "new-version": {
+    message: "The dashboard was updated after you opened this page, so nothing was done. Reload, then try again.",
+    next: "reload",
+  },
+  unknown: UNCERTAIN,
+} satisfies Record<string, Refusal>;
+
 /** The API's refusal in words that say what to do now. */
 export const describeRefusal = ({ code, status }: { code: string; status: number | null }): Refusal => {
-  const known = Object.hasOwn(refusals, code) ? refusals[code] : undefined;
-  if (known) return known;
+  if (Object.hasOwn(refusals, code)) return refusals[code as keyof typeof refusals];
   // The API turned it down, for a reason this dashboard doesn't know.
   if (status !== null && status >= 400 && status < 500) {
     return { message: "Everglow didn’t accept this. Reload to see how things are now.", next: "reload" };

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CopyId } from "@/components/ui/copy-id";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageStatus } from "@/components/ui/pagination";
 import { type ListPage, writePage } from "@/lib/list-page";
@@ -17,7 +18,13 @@ export const AccountEventsFrame = ({ accountId, page, children }: AccountEventsF
     <PageHeader
       back={{ href: `/accounts/${accountId}`, label: "Account" }}
       title="Events of This Account"
-      description="All events they are in, closed ones too, the last joined first."
+      description={
+        // Not the name: asking for it would be logged as opening the account once more.
+        <>
+          All events they are in, closed ones too, the last joined first. Account ID:{" "}
+          <CopyId id={accountId} of="Account" />
+        </>
+      }
     />
     <PageStatus page={page} />
     {children}
