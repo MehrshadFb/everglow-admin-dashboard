@@ -40,6 +40,7 @@ export const sampleOpenEvent = (changes: Partial<DecidableEvent> = {}): Decidabl
     galleryClosesAtOnceRestored: null,
     deactivatedAt: null,
     openReports: { organizers: 0, platform: 0 },
+    coverVersion: "3f1c",
     newestEventReportAt: null,
     lossIfRestored: { photos: 0, event: false },
     lossIfReviewEnds: { photos: 0, event: false },
