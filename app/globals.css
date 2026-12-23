@@ -69,6 +69,12 @@
   }
 }
 
+/* For a color that is the information, such as a bar in a chart: high contrast mode and printing leave out the others. */
+@utility keeps-color {
+  forced-color-adjust: none;
+  print-color-adjust: exact;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-gray-1000);

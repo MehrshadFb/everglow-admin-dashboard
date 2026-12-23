@@ -18,9 +18,9 @@ const Usage = ({ label, amount, share }: UsageProps) => (
     <dd className="contents">
       <span className="-mt-7 self-end text-gray-900 tabular-nums">{amount}</span>
       {share !== null && (
-        <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-gray-200">
+        <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-gray-200 keeps-color">
           <span
-            className={`block h-full rounded-full ${share >= 0.9 ? "bg-amber-900" : "bg-gray-1000"}`}
+            className={`block h-full rounded-full keeps-color ${share >= 0.9 ? "bg-amber-900" : "bg-gray-1000"}`}
             style={{ width: `${Math.min(share, 1) * 100}%` }}
           />
         </span>
