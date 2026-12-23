@@ -36,9 +36,10 @@ const refusals = {
     message: "This is about you. Another moderator has to handle it: send them the report’s ID.",
     next: "stop",
   },
+  // The API doesn't say which of these it is, for an event or an account. So it lists them all, and is true for each.
   CANNOT_DECIDE_OWN_CASE: {
     message:
-      "This is your own case: you organize the event or used to, or a report that you filed about this is still open. Another moderator has to do this.",
+      "This is your own case: you organize the event or used to, or one of the open reports in it was filed by you or is about you. Another moderator has to do this.",
     next: "stop",
   },
   // The same for every account, so that it doesn't tell who filed the report. Never add who or what was asked about.

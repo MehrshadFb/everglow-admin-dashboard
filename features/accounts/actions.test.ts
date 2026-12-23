@@ -33,12 +33,12 @@ describe("changing an account", () => {
     expect(refusal!.message).not.toMatch(/this account|them|they|reported you|filed|reload/i);
   });
 
-  it("says when it is a moderator's own case", async () => {
+  it("says every reason a case can be a moderator's own, because the API doesn't say which it is", async () => {
     vi.mocked(apiSend).mockRejectedValue(new ApiError({ code: "CANNOT_DECIDE_OWN_CASE", status: 403 }));
     await expect(suspendAccount({ userId })).resolves.toEqual({
       next: "stop",
       message:
-        "This is your own case: you organize the event or used to, or a report that you filed about this is still open. Another moderator has to do this.",
+        "This is your own case: you organize the event or used to, or one of the open reports in it was filed by you or is about you. Another moderator has to do this.",
     });
   });
 });
