@@ -28,10 +28,10 @@ const issueOf = (version: number, title: string): EditableIssue => ({
 });
 
 let person = 0;
-const show = (memberId = `person-${++person}`) => {
+const show = (memberId = `person-${++person}`, issue = issueOf(3, "Old title")) => {
   render(
     <IssuesEditor choices={noChoices} memberId="dana">
-      <IssueEditor issue={issueOf(3, "Old title")}>
+      <IssueEditor issue={issue}>
         <IssueTitle memberId={memberId} />
       </IssueEditor>
     </IssuesEditor>,
@@ -66,6 +66,28 @@ describe("IssueTitle", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it("opens at the letter that was pressed, with nothing selected", async () => {
+    show();
+    const words = title().firstChild!;
+    document.caretPositionFromPoint = () => ({ offsetNode: words, offset: 4 }) as unknown as CaretPosition;
+    await act(async () => fireEvent.click(title(), { detail: 1 }));
+    expect([field().selectionStart, field().selectionEnd]).toEqual([4, 4]);
+    await press("Escape");
+    // With Enter or Space, where the browser has no place to give.
+    await act(async () => fireEvent.click(title(), { detail: 0 }));
+    expect([field().selectionStart, field().selectionEnd]).toEqual([9, 9]);
+  });
+
+  it.each(["blur", "Enter"])("is never saved when nobody changed it, also with spare spaces in it: %s", async (how) => {
+    show(undefined, issueOf(3, "Two  spaces"));
+    await open();
+    fill("Two spaces ");
+    await (how === "blur" ? act(async () => fireEvent.blur(field())) : press(how));
+    expect(saveIssue).not.toHaveBeenCalled();
+    expect(wording()).toBe("Two  spaces");
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it("stays as it was with Escape", async () => {
     show();
     await open();
@@ -88,7 +110,7 @@ describe("IssueTitle", () => {
   it("can't be empty: Enter says so, and leaving takes the old one back", async () => {
     show();
     await open();
-    fill("   ");
+    fill(" \u200B ");
     await press("Enter");
     expect(screen.getByRole("alert").textContent).toContain("Write a title");
     expect(field().getAttribute("aria-invalid")).toBe("true");
@@ -121,5 +143,22 @@ describe("IssueTitle", () => {
     cleanup();
     show(memberId);
     expect(field().value).toBe("My title");
+  });
+
+  it("asks before what was typed earlier replaces a title that someone gave it since", async () => {
+    vi.mocked(saveIssue).mockRejectedValueOnce(new Error("offline"));
+    const memberId = show();
+    await open();
+    fill("My title");
+    await press("Enter");
+    cleanup();
+    show(memberId, issueOf(4, "Their title"));
+    expect(field().value).toBe("My title");
+    await press("Enter");
+    expect(saveIssue).toHaveBeenCalledOnce();
+    expect(screen.getByRole("dialog").textContent).toContain("The title is now “Their title”.");
+    expect(field().value).toBe("My title");
+    await press("Enter");
+    expect(saveIssue).toHaveBeenLastCalledWith("EV-9", { version: 4, title: "My title" });
   });
 });

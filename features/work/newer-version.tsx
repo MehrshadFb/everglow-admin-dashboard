@@ -2,20 +2,20 @@ import { useId } from "react";
 import { Note } from "@/components/ui/note";
 import { describeNewer, type EditableIssue } from "@/features/work/editable-issue";
 import type { IssueForm } from "@/features/work/issue-form";
-import type { Refusal } from "@/features/work/refusals";
+import { type Refusal, titleFor } from "@/features/work/refusals";
 
 type EditRefusalProps = {
   refusal: Refusal | null;
   newer: { issue: EditableIssue; changed: (keyof IssueForm)[] } | null;
 };
 
-/** Why an edit wasn't saved. When someone else was first, what they changed. */
+/** Why an edit wasn't saved. When there is a newer version, what is different in it. */
 export const EditRefusal = ({ refusal, newer }: EditRefusalProps) => {
   const id = useId();
   if (!refusal) return null;
   if (!newer) {
     return (
-      <Note tone="red" role="alert" title="Not Saved">
+      <Note tone="red" role="alert" title={titleFor(refusal, "Saved")}>
         {refusal.message}
       </Note>
     );
@@ -25,13 +25,13 @@ export const EditRefusal = ({ refusal, newer }: EditRefusalProps) => {
   return (
     <>
       <Note tone="amber" role="alert" title="Not Saved Yet">
-        Someone changed this issue after you opened it. {changed.map((field) => describeNewer(field, issue)).join(" ")}{" "}
-        What you changed is still here. Save again to put it in place of theirs.
+        This issue was changed after you opened it. {changed.map((field) => describeNewer(field, issue)).join(" ")} What
+        you changed is still here. Save again to put it in place of that.
       </Note>
       {changed.includes("description") && (
         <div className="flex flex-col gap-1.5 text-sm">
           <label htmlFor={id} className="font-medium">
-            Their Description
+            Newer Description
           </label>
           <textarea
             id={id}

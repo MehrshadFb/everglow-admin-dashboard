@@ -1,13 +1,19 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { useIssueEditor } from "@/features/work/issue-editor";
+import { cleanTitle, isVisible, MAX_TITLE } from "@/features/work/title";
 import { useDraft, useIsReady } from "@/lib/use-draft";
-
-const MAX_TITLE = 200;
 
 /** The same letters in the same place, so that nothing moves when the title turns into a field. */
 const look = "-mx-2 -my-1 rounded-control px-2 py-1 text-left tracking-[inherit] wrap-anywhere";
+
+/** Which letter was pressed. A press with a key or by a screen reader has no place, and goes to the end. */
+const letterAt = ({ detail, clientX, clientY, currentTarget }: MouseEvent<HTMLElement>) => {
+  const words = currentTarget.firstChild;
+  const caret = detail > 0 ? document.caretPositionFromPoint?.(clientX, clientY) : null;
+  return caret && caret.offsetNode === words ? caret.offset : (words?.textContent?.length ?? 0);
+};
 
 type IssueTitleProps = {
   /** Whose draft it is. */
@@ -16,11 +22,13 @@ type IssueTitleProps = {
 
 /** The title, to be changed where it stands: Enter or a press elsewhere saves it, Escape leaves it as it was. */
 export const IssueTitle = ({ memberId }: IssueTitleProps) => {
-  const { issue, form, change } = useIssueEditor();
+  const { issue, form, change, now } = useIssueEditor();
   const id = useId();
   const isReady = useIsReady();
-  // Kept until it is saved, so that an outage or a refusal doesn't lose it.
-  const [draft, setDraft] = useDraft(`${memberId}:title:${issue.key}`, "");
+  // Kept until it is saved, so that an outage or a refusal doesn't lose it. With the title it was written over: by the
+  // time it is sent someone else may have changed that, and they mustn't be overwritten without a word.
+  const [draft, setDraft] = useDraft(`${memberId}:title:${issue.key}`, { from: "", text: "" });
+  const text = draft?.text ?? form.title;
   const [isOpen, setIsOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
@@ -28,12 +36,14 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   /** Whether the focus goes back to the title. Not after a press elsewhere. */
   const isGivingBack = useRef(false);
-  const isEditing = isOpen || (!isSending && draft !== null && draft !== form.title);
+  /** Where to go on writing: at the letter that was pressed. Nothing is selected, so one key never replaces it all. */
+  const start = useRef(0);
+  const isEditing = isOpen || (!isSending && draft !== null && text !== form.title);
 
   useEffect(() => {
     if (isOpen) {
       field.current?.focus();
-      field.current?.select();
+      field.current?.setSelectionRange(start.current, start.current);
     } else if (isGivingBack.current) button.current?.focus();
     isGivingBack.current = false;
   }, [isOpen]);
@@ -45,15 +55,18 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
   };
 
   const save = async () => {
-    const title = (draft ?? form.title).replace(/\s+/g, " ").trim();
-    if (!title) return setIsEmpty(true);
+    const title = cleanTitle(text);
+    // Someone only looked. A title from another way in can have two spaces in a row, and stays as it is too.
+    if (title === cleanTitle(draft?.from ?? form.title)) return close();
+    if (!isVisible(title)) return setIsEmpty(true);
     setIsEmpty(false);
     setIsOpen(false);
     setIsSending(true);
-    const isSaved = await change("title", title);
+    const isSaved = await change("title", title, draft?.from);
     setIsSending(false);
     // What was typed comes back with the field, behind the dialog that says why it wasn't saved.
-    if (isSaved) setDraft(null);
+    // It has been said what the title is now, so the next try may replace that.
+    setDraft(isSaved ? null : { from: now("title"), text });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -70,7 +83,10 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
       <button
         ref={button}
         type="button"
-        onClick={() => isReady && setIsOpen(true)}
+        onClick={(event) => {
+          start.current = letterAt(event);
+          setIsOpen(isReady);
+        }}
         aria-describedby={`${id}-help`}
         className={`${look} cursor-text select-text hover:bg-gray-100`}
       >
@@ -92,15 +108,15 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
         rows={1}
         maxLength={MAX_TITLE}
         enterKeyHint="done"
-        value={draft ?? form.title}
+        value={text}
         onChange={({ target }) => {
           setIsEmpty(false);
           setIsOpen(true);
-          setDraft(target.value);
+          setDraft({ from: draft?.from ?? form.title, text: target.value });
         }}
         onKeyDown={onKeyDown}
         // An empty title can't be saved, and someone who left didn't mean to be held up by it.
-        onBlur={() => isOpen && ((draft ?? form.title).trim() ? void save() : close())}
+        onBlur={() => isOpen && (isVisible(text) ? void save() : close())}
         className={`${look} block field-sizing-content w-[calc(100%+1rem)] resize-none bg-background text-gray-1000`}
       />
       {isEmpty && (

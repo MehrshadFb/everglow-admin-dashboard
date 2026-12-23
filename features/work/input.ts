@@ -1,20 +1,20 @@
 import { z } from "zod";
 import { formatIssueKey, readIssueKey } from "@/features/work/issue-key";
+import { cleanTitle, isVisible, MAX_TITLE } from "@/features/work/title";
 import { WorkError } from "@/features/work/work-error";
 
 /** Postgres can't store the character with code 0, and nobody types it. */
 export const storable = (value: string) => !value.includes("\0");
 
-export const titleSchema = z.string().trim().min(1).max(200).refine(storable);
+export const titleSchema = z
+  .string()
+  .transform(cleanTitle)
+  .pipe(z.string().max(MAX_TITLE).refine(storable).refine(isVisible));
 
 /** Kept exactly as written, spaces and all: in Markdown they can mean something. */
 export const markdownSchema = z.string().max(50_000).refine(storable);
 
-export const commentBodySchema = z
-  .string()
-  .max(20_000)
-  .refine(storable)
-  .refine((value) => value.trim() !== "");
+export const commentBodySchema = z.string().max(20_000).refine(storable).refine(isVisible);
 
 /** An issue key someone chose, written the usual way so that "ev-412" and "EV-412" are the same. */
 export const issueKeySchema = z.string().transform((text, context) => {

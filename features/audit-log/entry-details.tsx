@@ -21,6 +21,7 @@ const sentencesOf = ({ action, report, account, ownCase, details }: AuditEntry):
     authorityReportedAt,
     titleChanged,
     descriptionChanged,
+    galleryClosesAt,
   } = details ?? {};
   const changed = [titleChanged && "title", descriptionChanged && "description"].filter(Boolean);
   const why = holdReasonOf(holdReason);
@@ -49,6 +50,11 @@ const sentencesOf = ({ action, report, account, ownCase, details }: AuditEntry):
     closedReports > (report ? 1 : 0) && `${count(closedReports, "report")} closed${report ? " together" : ""}.`,
     deletedPhotos > 0 && `${count(deletedPhotos, "photo")} deleted.`,
     suspendedEvents > 0 && `${count(suspendedEvents, "event")} suspended with it, left with nobody to run them.`,
+    galleryClosesAt && (
+      <>
+        Its gallery got days back and now closes <DateTime at={galleryClosesAt} />.
+      </>
+    ),
     reviewLifted && "The event’s review ended.",
     ownCase && <span className="text-amber-900">Their own case, with nobody else to take it.</span>,
   ].filter(Boolean);

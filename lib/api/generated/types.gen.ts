@@ -367,6 +367,10 @@ export type EventDetailResponseDto = {
      */
     galleryClosedAt: string | null;
     /**
+     * For a suspended event: when its gallery closes if it is restored now. Later than galleryClosesAt when the suspension cost the gallery days, which a restore gives back; one that closed meanwhile then opens again. The same as galleryClosesAt when it cost none: the gallery hasn't opened yet, had closed before the suspension, or was closed early by an organizer. Null when the event isn't suspended, or its gallery never closes.
+     */
+    galleryClosesAtOnceRestored: string | null;
+    /**
      * When an organizer closed the event early; null otherwise.
      */
     deactivatedAt: string | null;
@@ -590,6 +594,10 @@ export type PlatformReportResponseDto = {
      * CyberTipline or police reference. Only on the single report, never on the queue pages.
      */
     authorityReference: string | null;
+    /**
+     * How many of the event's photos DISMISS would cause to be deleted for good, within the hour, or within a day in an event with no members left: the ones that only this report or the review it keeps up still holds after the gallery closed. Warn before a DISMISS when it isn't 0. As of now: a report filed meanwhile changes it. The other verdicts delete what they name. Null once closed, and on a report about the caller.
+     */
+    photosDeletedIfDismissed: number | null;
 };
 
 export type ResolvePlatformReportDto = {
@@ -677,6 +685,10 @@ export type AdminAuditDetailsDto = {
      * ACCOUNT_SUSPENDED: events suspended with it, left with nobody to run them.
      */
     suspendedEvents?: number;
+    /**
+     * EVENT_RESTORED: the gallery's new closing date, when it got back the days it lost. Null when the date didn't change.
+     */
+    galleryClosesAt?: string | null;
     /**
      * A verdict: whether it ended the event's review too.
      */

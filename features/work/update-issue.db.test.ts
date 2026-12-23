@@ -103,6 +103,53 @@ describe("updateIssue", () => {
   });
 });
 
+describe("the same edit again, because its answer got lost", () => {
+  it("is saved, whatever the version, and leaves no trace of the repeat", async () => {
+    const sam = await addPerson();
+    const { key } = await addIssue(sam);
+    const edit = { version: 1, title: "New title", description: "New text", blockedByKeys: [] };
+    const saved = await updateIssue(sam, key, edit);
+    expect(await updateIssue(sam, key, edit)).toEqual(saved);
+    expect(await changesOf(key)).toHaveLength(2);
+  });
+
+  it("is saved when both arrive together", async () => {
+    const sam = await addPerson();
+    const { key } = await addIssue(sam);
+    const twice = [1, 2].map(() => updateIssue(sam, key, { version: 1, priority: "URGENT" }));
+    expect(await Promise.all(twice)).toMatchObject([{ version: 2 }, { version: 2 }]);
+    expect(await changesOf(key)).toHaveLength(1);
+  });
+
+  it("is saved after someone changed something else, and keeps that", async () => {
+    const sam = await addPerson();
+    const dana = await addPerson("Dana Okafor", "dana");
+    const { key } = await addIssue(sam);
+    await updateIssue(sam, key, { version: 1, priority: "URGENT" });
+    await updateIssue(dana, key, { version: 2, title: "From Dana" });
+    const again = await updateIssue(sam, key, { version: 1, priority: "URGENT" });
+    expect(again).toMatchObject({ priority: "URGENT", title: "From Dana", version: 3 });
+  });
+
+  it("is refused when someone changed the same value back meanwhile", async () => {
+    const sam = await addPerson();
+    const dana = await addPerson("Dana Okafor", "dana");
+    const { key } = await addIssue(sam, { priority: "LOW" });
+    await updateIssue(sam, key, { version: 1, priority: "URGENT" });
+    await updateIssue(dana, key, { version: 2, priority: "LOW" });
+    const again = updateIssue(sam, key, { version: 1, priority: "URGENT" });
+    await expect(again).rejects.toMatchObject({ code: "CHANGED_SINCE" });
+  });
+
+  it("is refused when only part of it is already so", async () => {
+    const sam = await addPerson();
+    const { key } = await addIssue(sam);
+    await updateIssue(sam, key, { version: 1, priority: "URGENT" });
+    const more = updateIssue(sam, key, { version: 1, priority: "URGENT", title: "More" });
+    await expect(more).rejects.toMatchObject({ code: "CHANGED_SINCE" });
+  });
+});
+
 describe("two people at once", () => {
   it("lets the first save and tells the second, without touching the first one's work", async () => {
     const sam = await addPerson();
@@ -123,13 +170,14 @@ describe("two people at once", () => {
 
   it("counts every edit when each one reads the issue again after a refusal", async () => {
     const sam = await addPerson();
-    const { key } = await addIssue(sam, { title: "0" });
-    const addOne = async (): Promise<unknown> => {
+    const { key } = await addIssue(sam, { title: "Letters: " });
+    const add = async (letter: string): Promise<unknown> => {
       const { version, title } = await getIssue(sam, key);
-      return updateIssue(sam, key, { version, title: String(Number(title) + 1) }).catch(addOne);
+      return updateIssue(sam, key, { version, title: `${title}${letter}` }).catch(() => add(letter));
     };
-    await Promise.all(Array.from({ length: 5 }, addOne));
-    expect(await getIssue(sam, key)).toMatchObject({ title: "5", version: 6 });
+    await Promise.all([..."abcde"].map(add));
+    const { title, version } = await getIssue(sam, key);
+    expect([[...title.slice(-5)].toSorted().join(""), version]).toEqual(["abcde", 6]);
   });
 });
 

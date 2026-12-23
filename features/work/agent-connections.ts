@@ -1,11 +1,12 @@
 import "server-only";
 import { z } from "zod";
 import type { Actor } from "@/features/work/access";
-import { hashAgentKey, isAgentKey, makeAgentKey } from "@/features/work/agent-key";
+import { agentKeyFor, hashAgentKey, isAgentKey, makeAgentKey } from "@/features/work/agent-key";
 import { type AgentName, agentNames, CONFIRMATION_HOURS, KEY_DAYS } from "@/features/work/agent-rules";
 import { inWorkTransaction, withWorkDatabase } from "@/features/work/database";
 import type { Prisma, PrismaClient } from "@/features/work/generated/client";
 import { parseInput, storable } from "@/features/work/input";
+import { type RequestOptions, requestKeySchema } from "@/features/work/request-keys";
 import { WorkError, type WorkErrorCode } from "@/features/work/work-error";
 
 const MINUTE = 60 * 1000;
@@ -39,17 +40,35 @@ const connectSchema = z.strictObject({
 
 export type ConnectAgentInput = z.input<typeof connectSchema>;
 
-/** Lets an agent act for the person who asks, never for anyone else. The key is in the answer and nowhere after it. */
-export const connectAgent = async (actor: Actor, input: ConnectAgentInput) => {
+/**
+ * Lets an agent act for the person who asks, never for anyone else. The key is in the answer and nowhere after it. The
+ * same form sent again gets the same key and makes no second connection, in whatever order the two arrive. Not once
+ * somebody has used the key or stopped it, and not when the form says something else by now: nobody may think that the
+ * key does what it doesn't.
+ */
+export const connectAgent = async (actor: Actor, input: ConnectAgentInput, { requestKey }: RequestOptions = {}) => {
   const personId = requirePerson(actor);
   const { agent, label, canWrite, days } = parseInput(connectSchema, input);
-  const key = makeAgentKey();
+  const request = parseInput(z.object({ requestKey: requestKeySchema.optional() }), { requestKey });
+  const key = request.requestKey ? agentKeyFor(personId, request.requestKey) : makeAgentKey();
 
   const { id } = await withWorkDatabase(async (db) => {
     const agentId = await findAgentMember(db, agentNames[agent]);
-    const expiresAt = new Date(Date.now() + days * DAY);
-    const data = { agentId, personId, label, canWrite, expiresAt, keyHash: hashAgentKey(key) };
-    return db.agentConnection.create({ data, select: { id: true } });
+    const createdAt = new Date();
+    const expiresAt = new Date(createdAt.getTime() + days * DAY);
+    const keyHash = hashAgentKey(key);
+    const data = { agentId, personId, label, canWrite, createdAt, expiresAt, keyHash };
+    const { count } = await db.agentConnection.createMany({ data: [data], skipDuplicates: true });
+
+    const saved = await db.agentConnection.findUniqueOrThrow({ where: { keyHash } });
+    const isSame =
+      saved.agentId === agentId &&
+      saved.label === label &&
+      saved.canWrite === canWrite &&
+      saved.expiresAt.getTime() - saved.createdAt.getTime() === days * DAY;
+    const isUnseen = !saved.lastUsedAt && !saved.revokedAt && saved.expiresAt > createdAt;
+    if (!count && !(isSame && isUnseen)) throw new WorkError("ALREADY_CONNECTED");
+    return saved;
   });
   return { id, key };
 };

@@ -17,6 +17,7 @@ import { getEvent } from "@/lib/api/events";
 import { orNotFound } from "@/lib/api/or-not-found";
 import { requireStaff } from "@/lib/auth/staff";
 import { readId } from "@/lib/read-id";
+import { serverNow } from "@/lib/time";
 
 /** For the changes, which run as this page's own actions: the API gets 30 seconds to make one. */
 export const maxDuration = 60;
@@ -30,6 +31,7 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
   const event = eventId && (await orNotFound(getEvent(eventId)));
   if (!event) notFound();
   const [organizer] = event.organizers;
+  const now = serverNow();
 
   return (
     <>
@@ -57,7 +59,7 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
             isSuspended={event.suspendedAt !== null}
             isUnderReview={event.underReviewAt !== null}
             suspension={suspensionOf(event)}
-            restoration={restorationOf(event)}
+            restoration={restorationOf(event, now)}
             reviewEnd={reviewEndOf(event)}
           >
             <EventBadges {...event} />
@@ -79,7 +81,7 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
             coverRemoval={coverRemovalOf(event)}
           />
           <EventFacts event={event} />
-          <EventSchedule event={event} />
+          <EventSchedule event={event} now={now} />
           <Card title="Photos">
             <p className="text-pretty text-gray-900">
               Staff can’t browse them. A reported photo opens only from its report.
