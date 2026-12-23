@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { scheduleOf } from "@/features/events/describe-event";
-import type { EventDetail } from "@/lib/api/events";
+import type { DecidableEvent } from "@/lib/api/events";
 import { sampleOpenEvent } from "@/testing/sample-event";
 
 const now = Date.parse("2026-12-21T12:00:00.000Z");
-const titles = (changes: Partial<EventDetail>) => scheduleOf(sampleOpenEvent(changes), now).map(({ title }) => title);
+const titles = (changes: Partial<DecidableEvent>) =>
+  scheduleOf(sampleOpenEvent(changes), now).map(({ title }) => title);
 
 describe("scheduleOf", () => {
   it("speaks of what is to come and what is over", () => {
@@ -23,7 +24,7 @@ describe("scheduleOf", () => {
 
   const at = "2026-12-26T05:30:00.000Z";
   const none = { members: 28, storageBytes: "0" };
-  it.each<[string, Partial<EventDetail>, RegExp]>([
+  it.each<[string, Partial<DecidableEvent>, RegExp]>([
     ["closing soon", {}, /^Photos are removed within an hour/],
     ["closing soon, under review", { underReviewAt: at }, /^The review keeps its photos for as long as it lasts/],
     ["closed, before the hourly job", { galleryState: "CLOSED" }, /^Its photos are deleted within an hour, except/],
@@ -47,7 +48,7 @@ describe("scheduleOf", () => {
     expect(scheduleOf(sampleOpenEvent(changes), now).at(-1)?.description).toMatch(text);
   });
 
-  it.each<[string, Partial<EventDetail>, string]>([
+  it.each<[string, Partial<DecidableEvent>, string]>([
     ["open", {}, "Photos are removed within an hour. Nobody is in it any more. A daily job deletes the event with"],
     [
       "under review",
@@ -72,7 +73,7 @@ describe("scheduleOf", () => {
     } as const;
     const stays = { ...closed, galleryClosesAtOnceRestored: closed.galleryClosesAt };
 
-    it.each<[string, Partial<EventDetail>, string]>([
+    it.each<[string, Partial<DecidableEvent>, string]>([
       [
         "open",
         { galleryClosesAtOnceRestored: later },

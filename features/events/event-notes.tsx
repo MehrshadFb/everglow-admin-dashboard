@@ -1,7 +1,7 @@
 import { PageLink } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
 import { DateTime } from "@/components/ui/time";
-import type { EventDetail } from "@/lib/api/events";
+import { type EventDetail, isDecidable } from "@/lib/api/events";
 import { formatCount } from "@/lib/format-count";
 
 const waitingFor = ({ platform, organizers }: EventDetail["openReports"]) =>
@@ -13,11 +13,18 @@ const waitingFor = ({ platform, organizers }: EventDetail["openReports"]) =>
     .join(", ");
 
 /** What is going on with the event right now, before anything else about it. */
-export const EventNotes = ({ event: { id, suspendedAt, underReviewAt, openReports } }: { event: EventDetail }) => {
+export const EventNotes = ({ event }: { event: EventDetail }) => {
+  const { id, suspendedAt, underReviewAt, openReports } = event;
   const { platform, organizers } = openReports;
 
   return (
     <>
+      {/* It can't say more: what the report is about would tell the person it is about. */}
+      {!isDecidable(event) && (
+        <Note tone="amber" title="Another Moderator Decides">
+          A report about you is waiting, so you can’t change this event. Another moderator has to do that.
+        </Note>
+      )}
       {suspendedAt && (
         <Note tone="red" title="Suspended">
           Since <DateTime at={suspendedAt} />. Its photos, cover and description are hidden from everyone, and nobody

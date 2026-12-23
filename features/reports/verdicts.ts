@@ -2,7 +2,7 @@ import { describeSubject, isModeratorsOnly, nameTarget } from "@/features/report
 import { isHeld } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
 import { confirmWord } from "@/lib/confirm-word";
-import { formatCount } from "@/lib/format-count";
+import { countPhotos } from "@/lib/format-count";
 
 export type Verdict = {
   value: "REMOVE_PHOTO" | "REMOVE_MEMBER" | "SUSPEND_EVENT" | "DISMISS";
@@ -19,6 +19,8 @@ export type Verdict = {
   warning?: { title: string; text: string };
   /** Set when the verdict also decides about the member's other photos: what is chosen, and what to type to delete them. */
   otherPhotos?: { initial: "KEEP" | "DELETE"; finalWord: string };
+  /** For a dismissal: what the page showed. The API refuses it when more goes with it now, or a newer report. */
+  shown?: { loss: Report["lossIfDismissed"]; newestTargetReportAt: Report["newestTargetReportAt"] };
 };
 
 type Decided = Pick<
@@ -33,7 +35,8 @@ type Decided = Pick<
   | "escalationReasons"
   | "authorityReportedAt"
   | "holdUntil"
-  | "photosDeletedIfDismissed"
+  | "lossIfDismissed"
+  | "newestTargetReportAt"
 >;
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -217,41 +220,65 @@ const othersDismissed = ({ targetType, reason }: Decided, isHidden = false) => {
 
 const COVER_IS_BACK = "shows again for everyone in the event, unless another open report hides it";
 
-/** A dismissal after which photos go that only the reports it closes still kept. */
-const dismissWithLoss = (report: Decided, count: number): Verdict => {
+/** What a dismissal says besides what it deletes. */
+const closedByLoss = ({ targetType }: Decided) => [
+  targetType === "EVENT" ? ONLY_THIS_ONE : `${alsoDismissed(targetType)}.`,
+  `The person who reported ${targetType === "MEMBER" ? "them" : "it"} isn’t told.`,
+];
+
+/** The gallery has closed, and only the reports this closes still keep these photos. */
+const dismissWithPhotos = (report: Decided, count: number): Verdict => {
   const { targetType, photoId, eventTitle, reason } = report;
-  // One photo is the reported one: a report keeps no other, unless the whole event goes with it.
+  // One photo is the reported one: a report keeps no other.
   const isThePhoto = targetType === "PHOTO" && photoId !== null && count === 1;
-  const photos = isThePhoto ? "the photo" : count === 1 ? "1 photo" : `${formatCount(count)} photos`;
+  const photos = isThePhoto ? "the photo" : countPhotos(count);
   const [are, them] = count === 1 ? ["is", "it"] : ["are", "them"];
 
   return {
     value: "DISMISS",
     label: DISMISS_REPORT,
-    description: `As of now, ${photos} ${are} then deleted for good: ${LETS_GO}, and nothing else keeps ${them}.`,
+    description: `As of now, ${photos} ${are} then deleted for good: the gallery has closed, and nothing else keeps ${them}.`,
     consequences: [
-      `As of now, ${photos} in “${eventTitle}” ${are} deleted for good within a day, because ${LETS_GO}. Only the reports this closes still keep ${them}.`,
+      `As of now, ${photos} in “${eventTitle}” ${are} deleted for good within an hour, because the gallery has closed. Only the reports this closes still keep ${them}.`,
       ...(targetType === "EVENT" && reason === "NON_CONSENSUAL_INTIMATE_IMAGE"
         ? [`The event’s cover ${COVER_IS_BACK}.`]
         : []),
-      targetType === "EVENT" ? ONLY_THIS_ONE : `${alsoDismissed(targetType)}.`,
-      `The person who reported ${targetType === "MEMBER" ? "them" : "it"} isn’t told.`,
+      ...closedByLoss(report),
     ],
     // Without the number, which may have changed by then.
     done: `The report on ${nameTarget(report)} is dismissed. ${
       isThePhoto ? "The photo is" : "Photos that only it kept are"
-    } deleted within a day.`,
+    } deleted within an hour.`,
     finalWord: wordFor(report, DISMISS_REPORT),
   };
 };
 
-/** For when the API doesn't say how many. Not why it doesn't: that can be about the person looking. */
+/** Nobody is in the event any more, and only the reports this closes, or the review they keep up, still keep it. */
+const dismissWithEvent = (report: Decided, count: number): Verdict => {
+  const { eventTitle } = report;
+  const photos = count > 0 ? ` with its ${countPhotos(count)}` : "";
+
+  return {
+    value: "DISMISS",
+    label: DISMISS_REPORT,
+    description: `As of now, the whole event${photos} is then deleted for good: nobody is in it any more, and nothing else keeps it.`,
+    consequences: [
+      `As of now, “${eventTitle}”${photos} is deleted for good within a day, unless someone joins it first. Nobody is in it any more, and only what this closes still keeps it.`,
+      ...closedByLoss(report),
+    ],
+    done: `The report on ${nameTarget(report)} is dismissed. The event is deleted within a day, unless someone joins it first.`,
+    // The event goes, whatever the report is about.
+    finalWord: confirmWord(eventTitle, DISMISS_REPORT),
+  };
+};
+
+/** For when the API doesn't say what goes. Not why it doesn't: that can be about the person looking. */
 const withPossibleLoss = (verdict: Verdict): Verdict => ({
   ...verdict,
-  description: `${verdict.description} If ${LETS_GO}, photos may be deleted for good.`,
+  description: `${verdict.description} If ${LETS_GO}, photos or the whole event may be deleted for good.`,
   warning: {
     title: "Photos May Be Deleted",
-    text: `If ${LETS_GO}, dismissing this report can delete photos for good.`,
+    text: `If ${LETS_GO}, dismissing this report can delete photos or the whole event for good.`,
   },
 });
 
@@ -315,9 +342,10 @@ const dismissWithoutLoss = (report: Decided): Verdict => {
 };
 
 const dismiss = (report: Decided): Verdict => {
-  const count = report.photosDeletedIfDismissed;
-  if (count === null) return withPossibleLoss(dismissWithoutLoss(report));
-  return count > 0 ? dismissWithLoss(report, count) : dismissWithoutLoss(report);
+  const loss = report.lossIfDismissed;
+  if (loss === null) return withPossibleLoss(dismissWithoutLoss(report));
+  if (loss.event) return dismissWithEvent(report, loss.photos);
+  return loss.photos > 0 ? dismissWithPhotos(report, loss.photos) : dismissWithoutLoss(report);
 };
 
 const REPORT_FIRST = {
@@ -344,8 +372,9 @@ const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
 export const verdictsFor = (report: Decided, now: number): Verdict[] => {
   const isReportMissing = report.reason === "CHILD_SAFETY" && report.authorityReportedAt === null;
   const upheld = upheldVerdicts(report, now);
+  const { lossIfDismissed: loss, newestTargetReportAt } = report;
   return [
     ...(isReportMissing ? upheld.map((verdict) => ({ ...verdict, warning: REPORT_FIRST })) : upheld),
-    dismiss(report),
+    { ...dismiss(report), shown: { loss, newestTargetReportAt } },
   ];
 };

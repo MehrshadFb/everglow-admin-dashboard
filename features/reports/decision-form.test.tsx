@@ -46,7 +46,12 @@ describe("DecisionForm", () => {
     click("Dismiss Report");
     expect(decideReport).not.toHaveBeenCalled();
     await confirm("Dismiss Report");
-    expect(decideReport).toHaveBeenCalledWith({ reportId: sampleReport().id, action: "DISMISS" });
+    expect(decideReport).toHaveBeenCalledWith({
+      reportId: sampleReport().id,
+      action: "DISMISS",
+      // Every digit of the time, or the API takes this report for a newer one.
+      shown: { loss: { photos: 0, event: false }, newestTargetReportAt: "2026-12-17T10:12:00.123Z" },
+    });
     expect(toast).toHaveBeenCalledExactlyOnceWith({
       message: "The report on the photo by @petra.lund is dismissed.",
     });
@@ -55,7 +60,7 @@ describe("DecisionForm", () => {
 
   it("dismisses a report that keeps photos only once the word is typed", async () => {
     vi.mocked(decideReport).mockResolvedValue(null);
-    render(form({ targetType: "EVENT", reason: "SPAM", photosDeletedIfDismissed: 14 }));
+    render(form({ targetType: "EVENT", reason: "SPAM", lossIfDismissed: { photos: 14, event: false } }));
     fireEvent.click(screen.getByRole("radio", { name: /^Dismiss Report.*14 photos/ }));
     click("Dismiss Report");
     expect(screen.getByRole("dialog").textContent).toContain("14 photos in “Lake weekend” are deleted for good");
@@ -63,12 +68,16 @@ describe("DecisionForm", () => {
     expect(decideReport).not.toHaveBeenCalled();
     typeWord("lake weekend");
     await confirm("Dismiss Report");
-    expect(decideReport).toHaveBeenCalledWith({ reportId: sampleReport().id, action: "DISMISS" });
+    expect(decideReport).toHaveBeenCalledWith({
+      reportId: sampleReport().id,
+      action: "DISMISS",
+      shown: { loss: { photos: 14, event: false }, newestTargetReportAt: "2026-12-17T10:12:00.123Z" },
+    });
   });
 
   it("warns before a dismissal when nobody knows how many photos go", async () => {
     vi.mocked(decideReport).mockResolvedValue(null);
-    render(form({ photosDeletedIfDismissed: null }));
+    render(form({ lossIfDismissed: null }));
     fireEvent.click(screen.getByRole("radio", { name: /^Dismiss Report/ }));
     click("Dismiss Report");
     expect(screen.getByRole("dialog").textContent).toContain("Photos May Be Deleted");

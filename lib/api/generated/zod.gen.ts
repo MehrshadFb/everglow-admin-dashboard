@@ -202,6 +202,11 @@ export const zEventListResponseDto = z.object({
     nextCursor: z.string().nullable()
 });
 
+export const zEventLossDto = z.object({
+    photos: z.int().gte(0),
+    event: z.boolean()
+});
+
 export const zEventOpenReportsDto = z.object({
     organizers: z.number(),
     platform: z.number()
@@ -241,6 +246,9 @@ export const zEventDetailResponseDto = z.object({
     galleryClosedAt: z.iso.datetime().nullable(),
     galleryClosesAtOnceRestored: z.iso.datetime().nullable(),
     deactivatedAt: z.iso.datetime().nullable(),
+    lossIfRestored: zEventLossDto,
+    lossIfReviewEnds: zEventLossDto,
+    newestEventReportAt: z.iso.datetime().nullable(),
     openReports: zEventOpenReportsDto,
     organizers: z.array(zEventMemberDto),
     members: zEventMemberListResponseDto
@@ -375,12 +383,20 @@ export const zPlatformReportResponseDto = z.object({
     holdReason: zReportHoldReason.nullable(),
     evidence: zReportEvidenceSummaryDto.nullable(),
     authorityReference: z.string().nullable(),
+    lossIfDismissed: zEventLossDto.nullable(),
+    newestTargetReportAt: z.iso.datetime().nullable(),
     photosDeletedIfDismissed: z.int().nullable()
+});
+
+export const zShownBeforeDismissalDto = z.object({
+    loss: zEventLossDto.nullable(),
+    newestTargetReportAt: z.iso.datetime().nullable()
 });
 
 export const zResolvePlatformReportDto = z.object({
     action: zReportResolutionAction,
-    photos: zMemberPhotos.optional()
+    photos: zMemberPhotos.optional(),
+    shown: zShownBeforeDismissalDto.optional()
 });
 
 export const zSetReportHoldDto = z.object({
@@ -397,6 +413,26 @@ export const zRecordAuthorityReportDto = z.object({
     reference: z.string().max(100),
     submittedAt: z.iso.datetime().optional(),
     shown: zShownAuthorityReportDto
+});
+
+export const zShownReviewDto = z.object({
+    underReviewAt: z.iso.datetime().nullable(),
+    loss: zEventLossDto
+});
+
+export const zLiftReviewDto = z.object({
+    shown: zShownReviewDto
+});
+
+export const zShownEventStateDto = z.object({
+    underReviewAt: z.iso.datetime().nullable(),
+    loss: zEventLossDto,
+    suspendedAt: z.iso.datetime().nullable(),
+    newestEventReportAt: z.iso.datetime().nullable()
+});
+
+export const zRestoreEventDto = z.object({
+    shown: zShownEventStateDto
 });
 
 export const zEditEventAsPlatformDto = z.object({

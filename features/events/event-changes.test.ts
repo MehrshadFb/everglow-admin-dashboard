@@ -15,6 +15,7 @@ const closed = {
   galleryClosedAt: "2026-12-21T05:30:00.000Z",
 } as const;
 const noPhotos = { members: 14, storageBytes: "0" };
+const lost = (photos: number, event = false) => ({ photos, event });
 
 describe("suspensionOf", () => {
   it("says how many people it affects, that the photos are kept, and what a restore gives back", () => {
@@ -73,17 +74,21 @@ describe("restorationOf", () => {
     expect(says(restoration({ galleryClosesAt: null }))).not.toContain("gallery");
   });
 
-  it("warns in red and asks for the title when the gallery stays closed", () => {
-    const stays = { ...closed, galleryClosesAtOnceRestored: closed.galleryClosesAt };
+  it("says how many photos go and asks for the title when the gallery stays closed", () => {
+    const stays = { ...closed, galleryClosesAtOnceRestored: closed.galleryClosesAt, lossIfRestored: lost(1204) };
     const change = restoration(stays);
-    expect(change.warnings).toMatchObject([{ tone: "red", text: expect.stringMatching(/^Only the suspension still/) }]);
+    expect(change.warnings).toMatchObject([
+      {
+        tone: "red",
+        text: "Restoring the event ends what still keeps 1,204 photos. They are deleted for good within an hour.",
+      },
+    ]);
     expect(change.finalWord).toBe("Lake weekend");
     expect(says(change)).toContain("Its photos aren’t. Its gallery closed on Dec 20, 2026, before the suspension.");
     expect(says(restoration({ ...stays, deactivatedAt: review }))).toContain("because an organizer ended it early");
-    expect(restoration({ ...stays, underReviewAt: review }).warnings![0]!.text).toContain(
-      "Only the suspension and the review still keep its photos. Restoring the event ends both",
-    );
-    expect(restoration({ ...stays, usage: noPhotos })).toMatchObject({ warnings: [], finalWord: null });
+    expect(restoration({ ...stays, lossIfRestored: lost(1) }).warnings![0]!.text).toContain("1 photo. It is deleted");
+    // Open reports can keep all of them, and then nothing is lost.
+    expect(restoration({ ...stays, lossIfRestored: lost(0) })).toMatchObject({ warnings: [], finalWord: null });
   });
 
   it("warns when nobody can run the event", () => {
@@ -95,13 +100,18 @@ describe("restorationOf", () => {
 });
 
 describe("reviewEndOf", () => {
-  it("warns in red and asks for the title when only the review kept the photos", () => {
-    const change = reviewEndOf(sampleOpenEvent({ ...closed, underReviewAt: review }));
-    expect(change.warnings).toMatchObject([{ tone: "red", text: expect.stringContaining("deleted within an hour") }]);
+  it("says how many photos only the review keeps, and asks for the title", () => {
+    const reviewed = { ...closed, underReviewAt: review };
+    const change = reviewEndOf(sampleOpenEvent({ ...reviewed, lossIfReviewEnds: lost(12) }));
+    expect(change.warnings).toMatchObject([
+      { tone: "red", text: expect.stringContaining("Ending the review ends what still keeps 12 photos.") },
+    ]);
     expect(change.finalWord).toBe("Lake weekend");
-    for (const changes of [closed, { underReviewAt: review }, { ...closed, underReviewAt: review, usage: noPhotos }]) {
-      expect(reviewEndOf(sampleOpenEvent(changes))).toMatchObject({ warnings: [], finalWord: null });
-    }
+    // What a restore would cost is another number.
+    expect(reviewEndOf(sampleOpenEvent({ ...reviewed, lossIfRestored: lost(12) }))).toMatchObject({
+      warnings: [],
+      finalWord: null,
+    });
   });
 
   it("promises joining only while the gallery isn't closed", () => {
@@ -130,10 +140,10 @@ describe("an event that everyone has left", () => {
     [...warnings.map(({ text }) => text), ...consequences].join(" ");
 
   it("is deleted once its review ends, unless an open report keeps it", () => {
-    const change = reviewEndOf(empty({ underReviewAt: review }));
+    const change = reviewEndOf(empty({ underReviewAt: review, lossIfReviewEnds: lost(214, true) }));
     expect(change.warnings).toMatchObject([{ tone: "red", title: "The Event Is Deleted" }]);
     expect(said(change)).toContain(
-      "only the review keeps it. Without it a daily job deletes the event with all its photos, if nobody has joined by then and no open report keeps it.",
+      "only the review keeps it. Without it a daily job deletes the event with its 214 photos, if nobody has joined by then.",
     );
     expect(change.finalWord).toBe("Lake weekend");
 
@@ -145,30 +155,39 @@ describe("an event that everyone has left", () => {
   });
 
   it("loses the photos of a closed gallery first when a report keeps the event itself", () => {
-    const change = reviewEndOf(empty({ ...closed, underReviewAt: review, ...reported }));
+    const reviewed = { ...closed, underReviewAt: review };
+    const change = reviewEndOf(empty({ ...reviewed, ...reported, lossIfReviewEnds: lost(213) }));
     expect(change.warnings!.map(({ title }) => title)).toEqual(["Photos Are Deleted", "Nobody Is in It"]);
     expect(change.finalWord).toBe("Lake weekend");
     // Without a report the event goes with all of them, so saying it once is enough.
-    expect(reviewEndOf(empty({ ...closed, underReviewAt: review })).warnings).toHaveLength(1);
+    expect(reviewEndOf(empty({ ...reviewed, lossIfReviewEnds: lost(214, true) })).warnings).toHaveLength(1);
   });
 
-  it("is deleted after a restore, with or without a review", () => {
+  it("is deleted after a restore when nothing else keeps it", () => {
     const suspended = { suspendedAt: review, galleryClosesAtOnceRestored: later };
-    const both = restorationOf(empty({ ...suspended, underReviewAt: review }), now);
-    expect(both.warnings).toMatchObject([{ tone: "red", title: "The Event Is Deleted" }]);
-    expect(said(both)).toContain("Restoring it ends the review that keeps it");
-    expect(both.finalWord).toBe("Lake weekend");
-
-    const change = restorationOf(empty(suspended), now);
-    expect(said(change)).toContain("A suspension doesn’t keep it");
+    const change = restorationOf(empty({ ...suspended, underReviewAt: review, lossIfRestored: lost(214, true) }), now);
+    expect(change.warnings).toMatchObject([{ tone: "red", title: "The Event Is Deleted" }]);
+    expect(said(change)).toContain(
+      "Restoring it ends what still keeps it, and a daily job then deletes the event with its 214 photos, if nobody has joined by then.",
+    );
     expect(change.finalWord).toBe("Lake weekend");
-    // The restore closes the reports about the event, and the page can't tell whether others are left.
-    expect(restorationOf(empty({ ...suspended, ...reported }), now).finalWord).toBe("Lake weekend");
-    for (const one of [both, change]) expect(said(one)).not.toMatch(/are back for|gets back|No Organizer/);
+    expect(said(change)).not.toMatch(/are back for|gets back|No Organizer/);
 
     const stays = { ...closed, suspendedAt: review, galleryClosesAtOnceRestored: closed.galleryClosesAt };
-    expect(restorationOf(empty({ ...stays, ...reported }), now).warnings).toHaveLength(2);
-    expect(said(restorationOf(empty(stays), now))).toContain("nobody can join it");
+    const kept = restorationOf(empty({ ...stays, ...reported, lossIfRestored: lost(213) }), now);
+    expect(kept.warnings!.map(({ title }) => title)).toEqual(["Photos Are Deleted", "Nobody Is in It"]);
+    expect(said(kept)).toContain("nobody can join it");
+  });
+
+  it("asks for no word when the restore isn't what deletes it", () => {
+    const suspended = { suspendedAt: review, galleryClosesAtOnceRestored: later };
+    const goesAnyway = restorationOf(empty(suspended), now);
+    expect(said(goesAnyway)).toContain(
+      "deletes the event with all its photos once no open report keeps it, whether you restore it or not",
+    );
+    const kept = restorationOf(empty({ ...suspended, ...reported }), now);
+    expect(said(kept)).toContain("Open reports still keep it.");
+    for (const { finalWord } of [goesAnyway, kept]) expect(finalWord).toBeNull();
   });
 
   it("isn't kept by a suspension, only by a review", () => {

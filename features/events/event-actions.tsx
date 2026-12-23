@@ -8,12 +8,16 @@ import { Consequences } from "@/features/changes/consequences";
 import { useChange } from "@/features/changes/use-change";
 import { endReview, restoreEvent, suspendEvent } from "@/features/events/actions";
 import type { EventChange } from "@/features/events/event-changes";
+import type { DecidableEvent } from "@/lib/api/events";
 
 type EventActionsProps = {
   eventId: string;
   title: string;
-  isSuspended: boolean;
-  isUnderReview: boolean;
+  /** The event as the page shows it. */
+  shown: Pick<
+    DecidableEvent,
+    "suspendedAt" | "underReviewAt" | "newestEventReportAt" | "lossIfRestored" | "lossIfReviewEnds"
+  >;
   suspension: EventChange;
   restoration: EventChange;
   reviewEnd: EventChange;
@@ -22,30 +26,25 @@ type EventActionsProps = {
 };
 
 /** All in one, because the page changes under the dialog as soon as the event does. */
-export const EventActions = ({
-  eventId,
-  title,
-  isSuspended,
-  isUnderReview,
-  children,
-  ...changes
-}: EventActionsProps) => {
-  // The words as they were when it was asked: the new page has others while the dialog is still there.
+export const EventActions = ({ eventId, title, shown, children, ...changes }: EventActionsProps) => {
+  // As it was when it was asked: the new page has other words and values while the dialog is still there.
   const { asking, place, ask, close, finish } = useChange<{
     what: "suspend" | "restore" | "review";
     change: EventChange;
+    shown: EventActionsProps["shown"];
   }>();
+  const isSuspended = shown.suspendedAt !== null;
 
   return (
     <ChangeGroup label="Event Status" place={place} className="flex flex-wrap items-center gap-2">
       {children}
-      {isUnderReview && !isSuspended && (
-        <Button onClick={() => ask({ what: "review", change: changes.reviewEnd })}>End Review</Button>
+      {shown.underReviewAt && !isSuspended && (
+        <Button onClick={() => ask({ what: "review", change: changes.reviewEnd, shown })}>End Review</Button>
       )}
       {isSuspended ? (
-        <Button onClick={() => ask({ what: "restore", change: changes.restoration })}>Restore Event</Button>
+        <Button onClick={() => ask({ what: "restore", change: changes.restoration, shown })}>Restore Event</Button>
       ) : (
-        <Button variant="error" onClick={() => ask({ what: "suspend", change: changes.suspension })}>
+        <Button variant="error" onClick={() => ask({ what: "suspend", change: changes.suspension, shown })}>
           Suspend Event
         </Button>
       )}
@@ -69,7 +68,13 @@ export const EventActions = ({
           finalWord={asking.change.finalWord}
           action="Restore Event"
           variant={asking.change.finalWord ? "error" : "primary"}
-          onConfirm={() => finish(restoreEvent({ eventId }), `“${title}” is restored.`)}
+          onConfirm={() => {
+            const { suspendedAt, underReviewAt, newestEventReportAt, lossIfRestored: loss } = asking.shown;
+            return finish(
+              restoreEvent({ eventId, shown: { suspendedAt, underReviewAt, newestEventReportAt, loss } }),
+              `“${title}” is restored.`,
+            );
+          }}
           onClose={close}
         >
           <Consequences warnings={asking.change.warnings} texts={asking.change.consequences} />
@@ -82,7 +87,10 @@ export const EventActions = ({
           finalWord={asking.change.finalWord}
           action="End Review"
           variant={asking.change.finalWord ? "error" : "primary"}
-          onConfirm={() => finish(endReview({ eventId }), `The review of “${title}” is over.`)}
+          onConfirm={() => {
+            const { underReviewAt, lossIfReviewEnds: loss } = asking.shown;
+            return finish(endReview({ eventId, shown: { underReviewAt, loss } }), `The review of “${title}” is over.`);
+          }}
           onClose={close}
         >
           <Consequences warnings={asking.change.warnings} texts={asking.change.consequences} />

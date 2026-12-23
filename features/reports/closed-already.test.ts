@@ -43,11 +43,14 @@ afterEach(() => {
 
 describe("a decision on a report that is closed already", () => {
   it.each([
-    ["REMOVE_PHOTO", { closedReason: "PHOTO_REMOVED", resolvedAt: ago(600) }],
-    ["DISMISS", { status: "DISMISSED", closedReason: "DISMISSED" }],
-  ] as const)("worked when this person closed it with the same %s", async (action, changes) => {
+    [{ action: "REMOVE_PHOTO" }, { closedReason: "PHOTO_REMOVED", resolvedAt: ago(600) }],
+    [
+      { action: "DISMISS", shown: { loss: null, newestTargetReportAt: null } },
+      { status: "DISMISSED", closedReason: "DISMISSED" },
+    ],
+  ] as const)("worked when this person closed it with the same $action", async (verdict, changes) => {
     closed(changes);
-    await expect(decideReport({ reportId, action })).resolves.toBeNull();
+    await expect(decideReport({ reportId, ...verdict })).resolves.toBeNull();
     expect(refresh).toHaveBeenCalledOnce();
   });
 

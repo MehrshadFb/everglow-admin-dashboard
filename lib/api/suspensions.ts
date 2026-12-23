@@ -17,17 +17,19 @@ export const suspendEvent = (eventId: string): Promise<void> =>
   });
 
 /** Ends an event's suspension and its review, and dismisses the open reports about the event itself. */
-export const restoreEvent = (eventId: string): Promise<void> =>
+export const restoreEvent = (eventId: string, shown: RestoreEvent["body"]["shown"]): Promise<void> =>
   apiSend({
     method: "POST",
     path: apiPath<RestoreEvent>({ url: "/api/v2/admin/events/{eventId}/restore", path: { eventId } }),
+    body: { shown } satisfies RestoreEvent["body"],
   });
 
 /** Lets people join an event under review and add to it again. Its reports stay as they are. */
-export const endReview = (eventId: string): Promise<void> =>
+export const endReview = (eventId: string, shown: LiftReview["body"]["shown"]): Promise<void> =>
   apiSend({
     method: "POST",
     path: apiPath<LiftReview>({ url: "/api/v2/admin/events/{eventId}/lift-review", path: { eventId } }),
+    body: { shown } satisfies LiftReview["body"],
   });
 
 /** Shuts an account out, and suspends the events it organizes alone. Doing it twice changes nothing. */

@@ -20,13 +20,21 @@ vi.mock("@/features/events/actions", () => ({
 }));
 
 const change = (text: string, finalWord: string | null = null) => ({ consequences: [text], finalWord });
-const actions = (state: { isSuspended?: boolean; isUnderReview?: boolean } = {}, finalWord: string | null = null) => (
+const at = "2026-12-20T15:00:00.123Z";
+const lossIfRestored = { photos: 12, event: false };
+const lossIfReviewEnds = { photos: 3, event: false };
+const actions = (state: { suspendedAt?: string; underReviewAt?: string } = {}, finalWord: string | null = null) => (
   <EventActions
     eventId="e1"
     title="Lake weekend"
-    isSuspended={false}
-    isUnderReview={false}
-    {...state}
+    shown={{
+      suspendedAt: null,
+      underReviewAt: null,
+      newestEventReportAt: "2026-12-20T16:00:00.456Z",
+      lossIfRestored,
+      lossIfReviewEnds,
+      ...state,
+    }}
     suspension={change("It is hidden.")}
     restoration={change("It is back.", finalWord)}
     reviewEnd={change("People can join.", finalWord)}
@@ -54,19 +62,40 @@ afterEach(() => {
 describe("EventActions", () => {
   it.each([
     [{}, ["Suspend Event"]],
-    [{ isUnderReview: true }, ["End Review", "Suspend Event"]],
-    [{ isSuspended: true }, ["Restore Event"]],
-    [{ isSuspended: true, isUnderReview: true }, ["Restore Event"]],
+    [{ underReviewAt: at }, ["End Review", "Suspend Event"]],
+    [{ suspendedAt: at }, ["Restore Event"]],
+    [{ suspendedAt: at, underReviewAt: at }, ["Restore Event"]],
   ])("offers what makes sense now: %j", (state, expected) => {
     render(actions(state));
     expect(buttons()).toEqual(expected);
   });
 
   it.each([
-    [{}, "Suspend Event", suspendEvent, "It is hidden.", "“Lake weekend” is suspended."],
-    [{ isSuspended: true }, "Restore Event", restoreEvent, "It is back.", "“Lake weekend” is restored."],
-    [{ isUnderReview: true }, "End Review", endReview, "People can join.", "The review of “Lake weekend” is over."],
-  ])("asks, does it, and says so (%j)", async (state, label, action, text, done) => {
+    [{}, "Suspend Event", suspendEvent, "It is hidden.", "“Lake weekend” is suspended.", {}],
+    [
+      { suspendedAt: at },
+      "Restore Event",
+      restoreEvent,
+      "It is back.",
+      "“Lake weekend” is restored.",
+      {
+        shown: {
+          suspendedAt: at,
+          underReviewAt: null,
+          newestEventReportAt: "2026-12-20T16:00:00.456Z",
+          loss: lossIfRestored,
+        },
+      },
+    ],
+    [
+      { underReviewAt: at },
+      "End Review",
+      endReview,
+      "People can join.",
+      "The review of “Lake weekend” is over.",
+      { shown: { underReviewAt: at, loss: lossIfReviewEnds } },
+    ],
+  ])("asks, does it, and says so (%j)", async (state, label, action, text, done, sent) => {
     vi.mocked(action).mockResolvedValue(null);
     render(actions(state));
     open(label);
@@ -74,14 +103,23 @@ describe("EventActions", () => {
     expect(screen.getByText(text)).toBeDefined();
     expect(action).not.toHaveBeenCalled();
     await confirm(label);
-    expect(action).toHaveBeenCalledWith({ eventId: "e1" });
+    expect(action).toHaveBeenCalledWith({ eventId: "e1", ...sent });
     expect(toast).toHaveBeenCalledExactlyOnceWith({ message: done });
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Event Status" }));
   });
 
+  it("sends what the page showed when it was asked, not what it shows by now", async () => {
+    vi.mocked(endReview).mockResolvedValue({ message: "This has changed.", next: "reload" });
+    const { rerender } = render(actions({ underReviewAt: at }));
+    open("End Review");
+    rerender(actions({ underReviewAt: "2026-12-21T09:00:00.000Z" }));
+    await confirm("End Review");
+    expect(vi.mocked(endReview).mock.lastCall![0].shown.underReviewAt).toBe(at);
+  });
+
   it("asks for the title when photos are lost with it", async () => {
     vi.mocked(endReview).mockResolvedValue(null);
-    render(actions({ isUnderReview: true }, "Lake weekend"));
+    render(actions({ underReviewAt: at }, "Lake weekend"));
     open("End Review");
     await confirm("End Review");
     expect(endReview).not.toHaveBeenCalled();
