@@ -619,6 +619,17 @@ export type SetReportHoldDto = {
     reason: ReportHoldReason;
 };
 
+export type ShownAuthorityReportDto = {
+    /**
+     * `authorityReference` as the page showed it.
+     */
+    authorityReference: string | null;
+    /**
+     * `authorityReportedAt` as the page showed it.
+     */
+    authorityReportedAt: string | null;
+};
+
 export type RecordAuthorityReportDto = {
     /**
      * The CyberTipline report number, or the police file number.
@@ -628,6 +639,10 @@ export type RecordAuthorityReportDto = {
      * When it was submitted. Defaults to now; the report is held for a year from then.
      */
     submittedAt?: string;
+    /**
+     * What the page showed. Send the report that is recorded now to replace it on purpose.
+     */
+    shown: ShownAuthorityReportDto;
 };
 
 export type EditEventAsPlatformDto = {
@@ -702,6 +717,10 @@ export type AdminAuditDetailsDto = {
      * REPORT_AUTHORITY_REPORTED: when it was sent to NCMEC or the police.
      */
     authorityReportedAt?: string;
+    /**
+     * REPORT_AUTHORITY_REPORTED: whether it replaced another report number. Neither number is kept here, and entries from before this was recorded leave it out.
+     */
+    referenceReplaced?: boolean;
     /**
      * EVENT_EDITED: whether the title was changed.
      */
@@ -1444,13 +1463,29 @@ export type AppHealthResponseDto = {
     stuck: StuckWorkDto;
 };
 
+export type LastStaffChangeDto = {
+    /**
+     * When they changed it.
+     */
+    at: string;
+    by: AdminAuditAccountDto;
+    /**
+     * Whether it was the caller, in another tab for example.
+     */
+    byCaller: boolean;
+};
+
 export type ApiErrorDto = {
     message: string;
     /**
      * Stable machine-readable error code
      */
-    code: 'ACCOUNT_DELETED' | 'ACCOUNT_DELETION_IN_PROGRESS' | 'ACCOUNT_DELETION_UNAVAILABLE' | 'ACCOUNT_SUSPENDED' | 'ACTIVE_EVENT_LIMIT_REACHED' | 'ALREADY_A_MEMBER' | 'AVATAR_CHANGED_CONCURRENTLY' | 'BAD_REQUEST' | 'CANNOT_BLOCK_SELF' | 'CANNOT_CHANGE_OWN_ROLE' | 'CANNOT_DECIDE_OWN_CASE' | 'CANNOT_HANDLE_OWN_REPORT' | 'CANNOT_REMOVE_SELF' | 'CANNOT_REPORT_SELF' | 'CANNOT_RESOLVE_OWN_REPORT' | 'CANNOT_SUSPEND_MODERATOR' | 'CONFLICT' | 'COVER_CHANGED_CONCURRENTLY' | 'DETAILS_ALREADY_EXIST' | 'EVENT_GALLERY_CLOSED' | 'EVENT_GALLERY_NOT_OPEN' | 'EVENT_HAS_OPEN_REPORTS' | 'EVENT_MEMBER_LIMIT_REACHED' | 'EVENT_REQUEST_KEY_USED' | 'EVENT_SCHEDULE_LOCKED' | 'EVENT_STILL_ACTIVE' | 'EVENT_STORAGE_LIMIT_REACHED' | 'EVENT_SUSPENDED' | 'EVENT_UNDER_REVIEW' | 'EVIDENCE_NOT_AVAILABLE' | 'EVIDENCE_REPORT_CLOSED' | 'FORBIDDEN' | 'IMAGE_INVALID_SIZE' | 'IMAGE_UNSUPPORTED_CONTENT_TYPE' | 'IMAGE_UPLOAD_EXPIRED' | 'IMAGE_UPLOAD_NOT_FOUND' | 'IMAGE_UPLOAD_REJECTED' | 'INTERNAL_ERROR' | 'LAST_ORGANIZER' | 'NOT_A_MEMBER' | 'NOT_FOUND' | 'ONBOARDING_INCOMPLETE' | 'ORGANIZER_BLOCKED_BY_CALLER' | 'ORGANIZER_ONLY' | 'PASSWORD_CHANGE_NOT_AVAILABLE' | 'PHOTO_REJECTED_MATCHES_REMOVED_IMAGE' | 'PLATFORM_MODERATOR_ONLY' | 'RATE_LIMIT_EXCEEDED' | 'REMOVED_FROM_EVENT' | 'REPORTED_MEMBER_GONE' | 'REPORTED_PHOTO_GONE' | 'REPORT_ALREADY_RESOLVED' | 'REPORT_CHANGED_CONCURRENTLY' | 'REPORT_DAILY_LIMIT_REACHED' | 'REPORT_ESCALATED' | 'REPORT_RECENTLY_DISMISSED' | 'STORAGE_RESERVATION_CONFLICT' | 'TARGET_NOT_A_MEMBER' | 'TERMS_NOT_ACCEPTED' | 'TOKEN_NOT_FOR_ROUTE' | 'TOO_MANY_REQUESTS' | 'UNAUTHORIZED' | 'UNPROCESSABLE_ENTITY' | 'UPLOAD_REQUEST_KEY_USED' | 'USERNAME_CHANGE_LIMITED' | 'USERNAME_RESERVED' | 'USERNAME_TAKEN' | 'VIEWER_CANNOT_UPLOAD';
+    code: 'ACCOUNT_DELETED' | 'ACCOUNT_DELETION_IN_PROGRESS' | 'ACCOUNT_DELETION_UNAVAILABLE' | 'ACCOUNT_SUSPENDED' | 'ACTIVE_EVENT_LIMIT_REACHED' | 'ALREADY_A_MEMBER' | 'AVATAR_CHANGED_CONCURRENTLY' | 'BAD_REQUEST' | 'CANNOT_BLOCK_SELF' | 'CANNOT_CHANGE_OWN_ROLE' | 'CANNOT_DECIDE_OWN_CASE' | 'CANNOT_HANDLE_OWN_REPORT' | 'CANNOT_REMOVE_SELF' | 'CANNOT_REPORT_SELF' | 'CANNOT_RESOLVE_OWN_REPORT' | 'CANNOT_SUSPEND_MODERATOR' | 'CHANGED_SINCE_SHOWN' | 'CONFLICT' | 'COVER_CHANGED_CONCURRENTLY' | 'DETAILS_ALREADY_EXIST' | 'EVENT_GALLERY_CLOSED' | 'EVENT_GALLERY_NOT_OPEN' | 'EVENT_HAS_OPEN_REPORTS' | 'EVENT_MEMBER_LIMIT_REACHED' | 'EVENT_REQUEST_KEY_USED' | 'EVENT_SCHEDULE_LOCKED' | 'EVENT_STILL_ACTIVE' | 'EVENT_STORAGE_LIMIT_REACHED' | 'EVENT_SUSPENDED' | 'EVENT_UNDER_REVIEW' | 'EVIDENCE_NOT_AVAILABLE' | 'EVIDENCE_REPORT_CLOSED' | 'FORBIDDEN' | 'IMAGE_INVALID_SIZE' | 'IMAGE_UNSUPPORTED_CONTENT_TYPE' | 'IMAGE_UPLOAD_EXPIRED' | 'IMAGE_UPLOAD_NOT_FOUND' | 'IMAGE_UPLOAD_REJECTED' | 'INTERNAL_ERROR' | 'LAST_ORGANIZER' | 'NOT_A_MEMBER' | 'NOT_FOUND' | 'ONBOARDING_INCOMPLETE' | 'ORGANIZER_BLOCKED_BY_CALLER' | 'ORGANIZER_ONLY' | 'PASSWORD_CHANGE_NOT_AVAILABLE' | 'PHOTO_REJECTED_MATCHES_REMOVED_IMAGE' | 'PLATFORM_MODERATOR_ONLY' | 'RATE_LIMIT_EXCEEDED' | 'REMOVED_FROM_EVENT' | 'REPORTED_MEMBER_GONE' | 'REPORTED_PHOTO_GONE' | 'REPORT_ALREADY_RESOLVED' | 'REPORT_CHANGED_CONCURRENTLY' | 'REPORT_DAILY_LIMIT_REACHED' | 'REPORT_ESCALATED' | 'REPORT_RECENTLY_DISMISSED' | 'STORAGE_RESERVATION_CONFLICT' | 'TARGET_NOT_A_MEMBER' | 'TERMS_NOT_ACCEPTED' | 'TOKEN_NOT_FOR_ROUTE' | 'TOO_MANY_REQUESTS' | 'UNAUTHORIZED' | 'UNPROCESSABLE_ENTITY' | 'UPLOAD_REQUEST_KEY_USED' | 'USERNAME_CHANGE_LIMITED' | 'USERNAME_RESERVED' | 'USERNAME_TAKEN' | 'VIEWER_CANNOT_UPLOAD';
     meta: ResponseMetaDto;
+    /**
+     * CHANGED_SINCE_SHOWN only: the moderator who changed it. Null when that can't be said for certain, because an organizer or Everglow itself may have done it, and when it is the caller's own case.
+     */
+    lastChange?: LastStaffChangeDto | null;
 };
 
 export type PlatformAccountControllerGetMeData = {
@@ -1998,7 +2033,24 @@ export type PlatformModerationControllerReleaseHoldData = {
     path: {
         reportId: string;
     };
-    query?: never;
+    query: {
+        /**
+         * `status` as the page showed it. A closed intimate-image report loses its copy with the hold.
+         */
+        status: ReportStatus;
+        /**
+         * `holdUntil` as the page showed it.
+         */
+        holdUntil: string;
+        /**
+         * `holdReason` as it was shown.
+         */
+        holdReason: ReportHoldReason;
+        /**
+         * `authorityReportedAt` as the page showed it. Leave it out when it was null.
+         */
+        authorityReportedAt?: string;
+    };
     url: '/api/v2/admin/reports/{reportId}/hold';
 };
 
