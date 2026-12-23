@@ -16,7 +16,7 @@ import {
   LineCard,
   LoadingCard,
   LoadingChart,
-  NothingCounted,
+  NoNumbers,
   Part,
 } from "@/features/measure/components/charts";
 import { ExportButton, ExportSkeleton } from "@/features/measure/components/export-button";
@@ -25,7 +25,7 @@ import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { measuredPoints, statusNames, WEEK_DAYS, weekPoints, WEEKS } from "@/features/measure/days";
 import { allRefusals } from "@/features/measure/limits";
 import { lastDays, type Period, shortDay } from "@/features/measure/period";
-import { changeOf, countOf, inPeriod } from "@/features/measure/words";
+import { changeOf, countOf, inPeriod, listOf, notCounted, notMeasured } from "@/features/measure/words";
 
 type SectionProps = { period: Period };
 
@@ -39,7 +39,7 @@ const cards = {
   fullness: { title: "Storage per Gallery", question: "How full galleries were when they closed." },
   lengths: { title: "Gallery Length", question: "How long hosts keep their galleries open." },
   stored: { title: "Storage Used per Day", question: "Every original photo, at the end of each day." },
-  freed: { title: "Storage Freed per Week", question: "What closing galleries gave back each week." },
+  freed: { title: "Storage Freed per Week", question: "How much the galleries that closed each week had held." },
   size: { title: "Storage by Event Size", question: "Galleries that closed, grouped by members." },
 };
 
@@ -48,38 +48,42 @@ const Tiles = async ({ period }: SectionProps) => {
   if (!plans) return tiles.map((label) => <FailedTile key={label} label={label} />);
   const { refusals, range, storage, storageBefore, closedGalleries } = plans;
   const hits = allRefusals(refusals);
-  const { averageBytes, medianBytes } = closedGalleries;
+  const { averageBytes, medianBytes, galleries } = closedGalleries;
 
   return (
     <>
       <StatTile
         label="Refused Requests"
         value={hits.value === null ? null : formatValue(hits.value)}
+        missing={notCounted(range).short}
         aside={changeOf(hits, { more: "neither", as: "count" })}
       >
         Requests Everglow refused{hits.value !== null && ` ${inPeriod(range)}`}. The app stops people earlier where it
-        can, so the real number is higher.
+        can, so the real number can be higher.
       </StatTile>
       <StatTile
         label="Storage Used"
         value={storage && formatValue(storage.photoBytes, "bytes")}
+        missing={notMeasured(range).short}
         aside={changeOf(
           { value: storage?.photoBytes ?? null, previous: storageBefore?.photoBytes ?? null },
           { more: "neither", as: "bytes" },
         )}
       >
         {storage
-          ? `At the end of ${shortDay(storage.day)}, across ${countOf(storage.openEvents, "open gallery", "open galleries")}.`
-          : "Across all open galleries."}{" "}
-        Closed galleries hold no photos.
+          ? `Every original at the end of ${shortDay(storage.day)}, with ${countOf(storage.openEvents, "gallery", "galleries")} open.`
+          : "Every original that Everglow keeps."}{" "}
+        Closed galleries only keep photos that a report, a review or a suspension needs.
       </StatTile>
       <StatTile
         label="Average per Gallery"
         value={averageBytes === null ? null : formatValue(averageBytes, "bytes")}
-        missing={range.daysCounted === 0 ? "Not counted yet" : "No galleries closed"}
+        missing={range.daysCounted === 0 ? notCounted(range).short : "No galleries closed"}
       >
         When it closed.
-        {medianBytes !== null && ` Half of all galleries held ${formatValue(medianBytes, "bytes")} or less.`}
+        {medianBytes !== null &&
+          galleries > 1 &&
+          ` Half of all galleries held ${formatValue(medianBytes, "bytes")} or less.`}
       </StatTile>
     </>
   );
@@ -101,6 +105,7 @@ const LimitsCard = async () => {
     <ColumnCard
       {...cards.limits}
       answer={`Everglow refused ${countOf(refused, "request", "requests")} because of a limit ${inPeriod(weeks.range)}.`}
+      empty={notCounted(weeks.range)}
       step="Week"
       points={weekPoints(weeks.days, ({ activeEvents, eventStorage, eventMembers }) => ({
         activeEvents,
@@ -109,7 +114,7 @@ const LimitsCard = async () => {
       }))}
       series={limitSeries}
       height={220}
-      howToRead="Only requests that reached Everglow are counted. Where it can, the app says that a limit is reached before it sends one, and those people aren’t in here, so the real numbers are higher. How much higher differs for each limit, so this can’t tell which one people run into most. One person who tries five times counts as five."
+      howToRead="Only requests that reached Everglow are counted. Where it can, the app says that a limit is reached before it sends one, and those people aren’t in here, so the real numbers can be higher. By how much differs for each limit, so this can’t tell which one people run into most. One person who tries five times counts as five."
     />
   );
 };
@@ -120,7 +125,7 @@ const closedGalleriesCard = (card: CardText, { range, closedGalleries }: Plans, 
   return (
     <ChartCard title={card.title} description={card.question}>
       {range.daysCounted === 0 ? (
-        <NothingCounted />
+        <NoNumbers why={notCounted(range)} />
       ) : (
         <ChartEmpty title="No Galleries Closed">A gallery shows up here once it has closed.</ChartEmpty>
       )}
@@ -166,27 +171,28 @@ const FullnessCard = async ({ period }: SectionProps) => {
 export const pickedWords = (events: number, days: number) =>
   `What hosts picked for the ${countOf(events, "event", "events")} created in the last ${days} days that still ${events === 1 ? "exists" : "exist"}.`;
 
-const favoriteWords = (days: number | null) =>
-  days === null
-    ? "Never closing is the most common choice."
-    : `${countOf(days, "day", "days")} is the most common choice.`;
+/** The length that most hosts picked, or all of them when several were picked equally often. */
+export const favoriteWords = (lengths: Plans["galleryLengths"]) => {
+  const most = Math.max(...lengths.map(({ events }) => events));
+  const favorites = lengths
+    .filter(({ events }) => events === most)
+    .map(({ days }) => (days === null ? "never closing" : countOf(days, "day", "days")));
+  const names = listOf(favorites);
+  return `${names[0]!.toUpperCase()}${names.slice(1)} ${favorites.length === 1 ? "is the most common choice" : "are the most common choices"}.`;
+};
 
 const LengthsCard = async ({ period }: SectionProps) => {
   const plans = await getPlans(period.from, period.to);
   if (!plans) return <FailedCard {...cards.lengths} />;
   const { galleryLengths } = plans;
   const all = galleryLengths.reduce((sum, { events }) => sum + events, 0);
-  const favorite = galleryLengths.reduce((most, one) => (one.events > most.events ? one : most), {
-    days: 0,
-    events: 0,
-  });
   const nameOf = ({ days }: { days: number | null }) => (days === null ? "Never Closes" : countOf(days, "Day", "Days"));
 
   return (
     <ChartCard
       title={cards.lengths.title}
       description={
-        all === 0 ? cards.lengths.question : `${pickedWords(all, period.days)} ${favoriteWords(favorite.days)}`
+        all === 0 ? cards.lengths.question : `${pickedWords(all, period.days)} ${favoriteWords(galleryLengths)}`
       }
     >
       {all === 0 ? (
@@ -201,7 +207,7 @@ const LengthsCard = async ({ period }: SectionProps) => {
 const StoredCard = async ({ period }: SectionProps) => {
   const plans = await getPlans(period.from, period.to);
   if (!plans) return <FailedCard {...cards.stored} />;
-  const { storage, storageBefore, days } = plans;
+  const { storage, storageBefore, days, range } = plans;
   const change = storage && storageBefore && storage.photoBytes - storageBefore.photoBytes;
 
   return (
@@ -215,11 +221,12 @@ const StoredCard = async ({ period }: SectionProps) => {
             : ""
         }.`
       }
+      empty={notMeasured(range)}
       step="Day"
       points={measuredPoints(days, "stored", (one) => one.photoBytes)}
       series={[{ key: "stored", name: "Stored", color: "blue" }]}
       format="bytes"
-      howToRead="Only originals are counted. A flat line means that closing galleries give back as much as people add."
+      howToRead="Only originals are counted. The line is flat when as much is removed as people add."
     />
   );
 };
@@ -233,13 +240,14 @@ const FreedCard = async () => {
   return (
     <ColumnCard
       {...cards.freed}
-      answer={`${formatValue(freed, "bytes")} given back by galleries that closed ${inPeriod(plans.range)}.`}
+      answer={`Galleries that closed ${inPeriod(plans.range)} had held ${formatValue(freed, "bytes")}.`}
+      empty={notCounted(plans.range)}
       step="Week"
       points={weekPoints(plans.days, ({ freedBytes }) => ({ freed: freedBytes }))}
       series={[{ key: "freed", name: "Freed", color: "blue" }]}
       format="bytes"
       height={200}
-      howToRead="Photos are removed when a gallery closes, so a gallery that stays open longer gives its space back later."
+      howToRead="Photos are removed when a gallery closes. Those that a report, a review or a suspension needs stay longer, though they are counted here."
     />
   );
 };
@@ -321,7 +329,7 @@ type ScreenProps = {
   /** Null while the page itself is loading, which shows the same screen without its numbers. */ period: Period | null;
 };
 
-const loadingTiles = tiles.map((label) => <StatTileSkeleton key={label} label={label} length={135} />);
+const loadingTiles = tiles.map((label) => <StatTileSkeleton key={label} label={label} length={145} />);
 
 export const PlansScreen = ({ period }: ScreenProps) => (
   <>
@@ -379,7 +387,7 @@ export const PlansScreen = ({ period }: ScreenProps) => (
       <Part period={period} skeleton={<LoadingChart title={cards.stored.title} answer={80} hints={[105]} />}>
         {(current) => <StoredCard period={current} />}
       </Part>
-      <Part period={period} isFixed skeleton={<LoadingChart title={cards.freed.title} answer={85} hints={[110]} />}>
+      <Part period={period} isFixed skeleton={<LoadingChart title={cards.freed.title} answer={85} hints={[140]} />}>
         {() => <FreedCard />}
       </Part>
     </div>
