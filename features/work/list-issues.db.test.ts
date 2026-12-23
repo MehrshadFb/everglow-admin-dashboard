@@ -121,6 +121,19 @@ describe("search", () => {
     await addIssue(sam, { title: "Another" });
     expect(await titles(sam, { search: key.toLowerCase() })).toEqual(["Follows it", "The one"]);
     expect(await titles(sam, { search: key.slice("EV-".length) })).toContain("The one");
+    expect(await titles(sam, { search: key, statuses: ["DONE"] })).toEqual([]);
+  });
+
+  it("shows that issue once and first, on whatever page its last change would put it", async () => {
+    const sam = await addPerson();
+    const { key } = await addIssue(sam, { title: "The one" });
+    for (const n of [1, 2, 3, 4]) await addIssue(sam, { title: `${n}`, description: `After ${key}.` });
+    const first = await listIssues(sam, { search: key, limit: 2 });
+    const second = await listIssues(sam, { search: key, limit: 2, cursor: first.nextCursor });
+    const third = await listIssues(sam, { search: key, limit: 2, cursor: second.nextCursor });
+    const pages = [first, second, third].map(({ issues }) => issues.map(({ title }) => title));
+    expect(pages).toEqual([["The one", "4"], ["3", "2"], ["1"]]);
+    expect(third.nextCursor).toBeNull();
   });
 
   it("looks for the first ten different words, however many there are", async () => {

@@ -11,6 +11,10 @@ const words = {
     title: "The Issue Tracker Can’t Be Reached",
     description: "Its database didn’t answer. Try again in a moment. The rest of the dashboard isn’t affected.",
   },
+  NEW_ROLE: {
+    title: "The Issue Tracker Isn’t Open to You Yet",
+    description: "Your role in Everglow is newer than this dashboard. Ask whoever runs Everglow to update it.",
+  },
 };
 
 /** In the place of a tracker page, while the tracker can't answer. */

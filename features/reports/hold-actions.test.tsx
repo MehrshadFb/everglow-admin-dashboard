@@ -30,6 +30,14 @@ afterEach(() => {
 });
 
 describe("KeepAsEvidence", () => {
+  it("leaves a hold alone whose reason is newer than this dashboard, and still records an authority report", () => {
+    show({ ...HELD, holdReason: "UNKNOWN" });
+    expect(screen.getByText("Newer than this dashboard")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Change Hold" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Release Hold" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Record Authority Report" })).toBeDefined();
+  });
+
   it("holds through the end of the day that was picked", async () => {
     vi.mocked(holdReport).mockResolvedValue(null);
     show();
