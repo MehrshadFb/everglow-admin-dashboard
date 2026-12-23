@@ -399,9 +399,17 @@ export const zResolvePlatformReportDto = z.object({
     shown: zShownBeforeDismissalDto.optional()
 });
 
+export const zShownHoldDto = z.object({
+    status: zReportStatus,
+    holdUntil: z.iso.datetime().nullable(),
+    holdReason: zReportHoldReason.nullable(),
+    authorityReportedAt: z.iso.datetime().nullable()
+});
+
 export const zSetReportHoldDto = z.object({
     until: z.iso.datetime(),
-    reason: zReportHoldReason
+    reason: zReportHoldReason,
+    shown: zShownHoldDto
 });
 
 export const zShownAuthorityReportDto = z.object({
