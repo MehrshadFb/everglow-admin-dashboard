@@ -10,6 +10,14 @@ const countIssues = () => withWorkDatabase((db) => db.issue.count());
 const numberOf = (key: string) => Number(key.replace("EV-", ""));
 
 describe("createIssue", () => {
+  it("can't have a title that shows nothing, whoever writes it into the database", async () => {
+    const { key } = await addIssue(await addPerson());
+    const write = (title: string) =>
+      withWorkDatabase((db) => db.issue.update({ where: { number: numberOf(key) }, data: { title } }));
+    for (const title of ["", "  ", "\u200B\u2060", "\u3164"]) await expect(write(title)).rejects.toThrow();
+    for (const title of ["x", "修復", "🙂"]) await expect(write(title)).resolves.toMatchObject({ title });
+  });
+
   it("saves everything that was filled in", async () => {
     const sam = await addPerson();
     const issue = await addIssue(sam, {

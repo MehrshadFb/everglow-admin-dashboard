@@ -74,6 +74,11 @@ describe("a refusal", () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it("shows the page again when another issue is in the way, without offering to load it", async () => {
+    expect(await refuse("OPEN_SUB_ISSUES")).toMatchObject({ next: "stop" });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
   it("names the issue that an earlier try made", async () => {
     const made = { issueKey: "EV-8", commentId: null };
     vi.mocked(createIssue).mockRejectedValue(new WorkError("SAVED_BEFORE", { made }));
