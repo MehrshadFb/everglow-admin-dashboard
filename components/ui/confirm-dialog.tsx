@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
@@ -37,11 +37,6 @@ type ConfirmDialogProps = {
 /** The second click of a double click can land on the button of a dialog that the first one opened. */
 const DOUBLE_CLICK_MS = 600;
 
-/** Enter in a field would press the button, which someone may not have looked at yet. */
-const keepEnterInField = (event: KeyboardEvent<HTMLFormElement>) => {
-  if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
-};
-
 /** Says what an action will do and does it only on a second click. A refusal stays in the dialog. */
 export const ConfirmDialog = ({
   title,
@@ -54,7 +49,7 @@ export const ConfirmDialog = ({
   onClose,
 }: ConfirmDialogProps) => {
   const router = useRouter();
-  const formId = useId();
+  const form = useRef<HTMLFormElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const openedAt = useRef(0);
   const [typed, setTyped] = useState("");
@@ -68,10 +63,10 @@ export const ConfirmDialog = ({
     cancel.current?.focus();
   }, []);
 
-  const confirm = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (isBusy || !isTyped || Date.now() - openedAt.current < DOUBLE_CLICK_MS) return;
-    const fields = new FormData(event.currentTarget);
+  const confirm = async () => {
+    if (!form.current || isBusy || !isTyped || Date.now() - openedAt.current < DOUBLE_CLICK_MS) return;
+    if (!form.current.reportValidity()) return;
+    const fields = new FormData(form.current);
     setIsBusy(true);
     setRefusal(null);
     const result = await onConfirm(fields);
@@ -116,17 +111,18 @@ export const ConfirmDialog = ({
             </Button>
           )}
           {(!refusal || refusal.next === "retry") && (
-            <Button size="large" variant={variant} type="submit" form={formId} disabled={isBusy || !isTyped}>
+            <Button size="large" variant={variant} onClick={confirm} disabled={isBusy || !isTyped}>
               {isBusy ? "Working…" : action}
             </Button>
           )}
         </>
       }
     >
+      {/* Only holds the fields. Browsers submit a form for Enter in most kinds of field, and someone may not have looked
+          at the button yet: so submitting does nothing, and the button has to be pressed itself. */}
       <form
-        id={formId}
-        onSubmit={confirm}
-        onKeyDown={keepEnterInField}
+        ref={form}
+        onSubmit={(event) => event.preventDefault()}
         className="flex flex-col gap-4 text-base text-pretty"
       >
         {children}
