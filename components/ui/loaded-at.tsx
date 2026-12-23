@@ -14,7 +14,7 @@ type LoadedAtProps = {
  * page that refreshed itself would write down that someone looked when nobody did.
  */
 export const LoadedAt = ({ now, covers }: LoadedAtProps) => (
-  <div className="flex min-h-8 flex-wrap items-center gap-3">
+  <div className="flex min-h-8 flex-wrap items-center gap-3 pointer-coarse:min-h-11">
     <p className="text-[13px] text-gray-900 tabular-nums">
       {covers && `${covers} · `}Loaded{" "}
       <span className="lowercase">
@@ -27,7 +27,7 @@ export const LoadedAt = ({ now, covers }: LoadedAtProps) => (
 
 /** Keeps its place while the data is on its way. */
 export const LoadedAtSkeleton = () => (
-  <div aria-hidden="true" className="flex h-8 items-center">
+  <div aria-hidden="true" className="flex h-8 items-center pointer-coarse:h-11">
     <Skeleton className="w-52" />
   </div>
 );
