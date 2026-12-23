@@ -208,6 +208,8 @@ describe("a refusal whose page is gone", () => {
   const refused: Refusal = { message: "This may or may not have happened.", next: "reload" };
   const lost = () => screen.queryByRole("dialog", { name: "What Became of “Suspend Event”" });
 
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
   it("is said by itself when it comes afterwards, and stays until it is closed", async () => {
     let answer: (value: Refusal) => void = () => {};
     onConfirm.mockReturnValue(new Promise((resolve) => (answer = resolve)));
@@ -229,6 +231,26 @@ describe("a refusal whose page is gone", () => {
     expect(lost()).toBeNull();
     rerender(page(null));
     expect(lost()).not.toBeNull();
+  });
+
+  it.each([
+    [
+      "This may or may not have happened. Reload to see before you try again.",
+      "This may or may not have happened. Go back to see before you try again.",
+    ],
+    [
+      "Reload Kim (@kim) changed this, so yours wasn’t done. Reload to see how it is now, then decide again.",
+      "Reload Kim (@kim) changed this, so yours wasn’t done. Go back to see how it is now, then decide again.",
+    ],
+  ])("says to go back, as its button does, when they are on another page: %s", async (message, said) => {
+    onConfirm.mockResolvedValue({ message, next: "reload" });
+    const { rerender } = render(page(suspend()));
+    await confirm();
+    window.history.pushState(null, "", "/reports");
+    rerender(page(<p>Reports</p>));
+    expect(lost()!.textContent).toContain(said);
+    expect(button("Go Back to Page")).not.toBeNull();
+    expect(button("Reload Page")).toBeNull();
   });
 
   it("isn't said again once it was closed, nor when it worked", async () => {
