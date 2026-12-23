@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
-import { TextField } from "@/components/ui/field";
+import { SelectField, TextField } from "@/components/ui/field";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
 
 const refresh = vi.fn();
@@ -10,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const onClose = vi.fn();
 const onConfirm = vi.fn<(fields: FormData) => Promise<Refusal | null>>();
 
-const open = (finalWord: string | null = null) =>
+const open = (finalWord: string | null = null, field?: ReactNode) =>
   render(
     <ConfirmDialog
       title="Suspend Event"
@@ -21,7 +22,7 @@ const open = (finalWord: string | null = null) =>
       onClose={onClose}
     >
       <p>Its photos are hidden.</p>
-      <TextField label="Why" name="why" defaultValue="Spam" hint="One line." />
+      {field ?? <TextField label="Why" name="why" defaultValue="Spam" hint="One line." />}
     </ConfirmDialog>,
   );
 const button = (name: string) => screen.queryByRole("button", { name });
@@ -65,9 +66,37 @@ describe("ConfirmDialog", () => {
     now.mockRestore();
   });
 
-  it("leaves Enter in a field, and a key that is held, without effect", () => {
+  const inputs = ["text", "search", "email", "url", "tel", "number", "password", "date", "time", "datetime-local"];
+  const fields: [string, ReactNode][] = [
+    ...[...inputs, "month", "week", "color", "range", "file", "checkbox", "radio", "submit", "image"].map(
+      (type): [string, ReactNode] => [`an input of type ${type}`, <input key={type} type={type} aria-label="Field" />],
+    ),
+    ["a list", <SelectField key="list" label="Field" options={[{ value: "SPAM", label: "Spam" }]} />],
+    ["a text of several lines", <textarea key="text" aria-label="Field" />],
+    ["a button inside", <button key="button" aria-label="Field" />],
+  ];
+
+  // The tests' DOM doesn't submit a form for Enter, as browsers do. So this asks for what the browser would do then.
+  it.each(fields)("sends nothing when %s submits the form, and does with the button", async (_name, field) => {
+    onConfirm.mockResolvedValue(null);
+    open(null, field);
+    const form = screen.getByLabelText<HTMLInputElement>("Field").form!;
+    fireEvent.keyDown(screen.getByLabelText("Field"), { key: "Enter" });
+    expect(fireEvent.submit(form)).toBe(false);
+    await act(async () => form.requestSubmit());
+    expect(onConfirm).not.toHaveBeenCalled();
+    await confirm();
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("still waits for a field that has to be filled in", async () => {
+    open(null, <TextField label="Why" name="why" required />);
+    await confirm();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("leaves a key that is held without effect", () => {
     open();
-    expect(fireEvent.keyDown(screen.getByRole("textbox", { name: "Why" }), { key: "Enter" })).toBe(false);
     expect(fireEvent.keyDown(button("Cancel")!, { key: "Enter", repeat: true })).toBe(false);
     expect(fireEvent.keyDown(button("Cancel")!, { key: "Enter" })).toBe(true);
   });
@@ -78,7 +107,6 @@ describe("ConfirmDialog", () => {
     expect(screen.getByRole("dialog", { description: /This can’t be undone/ })).toBeDefined();
     typeWord("Lake");
     await confirm();
-    fireEvent.submit(document.querySelector("form")!);
     expect((button("Suspend Event") as HTMLButtonElement).disabled).toBe(true);
     expect(onConfirm).not.toHaveBeenCalled();
     typeWord(" lake WEEKEND ");
@@ -99,7 +127,7 @@ describe("ConfirmDialog", () => {
     onConfirm.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     open();
     await confirm();
-    fireEvent.submit(document.querySelector("form")!);
+    fireEvent.click(button("Working…")!);
     fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect((button("Working…") as HTMLButtonElement).disabled).toBe(true);
     expect(onConfirm).toHaveBeenCalledTimes(1);

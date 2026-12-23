@@ -17,7 +17,7 @@ import { DetailFields } from "@/features/work/detail-fields";
 import { IssueColumns } from "@/features/work/issue-columns";
 import { emptyForm, type FormChoices, type IssueForm, toInput } from "@/features/work/issue-form";
 import { isUntouched, templateFor } from "@/features/work/issue-templates";
-import { helpFor } from "@/features/work/refusals";
+import { helpFor, titleFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
 import { forgetRequestKey, requestKeyFor } from "@/lib/request-key";
 import { useDraft, useIsReady } from "@/lib/use-draft";
@@ -104,7 +104,7 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
       />
       <form id={formId} ref={formRef} inert={!isReady} onSubmit={submit} className="flex flex-col gap-6">
         {refusal && (
-          <Note tone="red" role="alert" title="Not Created">
+          <Note tone="red" role="alert" title={titleFor(refusal, "Created")}>
             {refusal.message}
             {refusal.firstTry?.issueKey && (
               <>

@@ -11,7 +11,7 @@ import { changeComment, removeComment } from "@/features/work/actions";
 import { MAX_COMMENT, newCommentDraft } from "@/features/work/comment-form";
 import { useSayDone } from "@/features/work/done-card";
 import { EditForm } from "@/features/work/edit-form";
-import { helpFor, UNCERTAIN } from "@/features/work/refusals";
+import { helpFor, titleFor, UNCERTAIN } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
 import { useDraft } from "@/lib/use-draft";
 
@@ -55,7 +55,7 @@ export const OwnComment = ({ comment, whose, issueKey, people, memberId, header,
   const hasDraft = draft !== null && draft.body !== comment.body;
   const editLabel = hasDraft ? "Continue Editing" : "Edit";
   /** Changed in another tab, or by an agent for this person. Shown before it can be replaced. */
-  const isNewer = refusal !== null && draft !== null && comment.version > draft.version;
+  const isNewer = refusal !== null && draft !== null && comment.version > draft.version && comment.body !== draft.body;
 
   useEffect(() => {
     if (isOpen) form.current?.querySelector("textarea")?.focus();
@@ -145,7 +145,11 @@ export const OwnComment = ({ comment, whose, issueKey, people, memberId, header,
             error={helpFor(refusal, "body")}
           />
           {refusal && (
-            <Note tone={isNewer ? "amber" : "red"} role="alert" title="Not Saved">
+            <Note
+              tone={isNewer ? "amber" : "red"}
+              role="alert"
+              title={isNewer ? "Not Saved Yet" : titleFor(refusal, "Saved")}
+            >
               {isNewer
                 ? "This comment was changed after you opened it. Your text is still here. Save again to put it in place of the newer one."
                 : refusal.message}

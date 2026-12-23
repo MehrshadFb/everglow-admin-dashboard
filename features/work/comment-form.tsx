@@ -9,7 +9,7 @@ import { Note } from "@/components/ui/note";
 import { sendComment } from "@/features/work/actions";
 import { useSayDone } from "@/features/work/done-card";
 import { commentsHref } from "@/features/work/describe-issue";
-import { helpFor } from "@/features/work/refusals";
+import { helpFor, titleFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
 import { forgetRequestKey, requestKeyFor } from "@/lib/request-key";
 import { useDraft, useIsReady } from "@/lib/use-draft";
@@ -78,7 +78,7 @@ export const CommentForm = ({ issueKey, people, memberId, isFirstPage }: Comment
         }
       />
       {refusal && (
-        <Note tone="red" role="alert" title="Not Added">
+        <Note tone="red" role="alert" title={titleFor(refusal, "Added")}>
           {refusal.message}
         </Note>
       )}

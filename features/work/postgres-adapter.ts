@@ -56,13 +56,36 @@ const lendOnlyFresh = (pool: Pool) => {
 };
 
 /**
- * Prisma's adapter for Postgres, with two changes.
+ * Closes a transaction's connection once a query on it got no answer. Prisma gives it back to the pool as a healthy one
+ * whatever happened, and the transaction may still be open on it: what the next person saves would become part of that
+ * and be lost. When the connection closes, Postgres undoes what wasn't saved.
+ */
+const closeWhenSilent = (pool: Pool) => {
+  pool.on("connect", (connection) => {
+    const send = connection.query.bind(connection) as (...query: unknown[]) => unknown;
+    const giveUp = (error: Error) => {
+      // Only an error from Postgres has a severity. It is an answer, so the connection works.
+      if (!("severity" in error)) void connection.end();
+      throw error;
+    };
+    connection.query = ((...query: unknown[]) => {
+      const answer = send(...query);
+      // Without a promise the pool itself is asking, and it closes the connection after any error.
+      return answer instanceof Promise ? answer.catch(giveUp) : answer;
+    }) as Connection["query"];
+  });
+};
+
+/**
+ * Prisma's adapter for Postgres, with three changes.
  *
  * The queries of a transaction go one after the other. Prisma loads several relations of a record together, but a
  * transaction has one connection and pg 9 will refuse a second query on it. Until now pg lined them up itself, so this
  * makes nothing slower. Remove it once Prisma does this.
  *
- * And a server that was paused between two requests doesn't use connections that died meanwhile.
+ * A server that was paused between two requests doesn't use connections that died meanwhile.
+ *
+ * And a connection that stopped answering is closed, never used for the next request.
  */
 export const createPostgresAdapter = (...options: ConstructorParameters<typeof PrismaPg>) => {
   const factory = new PrismaPg(...options);
@@ -70,7 +93,9 @@ export const createPostgresAdapter = (...options: ConstructorParameters<typeof P
 
   factory.connect = async () => {
     const adapter = await connect();
-    lendOnlyFresh(adapter.underlyingDriver());
+    const pool = adapter.underlyingDriver();
+    lendOnlyFresh(pool);
+    closeWhenSilent(pool);
 
     const start = adapter.startTransaction.bind(adapter);
     adapter.startTransaction = async (isolationLevel) => oneAtATime(await start(isolationLevel));

@@ -54,11 +54,12 @@ export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: Reac
     return { ...column, count: column.count - cards.length + stayed.length + came.length, cards: [...came, ...stayed] };
   });
 
-  const move = async ({ issue: { key }, row, status: from }: Card, to: IssueStatus) => {
-    if (from === to) return;
+  /** `from` is where it was when someone took it or opened its menu. */
+  const move = async ({ issue: { key }, row, status }: Card, to: IssueStatus, from = status) => {
+    if (status === to) return;
     moved.current = key;
     setDone(null);
-    if (await change(row, "status", to)) setDone(`${key} moved to ${statusLabels[to]}`);
+    if (await change(row, "status", to, from)) setDone(`${key} moved to ${statusLabels[to]}`);
   };
 
   const stopDragging = () => {
@@ -106,7 +107,7 @@ export const Board = ({ columns, loadedAt }: { columns: Column[]; loadedAt: Reac
                   <IssueEditor key={card.issue.key} issue={card.row}>
                     <BoardCard
                       issue={card.issue}
-                      onMove={(to) => void move(card, to)}
+                      onMove={(to, from) => void move(card, to, from)}
                       onDragStart={(event) => {
                         event.dataTransfer.effectAllowed = "move";
                         event.dataTransfer.setData("text/plain", card.issue.key);

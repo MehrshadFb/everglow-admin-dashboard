@@ -2,7 +2,7 @@
 const MESSAGES = {
   ALREADY_CONNECTED: "This was connected before, and its key is shown only once.",
   ALREADY_DONE: "This agent did exactly this less than an hour ago, so it wasn't done again.",
-  CHANGED_SINCE: "Someone changed this after you opened it. Read it again, then save your change.",
+  CHANGED_SINCE: "This was changed after you opened it. Read it again, then save your change.",
   INVALID_INPUT: "Some of the values aren't allowed.",
   KEY_EXPIRED: "This agent's key has expired. Make a new one on the Agents page.",
   KEY_REVOKED: "This agent was revoked. Make a new key on the Agents page if it should come back.",

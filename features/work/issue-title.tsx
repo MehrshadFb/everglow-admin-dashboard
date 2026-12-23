@@ -16,11 +16,13 @@ type IssueTitleProps = {
 
 /** The title, to be changed where it stands: Enter or a press elsewhere saves it, Escape leaves it as it was. */
 export const IssueTitle = ({ memberId }: IssueTitleProps) => {
-  const { issue, form, change } = useIssueEditor();
+  const { issue, form, change, now } = useIssueEditor();
   const id = useId();
   const isReady = useIsReady();
-  // Kept until it is saved, so that an outage or a refusal doesn't lose it.
-  const [draft, setDraft] = useDraft(`${memberId}:title:${issue.key}`, "");
+  // Kept until it is saved, so that an outage or a refusal doesn't lose it. With the title it was written over: by the
+  // time it is sent someone else may have changed that, and they mustn't be overwritten without a word.
+  const [draft, setDraft] = useDraft(`${memberId}:title:${issue.key}`, { from: "", text: "" });
+  const text = draft?.text ?? form.title;
   const [isOpen, setIsOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
@@ -28,7 +30,7 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   /** Whether the focus goes back to the title. Not after a press elsewhere. */
   const isGivingBack = useRef(false);
-  const isEditing = isOpen || (!isSending && draft !== null && draft !== form.title);
+  const isEditing = isOpen || (!isSending && draft !== null && text !== form.title);
 
   useEffect(() => {
     if (isOpen) {
@@ -45,15 +47,16 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
   };
 
   const save = async () => {
-    const title = (draft ?? form.title).replace(/\s+/g, " ").trim();
+    const title = text.replace(/\s+/g, " ").trim();
     if (!title) return setIsEmpty(true);
     setIsEmpty(false);
     setIsOpen(false);
     setIsSending(true);
-    const isSaved = await change("title", title);
+    const isSaved = await change("title", title, draft?.from);
     setIsSending(false);
     // What was typed comes back with the field, behind the dialog that says why it wasn't saved.
-    if (isSaved) setDraft(null);
+    // It has been said what the title is now, so the next try may replace that.
+    setDraft(isSaved ? null : { from: now("title"), text });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -92,15 +95,15 @@ export const IssueTitle = ({ memberId }: IssueTitleProps) => {
         rows={1}
         maxLength={MAX_TITLE}
         enterKeyHint="done"
-        value={draft ?? form.title}
+        value={text}
         onChange={({ target }) => {
           setIsEmpty(false);
           setIsOpen(true);
-          setDraft(target.value);
+          setDraft({ from: draft?.from ?? form.title, text: target.value });
         }}
         onKeyDown={onKeyDown}
         // An empty title can't be saved, and someone who left didn't mean to be held up by it.
-        onBlur={() => isOpen && ((draft ?? form.title).trim() ? void save() : close())}
+        onBlur={() => isOpen && (text.trim() ? void save() : close())}
         className={`${look} block field-sizing-content w-[calc(100%+1rem)] resize-none bg-background text-gray-1000`}
       />
       {isEmpty && (
