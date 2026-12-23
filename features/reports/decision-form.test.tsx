@@ -92,6 +92,8 @@ describe("DecisionForm", () => {
     click("Remove Member");
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /^Delete Photos/ }));
+    // The ban can be lifted.
+    expect(screen.getByText(/can’t be undone/).textContent).toBe("The deletion can’t be undone.");
     await confirm("Remove Member");
     expect(decideReport).not.toHaveBeenCalled();
     typeWord("Petra.Lund");

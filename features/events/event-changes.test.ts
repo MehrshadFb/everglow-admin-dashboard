@@ -196,6 +196,9 @@ describe("an event that everyone has left", () => {
     expect(said(change)).toContain(
       "Suspending it closes them, and a daily job then deletes the event with its 214 photos.",
     );
+    expect(said(change)).toContain(
+      "You can restore the event here until it is deleted, but that alone doesn’t keep it.",
+    );
     expect(change.finalWord).toBe("Lake weekend");
 
     for (const changes of [{}, reported, { underReviewAt: review }]) {

@@ -138,6 +138,7 @@ const ReleaseDialog = (props: HoldDialogProps) => {
       title="Release Hold"
       about={about}
       finalWord={isCopyDeleted ? finalWord : null}
+      isOnlyDeletionFinal
       action="Release Hold"
       variant="error"
       onClose={onClose}

@@ -127,6 +127,15 @@ describe("EventActions", () => {
     expect(vi.mocked(endReview).mock.lastCall![0].shown.underReviewAt).toBe(at);
   });
 
+  it.each([
+    [{ suspendedAt: at }, "Restore Event", "The deletion can’t be undone."],
+    [{ underReviewAt: at }, "End Review", "This can’t be undone."],
+  ])("says what is final: %j", (state, label, final) => {
+    render(actions(state, "Lake weekend"));
+    open(label);
+    expect(screen.getByText(/can’t be undone/).textContent).toBe(final);
+  });
+
   it("asks for the title when photos are lost with it", async () => {
     vi.mocked(endReview).mockResolvedValue(null);
     render(actions({ underReviewAt: at }, "Lake weekend"));
