@@ -1,4 +1,4 @@
-import type { WorkErrorCode } from "@/features/work/work-error";
+import type { WorkError, WorkErrorCode } from "@/features/work/work-error";
 
 /** Why something wasn't saved, in words for the person who tried. */
 export type Refusal = {
@@ -7,6 +7,10 @@ export type Refusal = {
   next: "retry" | "reload" | "stop";
   /** What it was about was deleted meanwhile. */
   isGone?: boolean;
+  /** Nobody knows whether it happened. */
+  isUncertain?: boolean;
+  /** An earlier try with this form was saved after all, as this issue if it made one. The next try is a new one. */
+  firstTry?: { issueKey: string | null };
   /** The values that were refused, by the tracker's own names. */
   fields: string[];
 };
@@ -17,11 +21,14 @@ const refuse = (message: string, next: Refusal["next"] = "stop", fields: string[
   fields,
 });
 
-/** For when the answer got lost: it may have been saved, so nobody should send something new again blindly. */
-export const UNCERTAIN = refuse(
-  "There was no clear answer, so this may or may not have happened. Nothing you wrote is lost. Check in a new tab before you try again.",
-  "retry",
-);
+/** For when the answer got lost. Everything can be sent again: a form has its request key, and an edit its version. */
+export const UNCERTAIN: Refusal = {
+  ...refuse(
+    "There was no clear answer, so this may or may not have happened. Nothing you wrote is lost. Try again in a moment: it won’t be done twice.",
+    "retry",
+  ),
+  isUncertain: true,
+};
 
 /** The person's own access, asked for again with every change. */
 export const NOT_NOW = {
@@ -39,10 +46,29 @@ export const NOT_NOW = {
 /** Only an agent gets these, and it reads the WorkError's own words. */
 const AGENT_STOPPED = refuse("This agent can’t use the issue tracker any more, so nothing was saved.");
 
-const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
+/** Someone changed a form after a try that seemed to fail, and sent it again. */
+const savedBefore = (made: WorkError["made"]): Refusal => ({
+  ...(made && !made.commentId
+    ? refuse(
+        `Your first try did make an issue, ${made.issueKey}, without what you changed since. Add that there, or press Create Issue again to make another one.`,
+      )
+    : refuse(
+        "Your first try did add the comment, without what you changed since. Edit it there, or press Add Comment again to add this as another one.",
+        "reload",
+      )),
+  firstTry: { issueKey: made && !made.commentId ? made.issueKey : null },
+});
+
+const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT" | "SAVED_BEFORE">, Refusal> = {
+  ALREADY_CONNECTED: {
+    ...refuse(
+      "Your first try did connect an agent, and its key can’t be shown any more. Revoke that one on the Agents page, then press Connect Agent again.",
+    ),
+    firstTry: { issueKey: null },
+  },
   ALREADY_DONE: refuse("This was saved already.", "reload"),
   CHANGED_SINCE: refuse(
-    "Someone changed this after you opened it, so nothing was saved. Reload to see what it says now.",
+    "This was changed after you opened it, so nothing was saved. Reload to see what it says now.",
     "reload",
   ),
   KEY_EXPIRED: AGENT_STOPPED,
@@ -71,10 +97,22 @@ const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT">, Refusal> = {
 };
 
 /** The tracker's refusal in words that say what to do now. */
-export const describeRefusal = ({ code, fields }: { code: WorkErrorCode; fields: string[] }): Refusal =>
-  code === "INVALID_INPUT"
+export const describeRefusal = ({
+  code,
+  fields,
+  made,
+}: Pick<WorkError, "code" | "fields"> & Partial<Pick<WorkError, "made">>): Refusal => {
+  if (code === "SAVED_BEFORE") return savedBefore(made);
+  return code === "INVALID_INPUT"
     ? refuse("Something here can’t be saved. Look for the note under a field, then try again.", "stop", fields)
     : refusals[code];
+};
+
+/** What stands over a refusal. People read this first, so it never says that something failed when nobody knows. */
+export const titleFor = (refusal: Refusal, done: "Added" | "Connected" | "Created" | "Saved") => {
+  if (refusal.isUncertain) return `Not Sure It Was ${done}`;
+  return refusal.firstTry ? `${done} Already` : `Not ${done}`;
+};
 
 const fieldHelp: Record<string, string> = {
   title: "Write a title of 1 to 200 characters.",

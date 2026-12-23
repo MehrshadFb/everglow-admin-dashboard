@@ -1,5 +1,6 @@
 import type { PickOption } from "@/components/ui/pick-list";
 import { priorityLabels, statusLabels } from "@/features/work/describe-issue";
+import type { Unfit } from "@/features/work/find-to-link";
 import type { IssuePriority, IssueStatus } from "@/features/work/generated/enums";
 import type { FormChoices } from "@/features/work/issue-form";
 import { IssueKey, MemberName, PriorityIcon, StatusBadge } from "@/features/work/issue-marks";
@@ -48,6 +49,18 @@ export const assigneeOptions = (members: FormChoices["members"], memberId: strin
       };
     }),
 ];
+
+/** An issue that was asked for by its key and can't be chosen. */
+export const unfitOption = ({ key, title, reason }: Unfit): PickOption => ({
+  value: key,
+  label: title === null ? key : `${key} ${title}`,
+  look: (
+    <span className="block">
+      <IssueKey>{key}</IssueKey> {title}
+    </span>
+  ),
+  cannot: reason,
+});
 
 export const linkOption = ({ key, title, status }: IssueLink): PickOption => ({
   value: key,

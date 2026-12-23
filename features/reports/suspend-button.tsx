@@ -42,7 +42,10 @@ export const SuspendButton = ({ target, label, about, warning, consequences, mes
           onConfirm={() => finish("userId" in target ? suspendAccount(target) : suspendEvent(target), message, message)}
           onClose={close}
         >
-          <Consequences warning={warning ? { title: "Do This Last", text: warning } : undefined} texts={consequences} />
+          <Consequences
+            warnings={warning ? [{ title: "Do This Last", text: warning }] : undefined}
+            texts={consequences}
+          />
         </ConfirmDialog>
       )}
     </>

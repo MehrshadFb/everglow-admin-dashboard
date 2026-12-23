@@ -54,6 +54,7 @@ model Member {
   connections    AgentConnection[] @relation("person")
   actsThrough    AgentConnection[] @relation("agent")
   revoked        AgentConnection[] @relation("revokedBy")
+  requestKeys    RequestKey[]
 }
 
 /// One agent that may use the tracker for one person, with a key of its own. Never deleted, so the page can say who
@@ -212,6 +213,7 @@ model Issue {
   blocks    IssueBlock[] @relation("blocker")
 
   agentChanges AgentChange[]
+  requestKeys  RequestKey[]
 
   /// The list and the board read one status at a time, newest first.
   @@index([status, updatedAt(sort: Desc), id(sort: Desc)])
@@ -279,8 +281,29 @@ model Comment {
   actingFor    Member?       @relation("actingFor", fields: [actingForId], references: [id], onDelete: Restrict)
   mentions     Mention[]
   agentChanges AgentChange[]
+  requestKeys  RequestKey[]
 
   @@index([issueId, createdAt, id])
+}
+
+/// A key a form was sent with, saved in the transaction that made the issue or the comment, so that the same form sent
+/// again gets what the first one made. Two people may use the same key.
+model RequestKey {
+  memberId    String   @db.Uuid
+  key         String   @db.Uuid
+  /// SHA-256 of what was sent, to tell the same form from one that was changed since. Never the text.
+  fingerprint String
+  /// Filled in before the transaction ends.
+  issueId     String?  @db.Uuid
+  /// For a comment.
+  commentId   String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  member  Member   @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  issue   Issue?   @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, key])
 }
 
 /// A person or another issue named in an issue's description or in a comment. Worked out again at every save, so it

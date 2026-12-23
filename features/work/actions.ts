@@ -6,9 +6,8 @@ import { connectAgent, type ConnectAgentInput, revokeAgent } from "@/features/wo
 import { addComment, deleteComment, editComment } from "@/features/work/comments";
 import { createIssue } from "@/features/work/create-issue";
 import { type EditableIssue, toEditable } from "@/features/work/editable-issue";
+import { findToLink, type FoundToLink, type Relation } from "@/features/work/find-to-link";
 import { getIssue } from "@/features/work/get-issue";
-import type { IssueLink } from "@/features/work/issue-shape";
-import { listIssues } from "@/features/work/list-issues";
 import { describeRefusal, NOT_NOW, type Refusal } from "@/features/work/refusals";
 import { updateIssue, type UpdateIssueInput } from "@/features/work/update-issue";
 import { getWorkAccess } from "@/features/work/work-access";
@@ -64,9 +63,17 @@ const run = async <T>(
   }
 };
 
+/**
+ * Three forms make something new, and each sends the key of its form (lib/request-key.ts), because a browser sends a
+ * request again by itself when the connection drops. A page from before an update may send none.
+ */
+type RequestKey = string | undefined;
+
 /** The new issue's key. */
-export const addIssue = async (input: Parameters<typeof createIssue>[1]): Promise<Answer<string>> =>
-  run(async (actor) => (await createIssue(actor, input)).key);
+export const addIssue = async (
+  input: Parameters<typeof createIssue>[1],
+  requestKey: RequestKey,
+): Promise<Answer<string>> => run(async (actor) => (await createIssue(actor, input, { requestKey })).key);
 
 const requireText = (value: unknown) => {
   if (typeof value !== "string") throw new WorkError("NOT_FOUND");
@@ -81,12 +88,11 @@ export const saveIssue = async (key: string, input: UpdateIssueInput): Promise<A
   );
 
 /** The issues that match, for choosing one. Null when nobody could look. */
-export const searchIssues = async (search: string): Promise<IssueLink[] | null> => {
+export const searchIssues = async (key: string, relation: Relation, search: string): Promise<FoundToLink | null> => {
   const actor = await whoAsks();
   if ("message" in actor) return null;
   try {
-    const { issues } = await listIssues(actor, { search: requireText(search), limit: 8 });
-    return issues.map(({ key, title, status }) => ({ key, title, status }));
+    return await findToLink(actor, requireText(key), { relation, search: requireText(search) });
   } catch (error) {
     if (!(error instanceof WorkError)) throw error;
     if (error.code === "UNAVAILABLE") console.error(error.message);
@@ -94,9 +100,9 @@ export const searchIssues = async (search: string): Promise<IssueLink[] | null> 
   }
 };
 
-export const sendComment = async (key: string, body: string): Promise<Answer<null>> =>
+export const sendComment = async (key: string, body: string, requestKey: RequestKey): Promise<Answer<null>> =>
   run(async (actor) => {
-    await addComment(actor, requireText(key), { body });
+    await addComment(actor, requireText(key), { body }, { requestKey });
     return null;
   });
 
@@ -114,8 +120,8 @@ export const removeComment = async (at: CommentAt): Promise<Answer<null>> =>
   });
 
 /** Lets an agent act for whoever asks. Answers with its key, which can't be read again. */
-export const connectOwnAgent = async (input: ConnectAgentInput): Promise<Answer<string>> =>
-  run(async (actor) => (await connectAgent(actor, input)).key);
+export const connectOwnAgent = async (input: ConnectAgentInput, requestKey: RequestKey): Promise<Answer<string>> =>
+  run(async (actor) => (await connectAgent(actor, input, { requestKey })).key);
 
 /** Stops an agent at once: one of your own, or anyone's when you are staff. */
 export const stopAgent = async (connectionId: string): Promise<Answer<null>> =>

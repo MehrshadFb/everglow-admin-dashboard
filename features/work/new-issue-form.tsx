@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
@@ -16,8 +17,9 @@ import { DetailFields } from "@/features/work/detail-fields";
 import { IssueColumns } from "@/features/work/issue-columns";
 import { emptyForm, type FormChoices, type IssueForm, toInput } from "@/features/work/issue-form";
 import { isUntouched, templateFor } from "@/features/work/issue-templates";
-import { helpFor } from "@/features/work/refusals";
+import { helpFor, titleFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
+import { forgetRequestKey, requestKeyFor } from "@/lib/request-key";
 import { useDraft, useIsReady } from "@/lib/use-draft";
 
 type NewIssueFormProps = {
@@ -32,7 +34,8 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
   const router = useRouter();
   const formId = useId();
   const isReady = useIsReady();
-  const [draft, setDraft] = useDraft(`${memberId}:new-issue:${parent ?? ""}`, emptyForm);
+  const draftKey = `${memberId}:new-issue:${parent ?? ""}`;
+  const [draft, setDraft] = useDraft(draftKey, emptyForm);
   /** What was created, still on the screen until the new issue's page is. */
   const [created, setCreated] = useState<IssueForm | null>(null);
   const [isDiscarding, setIsDiscarding] = useState(false);
@@ -62,8 +65,10 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
     event.preventDefault();
     // Cmd+Enter sends a form also when its button is switched off.
     if (isWorking) return;
-    const answer = await send(() => addIssue(toInput(form)));
-    if (!answer || answer.refusal) return;
+    const answer = await send(() => addIssue(toInput(form), requestKeyFor(draftKey)));
+    if (!answer) return;
+    if (!answer.refusal || answer.refusal.firstTry) forgetRequestKey(draftKey);
+    if (answer.refusal) return;
     setCreated(form);
     setDraft(null);
     router.push(issueHref(answer.saved));
@@ -73,6 +78,7 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
   const cancel = () => (draft ? setIsDiscarding(true) : router.push(cancelHref));
   const discard = async () => {
     setDraft(null);
+    forgetRequestKey(draftKey);
     router.push(cancelHref);
     return null;
   };
@@ -98,8 +104,16 @@ export const NewIssueForm = ({ choices, parent, memberId }: NewIssueFormProps) =
       />
       <form id={formId} ref={formRef} inert={!isReady} onSubmit={submit} className="flex flex-col gap-6">
         {refusal && (
-          <Note tone="red" role="alert" title="Not Created">
+          <Note tone="red" role="alert" title={titleFor(refusal, "Created")}>
             {refusal.message}
+            {refusal.firstTry?.issueKey && (
+              <>
+                {" "}
+                <Link href={issueHref(refusal.firstTry.issueKey)} className="font-medium underline">
+                  Open {refusal.firstTry.issueKey}
+                </Link>
+              </>
+            )}
           </Note>
         )}
         <IssueColumns

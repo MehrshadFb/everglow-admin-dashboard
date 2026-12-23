@@ -5,7 +5,8 @@ vi.mock("@/lib/env", () => ({
   getEnv: () => ({
     APP_BASE_URL: "https://admin.example.com",
     AUTH0_SECRET: "0".repeat(64),
-    WORK_DATABASE_URL: inject("workDatabaseUrl"),
+    // A test can put something between itself and the database.
+    WORK_DATABASE_URL: process.env.WORK_DATABASE_URL ?? inject("workDatabaseUrl"),
   }),
 }));
 

@@ -3,6 +3,9 @@ import { Note } from "@/components/ui/note";
 import { TimeAgo } from "@/components/ui/time";
 import type { ReportAboutCaller } from "@/lib/api/reports";
 
+/** A status that is newer than this dashboard counts as open: better handed over once too often than left. */
+const isMaybeOpen = ({ status }: Pick<ReportAboutCaller, "status">) => status === "OPEN" || status === "UNKNOWN";
+
 /**
  * Reports about the person looking, which another moderator has to handle. The API says only that they exist, so this
  * can't say more: who filed one, or why, would tell the person it is about. So would its legal limit, which the API
@@ -10,7 +13,7 @@ import type { ReportAboutCaller } from "@/lib/api/reports";
  */
 export const ReportsAboutYou = ({ reports, now }: { reports: ReportAboutCaller[]; now: number }) => {
   if (reports.length === 0) return null;
-  const handOver = reports.some((report) => report.status === "OPEN" && report.waitsForAnotherModerator);
+  const handOver = reports.some((report) => isMaybeOpen(report) && report.waitsForAnotherModerator);
 
   return (
     <Note
@@ -24,7 +27,7 @@ export const ReportsAboutYou = ({ reports, now }: { reports: ReportAboutCaller[]
         {reports.map(({ id, status, createdAt, waitsForAnotherModerator }) => (
           <li key={id}>
             <span className="font-mono text-[13px] wrap-anywhere">{id}</span>
-            {status === "OPEN" ? " · Filed " : " · Closed, filed "}
+            {isMaybeOpen({ status }) ? " · Filed " : " · Closed, filed "}
             <span className="lowercase">
               <TimeAgo at={createdAt} now={now} />
             </span>

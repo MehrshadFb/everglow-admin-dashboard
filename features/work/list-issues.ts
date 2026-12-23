@@ -32,6 +32,9 @@ const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 /** Each word is looked for in every issue, so a search with a hundred of them would keep the database from the others. */
 const MAX_WORDS = 10;
 
+/** The number of the one issue that a search asks for, by its key or its bare number. */
+export const readSearchedNumber = (search: string) => readIssueKey(search) ?? readIssueKey(`EV-${search}`);
+
 /**
  * Every word has to be in the title or the description, up to the first ten different ones. A key or a bare number also
  * finds that issue.
@@ -42,7 +45,7 @@ const matchSearch = (search: string): Prisma.IssueWhereInput => {
     const contains = { contains: escapeLike(word), mode: "insensitive" } as const;
     return { OR: [{ title: contains }, { description: contains }] };
   });
-  const number = readIssueKey(search) ?? readIssueKey(`EV-${search}`);
+  const number = readSearchedNumber(search);
   return number === null ? { AND: everyWord } : { OR: [{ number }, { AND: everyWord }] };
 };
 
@@ -70,24 +73,38 @@ const matchFilter = (filter: z.output<typeof filterSchema>): Prisma.IssueWhereIn
   return { AND: conditions };
 };
 
-/** Last updated first. An issue updated while someone pages moves to the top, so they see it on their next visit. */
+/**
+ * Last updated first. An issue updated while someone pages moves to the top, so they see it on their next visit.
+ *
+ * The issue whose key was searched stands before all of them, because any later one that only names it would push it
+ * down. It is the first of the page, so ask for at least two.
+ */
 export const listIssues = async (_actor: Actor, input: ListIssuesInput = {}) => {
   const { cursor, limit, ...filter } = parseInput(listSchema, input);
   const after = readCursor(cursor);
 
-  const rows = await withWorkDatabase((db) =>
-    db.issue.findMany({
+  const number = readSearchedNumber(filter.search ?? "");
+  const where = matchFilter(filter);
+  const select = { id: true, ...issueSummarySelect, subIssues: { select: { status: true } } } as const;
+
+  const { asked, rows } = await withWorkDatabase(async (db) => {
+    const asked =
+      number !== null && !after ? await db.issue.findFirst({ where: { AND: [where, { number }] }, select }) : null;
+    const rows = await db.issue.findMany({
       where: {
-        AND: matchFilter(filter),
+        AND: where,
+        NOT: number === null ? undefined : { number },
         OR: after ? [{ updatedAt: { lt: after.at } }, { updatedAt: after.at, id: { lt: after.id } }] : undefined,
       },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       take: limit + 1,
-      select: { id: true, ...issueSummarySelect, subIssues: { select: { status: true } } },
-    }),
-  );
-  const { page, nextCursor } = toPage(rows, limit, ({ updatedAt, id }) => ({ at: updatedAt, id }));
-  const issues = page.map(({ id: _, subIssues, ...row }) => ({
+      select,
+    });
+    return { asked, rows };
+  });
+  const room = asked ? Math.max(limit - 1, 1) : limit;
+  const { page, nextCursor } = toPage(rows, room, ({ updatedAt, id }) => ({ at: updatedAt, id }));
+  const issues = [...(asked ? [asked] : []), ...page].map(({ id: _, subIssues, ...row }) => ({
     ...toIssue(row),
     subIssueProgress: progressOf(subIssues),
   }));

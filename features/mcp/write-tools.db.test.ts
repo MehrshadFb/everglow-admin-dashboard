@@ -159,6 +159,12 @@ describe("update_issue", () => {
     const { sam, agent } = await setUp();
     const issue = await addIssue(sam);
     await updateIssue(sam, issue.key, { version: issue.version, title: "A person's title" });
+    const again = await agent.call("update_issue", {
+      key: issue.key,
+      version: issue.version,
+      title: "A person's title",
+    });
+    expect(again.isError).toBeFalsy();
     const refused = await agent.call("update_issue", { key: issue.key, version: issue.version, title: "Mine" });
     expect(refused).toMatchObject({ isError: true, text: expect.stringContaining("get_issue") });
     expect((await getIssue(sam, issue.key)).title).toBe("A person's title");
