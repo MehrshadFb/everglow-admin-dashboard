@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
+import { type LostAnswer, useLostAnswer } from "@/components/ui/lost-answer";
 import { Note } from "@/components/ui/note";
 import { isSameWord } from "@/lib/confirm-word";
 
@@ -37,7 +38,10 @@ type ConfirmDialogProps = {
 /** The second click of a double click can land on the button of a dialog that the first one opened. */
 const DOUBLE_CLICK_MS = 600;
 
-/** Says what an action will do and does it only on a second click. A refusal stays in the dialog. */
+/**
+ * Says what an action will do and does it only on a second click. A refusal stays in the dialog, or is said on its own
+ * when the page goes away under it.
+ */
 export const ConfirmDialog = ({
   title,
   about,
@@ -52,6 +56,10 @@ export const ConfirmDialog = ({
   const form = useRef<HTMLFormElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const openedAt = useRef(0);
+  const tellLost = useLostAnswer();
+  const isGone = useRef(false);
+  /** The refusal it shows, until someone has closed it. */
+  const unread = useRef<LostAnswer | null>(null);
   const [typed, setTyped] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -63,28 +71,48 @@ export const ConfirmDialog = ({
     cancel.current?.focus();
   }, []);
 
+  useEffect(() => {
+    isGone.current = false;
+    return () => {
+      isGone.current = true;
+      // An error page can take the place of the page in the moment the answer comes.
+      if (unread.current) tellLost(unread.current);
+      unread.current = null;
+    };
+  }, [tellLost]);
+
+  const close = () => {
+    unread.current = null;
+    onClose();
+  };
+
   const confirm = async () => {
     if (!form.current || isBusy || !isTyped || Date.now() - openedAt.current < DOUBLE_CLICK_MS) return;
     if (!form.current.reportValidity()) return;
     const fields = new FormData(form.current);
+    const page = window.location.href;
+    unread.current = null;
     setIsBusy(true);
     setRefusal(null);
     const result = await onConfirm(fields);
     setIsBusy(false);
-    if (result) setRefusal(result);
-    else onClose();
+    if (!result) return onClose();
+    const answer = { action, about, refusal: result, page };
+    if (isGone.current) return tellLost(answer);
+    unread.current = answer;
+    setRefusal(result);
   };
 
   const reload = () => {
     router.refresh();
-    onClose();
+    close();
   };
 
   return (
     <Dialog
       title={title}
       about={about}
-      onClose={onClose}
+      onClose={close}
       isBusy={isBusy}
       step={
         finalWord !== null && (
@@ -102,7 +130,7 @@ export const ConfirmDialog = ({
       }
       footer={
         <>
-          <Button ref={cancel} size="large" onClick={onClose} disabled={isBusy}>
+          <Button ref={cancel} size="large" onClick={close} disabled={isBusy}>
             {refusal && refusal.next !== "retry" ? "Close" : "Cancel"}
           </Button>
           {refusal?.next === "reload" && (

@@ -3,6 +3,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { LostAnswerProvider } from "@/components/ui/lost-answer";
 import { ToastProvider } from "@/components/ui/toast";
 import { readTheme, THEME_COOKIE, themeAttribute } from "@/lib/theme";
 import "./globals.css";
@@ -18,7 +19,9 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
   return (
     <html lang="en" data-theme={themeAttribute(theme)} className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="text-sm antialiased">
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <LostAnswerProvider>{children}</LostAnswerProvider>
+        </ToastProvider>
       </body>
     </html>
   );

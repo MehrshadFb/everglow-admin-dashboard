@@ -22,7 +22,7 @@ type DialogProps = {
   footer: ReactNode;
   /** Escape was pressed, or the browser closed it. */
   onClose: () => void;
-  /** Something is on its way that closing wouldn't stop, so Escape does nothing. */
+  /** Something is on its way that closing wouldn't stop, so it stays until the answer is here. */
   isBusy?: boolean;
 };
 
@@ -70,15 +70,19 @@ export const Dialog = ({ title, about, children, step, footer, onClose, isBusy =
       aria-labelledby={titleId}
       // The focus starts on Cancel, so this is how a screen reader gets to say what it is about.
       aria-describedby={contentId}
+      // Browsers let a second Escape through whatever `onCancel` says, but not past this.
+      closedby={isBusy ? "none" : undefined}
       onKeyDown={ignoreHeldEnter}
       onCancel={(event) => {
         event.preventDefault();
         if (!isBusy) onClose();
       }}
-      // Browsers let a second Escape through whatever the page says. This also arrives late, when React has already
-      // opened it again, as it does once in development.
+      // This also arrives late, when React has already opened it again, as it does once in development.
       onClose={(event) => {
-        if (!event.currentTarget.open) onClose();
+        if (event.currentTarget.open) return;
+        // A browser too old for `closedby` has let the second Escape through.
+        if (isBusy) event.currentTarget.showModal();
+        else onClose();
       }}
       className="m-auto max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-120 flex-col overflow-hidden rounded-card bg-background p-0 text-gray-1000 shadow-dialog backdrop:bg-overlay open:flex"
     >
