@@ -58,6 +58,38 @@ describe("verdictsFor", () => {
       expect(warning(null)).toBe("Report It First");
       expect(warning("2026-12-18T09:00:00.000Z")).toBeUndefined();
     });
+
+    it("says where to record a report to the authorities", () => {
+      const { warning } = offered({ targetType: "EVENT", reason: "CHILD_SAFETY", authorityReportedAt: null })!;
+      expect(warning?.text).toContain("Record Authority Report, under Keep as Evidence");
+    });
+
+    it.each(["MEMBER", "EVENT"] as const)(
+      "warns that an event nobody is in can go, for a report on a %s",
+      (targetType) => {
+        const { consequences, finalWord } = offered({
+          targetType,
+          reason: "CHILD_SAFETY",
+          eventTitle: "Lake weekend",
+          lossIfDismissed: { photos: 3, event: true },
+        })!;
+        expect(consequences.join(" ")).toContain(
+          "Nobody is in “Lake weekend” any more. Once no open report or review keeps it, it is deleted for good",
+        );
+        expect(finalWord).toBe("Lake weekend");
+      },
+    );
+
+    it.each([
+      ["the event stays", { photos: 0, event: false }],
+      // A suspension keeps the photos, and a report on a member never held them.
+      ["only a dismissal would delete photos", { photos: 3, event: false }],
+      ["the API doesn't say", null],
+    ])("says nothing of the event when %s", (_name, lossIfDismissed) => {
+      const { consequences, finalWord } = offered({ targetType: "EVENT", reason: "CHILD_SAFETY", lossIfDismissed })!;
+      expect(consequences.join(" ")).not.toContain("deleted");
+      expect(finalWord).toBeNull();
+    });
   });
 
   it("deletes a member's other photos to begin with only for child safety", () => {

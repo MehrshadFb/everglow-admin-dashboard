@@ -200,14 +200,29 @@ const upheldOnce = (report: Decided) => {
 /** A photo has its removal, which upholds the report too. */
 const canUphold = ({ targetType, reason }: Decided) => targetType !== "PHOTO" && reason === "CHILD_SAFETY";
 
-const upholdReport = (report: Decided): Verdict => ({
-  value: "UPHOLD",
-  label: "Uphold Report",
-  description: upheldOnce(report),
-  consequences: ["The report closes as upheld. That removes nothing and tells nobody.", ONLY_THIS_ONE],
-  done: `The report on ${nameTarget(report)} is upheld.`,
-  finalWord: null,
-});
+const upholdReport = (report: Decided): Verdict => {
+  const { eventTitle, lossIfDismissed } = report;
+  const label = "Uphold Report";
+  // All that is certain: nobody is in the event, and only reports or a review keep it. Upholding closes fewer reports
+  // than a dismissal and ends no review, so this can't say that the event goes with this one.
+  const canLoseEvent = lossIfDismissed?.event === true;
+  return {
+    value: "UPHOLD",
+    label,
+    description: upheldOnce(report),
+    consequences: [
+      "The report closes as upheld. That by itself removes nothing and tells nobody.",
+      ONLY_THIS_ONE,
+      ...(canLoseEvent
+        ? [
+            `Nobody is in “${eventTitle}” any more. Once no open report or review keeps it, it is deleted for good within a day, with everything in it, unless someone joins it first.`,
+          ]
+        : []),
+    ],
+    done: `The report on ${nameTarget(report)} is upheld.`,
+    finalWord: canLoseEvent ? confirmWord(eventTitle, label) : null,
+  };
+};
 
 /** One report of these kinds hides a photo or a cover by itself. */
 const hidesAtOnce = (reason: Decided["reason"]) =>
@@ -371,7 +386,7 @@ const dismiss = (report: Decided): Verdict => {
 
 const REPORT_FIRST = {
   title: "Report It First",
-  text: "No report to the authorities is recorded here. If this is child sexual abuse material, report it and record the number first.",
+  text: "No report to the authorities is recorded here. If this is child sexual abuse material, report it first. Then record the number with Record Authority Report, under Keep as Evidence.",
 };
 
 const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
