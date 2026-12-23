@@ -16,7 +16,7 @@ How to put this dashboard on [Vercel](https://vercel.com/docs) with the issue tr
 1. **It has the admin routes.** Run this:
 
    ```bash
-   curl -s -o /dev/null -w '%{http_code}\n' https://api.example.com/admin/me
+   curl -s -o /dev/null -w '%{http_code}\n' https://api.example.com/api/v2/admin/me
    ```
 
    _It worked if_ it prints `401`: the route is there and wants a sign-in. `404` means the address is wrong or the API is too old.
