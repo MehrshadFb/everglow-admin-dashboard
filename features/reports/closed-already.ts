@@ -4,7 +4,7 @@ import { describeRefusal } from "@/features/changes/refusals";
 import { describeClosing } from "@/features/reports/describe-report";
 import { getAdminMe } from "@/lib/api/admin-me";
 import { ApiError } from "@/lib/api/api-error";
-import { getReport, type Report } from "@/lib/api/reports";
+import { getReport, isPartial, type Report } from "@/lib/api/reports";
 import { serverNow } from "@/lib/time";
 
 type Decision = { action: "REMOVE_PHOTO" | "DISMISS" } | { action: "REMOVE_MEMBER"; photos: "KEEP" | "DELETE" };
@@ -39,7 +39,7 @@ export const answerForClosed = async (
 ): Promise<Refusal | null> => {
   try {
     const [report, staff] = await Promise.all([getReport(reportId), getAdminMe()]);
-    if (report.status === "OPEN") return describeRefusal(error);
+    if (isPartial(report) || report.status === "OPEN") return describeRefusal(error);
     if (isTheirDecision(report, staff.id, decision)) return null;
     return {
       message: `This report is closed already. ${describeClosing(report, staff.id)} Reload to see it.`,

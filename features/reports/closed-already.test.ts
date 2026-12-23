@@ -86,6 +86,12 @@ describe("a decision on a report that is closed already", () => {
     expect(answer!.message).not.toMatch(/closed|removed|dismissed/i);
   });
 
+  it("doesn't guess from a report that is newer than this dashboard", async () => {
+    vi.mocked(getReport).mockResolvedValue({ isPartial: true, id: reportId, status: "UNKNOWN", queue: "PLATFORM" });
+    const answer = await decideReport({ reportId, action: "REMOVE_PHOTO" });
+    expect(answer!.message).toBe("This report is closed already. Reload to see how.");
+  });
+
   it.each([
     ["the report", () => vi.mocked(getReport).mockRejectedValue(refusal("UNREACHABLE", 0))],
     ["who this is", () => (closed(), vi.mocked(getAdminMe).mockRejectedValue(refusal("UNREACHABLE", 0)))],
