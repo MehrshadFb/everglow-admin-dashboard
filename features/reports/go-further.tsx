@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { EMPTY_EVENT_GOES } from "@/features/events/empty-event";
 import { SuspendButton } from "@/features/reports/suspend-button";
 import { suspendEvent, verdictsFor } from "@/features/reports/verdicts";
 import type { Report } from "@/lib/api/reports";
@@ -40,6 +41,7 @@ export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
             consequences={[
               `${username ? `@${username}` : "This account"} can’t do anything on Everglow any more but read and delete their own account. The events they organize alone are suspended too.`,
               "Open reports about them as a member close as upheld. Reports on their photos stay open.",
+              EMPTY_EVENT_GOES,
               "A moderator can lift the suspension on the account’s page.",
             ]}
             message={`${username ? `@${username}` : "The account"} is suspended.`}

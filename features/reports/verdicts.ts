@@ -1,3 +1,4 @@
+import { EMPTY_EVENT_GOES } from "@/features/events/empty-event";
 import { describeSubject, isModeratorsOnly, nameTarget } from "@/features/reports/describe-report";
 import { isHeld } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
@@ -50,9 +51,11 @@ const wordFor = ({ targetType, evidence, eventTitle }: Decided, action: string) 
 
 /** The other reports on the same photo or member are decided with this one. */
 const othersUpheld = ({ targetType }: Decided) =>
-  targetType === "PHOTO"
-    ? "Other open reports on this photo close as upheld too."
-    : "Other reports of this cover as an intimate image close as upheld too. The event’s other reports stay open.";
+  `${
+    targetType === "PHOTO"
+      ? "Other open reports on this photo close as upheld too."
+      : "Other reports of this cover as an intimate image close as upheld too. The event’s other reports stay open."
+  } ${EMPTY_EVENT_GOES}`;
 
 const ourCopy = ({ reason }: Decided, isKept: boolean) => {
   if (reason === "CHILD_SAFETY") return "Our own copy stays as evidence";
@@ -175,7 +178,7 @@ const removeMember = (report: Decided, now: number): Verdict => {
     consequences: [
       `${capitalized(subject)} is removed from “${eventTitle}” and can’t join it again, unless an organizer lifts the ban. They are told, but not why.`,
       ...photoGoes,
-      `Other open reports about them as a member${targetType === "PHOTO" ? ", and on this photo," : ""} close as upheld too.`,
+      `Other open reports about them as a member${targetType === "PHOTO" ? ", and on this photo," : ""} close as upheld too. ${EMPTY_EVENT_GOES}`,
       "Reports they filed in this event stop counting if the organizers still have them: those for nudity or violence come to moderators, the others close as dismissed.",
     ],
     done: `${capitalized(subject)} is removed from “${eventTitle}”.`,

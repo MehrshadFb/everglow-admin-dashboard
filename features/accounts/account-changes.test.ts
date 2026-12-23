@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describePerson, suspensionOf } from "@/features/accounts/account-changes";
+import { EMPTY_EVENT_GOES } from "@/features/events/empty-event";
 import { sampleOpenAccount } from "@/testing/sample-account";
 
 const { events } = sampleOpenAccount();
@@ -26,6 +27,10 @@ describe("suspensionOf", () => {
   it("says nothing about events when there are none to suspend", () => {
     expect(says([])).not.toMatch(/organize|nobody else/);
     expect(says([{ ...own!, status: "SUSPENDED" }])).not.toMatch(/organize|nobody else/);
+  });
+
+  it("says what becomes of an event that nobody is in any more", () => {
+    expect(suspensionOf(sampleOpenAccount())).toContain(EMPTY_EVENT_GOES);
   });
 
   it("doesn't count when the page has only some of their events", () => {

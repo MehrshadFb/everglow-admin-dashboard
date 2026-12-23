@@ -3,6 +3,10 @@ import { restoredGalleryOf } from "@/features/events/restored-gallery";
 import type { DecidableEvent, EventDetail, EventLoss } from "@/lib/api/events";
 import { countPhotos } from "@/lib/format-count";
 
+/** For a decision that closes reports on a page that doesn't know whether anybody is still in the event. */
+export const EMPTY_EVENT_GOES =
+  "An event that nobody is in any more is deleted within a day, if only the reports this closes kept it.";
+
 /**
  * An event that everyone has left, as when its only organizer deletes their account while a report is open. Everglow's
  * daily job deletes it once no review and no open report keeps it. A suspension doesn't.
