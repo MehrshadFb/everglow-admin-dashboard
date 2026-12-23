@@ -2,9 +2,15 @@ import type { Refusal } from "@/components/ui/confirm-dialog";
 import type { LastStaffChangeDto } from "@/lib/api/generated";
 import { formatAgo, serverNow } from "@/lib/time";
 
+/**
+ * These don't say that nothing was done: a browser can send a request again by itself, and then the refusal is of the
+ * second one, after the first one worked. An ended sign-in is the exception, since it turns away both.
+ */
 const refusals = {
+  /** Ours: these values never went to Everglow. */
+  INVALID: { message: "Everglow can’t take this as it is, so nothing was sent.", next: "stop" },
   REPORT_ALREADY_RESOLVED: {
-    message: "Someone else closed this report first, so nothing was done. Reload to see what they decided.",
+    message: "This report is closed already. Reload to see how.",
     next: "reload",
   },
   REPORTED_MEMBER_GONE: {
@@ -16,7 +22,7 @@ const refusals = {
     message: "There is no photo left to remove. Reload to see what is left to decide.",
     next: "reload",
   },
-  NOT_FOUND: { message: "It doesn’t exist any more, so nothing was done. Reload to see what is left.", next: "reload" },
+  NOT_FOUND: { message: "It doesn’t exist any more. Reload to see what is left.", next: "reload" },
   LAST_ORGANIZER: {
     message: "They are the event’s only organizer, so they can’t be removed. Suspend the event or the account instead.",
     next: "stop",
@@ -39,13 +45,13 @@ const refusals = {
     message: "This account belongs to a moderator, and those can’t be suspended.",
     next: "stop",
   },
-  PLATFORM_MODERATOR_ONLY: { message: "Your account no longer has access, so nothing was done.", next: "stop" },
-  ACCOUNT_SUSPENDED: { message: "Your account no longer has access, so nothing was done.", next: "stop" },
+  PLATFORM_MODERATOR_ONLY: { message: "Your account no longer has access.", next: "stop" },
+  ACCOUNT_SUSPENDED: { message: "Your account no longer has access.", next: "stop" },
   UNAUTHORIZED: {
     message: "Your sign-in ended, so nothing was done. Sign in again in a new tab, then try again here.",
     next: "retry",
   },
-  RATE_LIMIT_EXCEEDED: { message: "Too many requests, so nothing was done. Try again in a minute.", next: "retry" },
+  RATE_LIMIT_EXCEEDED: { message: "Too many requests. Try again in a minute.", next: "retry" },
 } satisfies Record<string, Refusal>;
 
 /** Whether the API said that this person may use none of the staff pages any more. */
@@ -92,7 +98,7 @@ export const describeRefusal = ({ code, status, getLastChange }: ApiRefusal): Re
   if (Object.hasOwn(refusals, code)) return refusals[code as keyof typeof refusals];
   // The API turned it down, for a reason this dashboard doesn't know.
   if (status !== null && status >= 400 && status < 500) {
-    return { message: "Everglow didn’t accept this, so nothing was done.", next: "stop" };
+    return { message: "Everglow didn’t accept this. Reload to see how things are now.", next: "reload" };
   }
   return UNCERTAIN;
 };
