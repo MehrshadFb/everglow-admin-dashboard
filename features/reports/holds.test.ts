@@ -42,12 +42,20 @@ describe("holds", () => {
   it.each([
     ["UTC", ["2026-12-19", "2027-03-18", "2029-12-17"]],
     ["America/Los_Angeles", ["2026-12-19", "2027-03-18", "2029-12-17"]],
-    ["Pacific/Kiritimati", ["2026-12-20", "2027-03-19", "2029-12-18"]],
+    ["Pacific/Kiritimati", ["2026-12-20", "2027-03-19", "2029-12-17"]],
   ])("offers only days the API takes, in the future and at most 3 years away: %s", (zone, days) => {
     vi.stubEnv("TZ", zone);
     const { first, usual, last } = holdDays(now);
     expect([first, usual, last]).toEqual(days);
     expect(endOfDay(first)).toBeGreaterThan(now);
     expect(endOfDay(last)).toBeLessThan(Date.parse("2029-12-18T10:00:00.000Z"));
+  });
+
+  it("stays within 3 years late on a day that has 25 hours by then", () => {
+    vi.stubEnv("TZ", "America/Toronto");
+    // 11:30 PM on November 4, which is when the clocks go back in 2029.
+    const { last } = holdDays(Date.parse("2026-11-05T04:30:00.000Z"));
+    expect(last).toBe("2029-11-03");
+    expect(endOfDay(last)).toBeLessThan(Date.parse("2029-11-05T04:30:00.000Z"));
   });
 });

@@ -1,5 +1,5 @@
 import type { Report } from "@/lib/api/reports";
-import { DAY, dayOf } from "@/lib/time";
+import { DAY, dayOf, HOUR } from "@/lib/time";
 
 export type HoldReason = NonNullable<Report["holdReason"]>;
 
@@ -9,6 +9,9 @@ export const holdReasonLabels: Record<HoldReason, string> = {
   LAW_ENFORCEMENT: "Police or a preservation request",
   LEGAL: "Legal advice or a court case",
 };
+
+/** The day on which the clocks go back. */
+const LONGEST_DAY = DAY + HOUR;
 
 /** The API keeps a report this long after it went to the authorities, whatever else is set. */
 const AUTHORITY_HOLD = 365 * DAY;
@@ -40,5 +43,5 @@ export const holdDays = (now: number) => {
   const latest = new Date(now);
   latest.setUTCFullYear(latest.getUTCFullYear() + 3);
   // A preservation request asks for 90 days.
-  return { first: dayOf(now + DAY), usual: dayOf(now + 90 * DAY), last: dayOf(latest.getTime() - DAY) };
+  return { first: dayOf(now + DAY), usual: dayOf(now + 90 * DAY), last: dayOf(latest.getTime() - LONGEST_DAY) };
 };
