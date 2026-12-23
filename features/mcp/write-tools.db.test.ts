@@ -136,9 +136,48 @@ describe("create_issue", () => {
   it("says which choices there are, and which values can't be used", async () => {
     const { agent } = await setUp();
     expect((await agent.call("create_issue", { ...NEW, area: "Backend" })).text).toContain('"API"');
-    expect((await agent.call("create_issue", { ...NEW, parent: "EV-999999" })).text).toContain("parent");
     expect((await agent.call("create_issue", { title: "No type" })).text).toContain("type");
     expect((await agent.call("create_issue", { ...NEW, title: "\u200B\u2060" })).text).toContain("title");
+  });
+});
+
+describe("a value the tracker refuses", () => {
+  it.each([
+    ["a title of spaces", { title: "  " }, ["title: it is empty", "200 characters"]],
+    ["a title that can't be saved", { title: "a\0b" }, ["title:", "leave it out"]],
+    ["a description that can't be saved", { description: "a\0b" }, ["description:", "leave it out"]],
+    ["a parent that isn't there", { parent: "EV-999999" }, ["parent: there is no issue", "search_issues", '"none"']],
+    ["a parent that is no key", { parent: "the big one" }, ["parent: there is no issue", "search_issues"]],
+    ["a blocker that isn't there", { blocked_by: ["EV-999999"] }, ["blocked_by:", "search_issues", "empty list"]],
+    ["no blocker, in words", { blocked_by: ["none"] }, ["blocked_by:", "empty list"]],
+  ])("says what to do about %s, and not to look in list_options", async (_, values, words) => {
+    const { sam, agent } = await setUp();
+    const { key, version } = await addIssue(sam);
+    for (const { isError, text } of [
+      await agent.call("create_issue", { ...NEW, ...values }),
+      await agent.call("update_issue", { key, version, ...values }),
+    ]) {
+      expect(isError).toBe(true);
+      for (const word of words) expect(text).toContain(word);
+      expect(text).not.toContain("list_options");
+    }
+    expect((await getIssue(sam, key)).version).toBe(version);
+  });
+
+  it("names each of several", async () => {
+    const { agent } = await setUp();
+    const { text } = await agent.call("create_issue", { ...NEW, title: " ", parent: "x" });
+    expect(text).toContain("title: it is empty");
+    expect(text).toContain("parent: there is no issue");
+  });
+
+  it("says what is wrong with an empty comment", async () => {
+    const { sam, agent } = await setUp();
+    const { key } = await addIssue(sam);
+    const { isError, text } = await agent.call("add_comment", { key, body: " \n" });
+    expect(isError).toBe(true);
+    expect(text).toContain("body: it is empty");
+    expect(text).not.toContain("list_options");
   });
 });
 

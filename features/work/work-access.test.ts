@@ -53,6 +53,13 @@ describe("requireWork", () => {
     expect(enterWork).toHaveBeenCalledExactlyOnceWith({ subject: SUBJECT, staff: null });
   });
 
+  it("lets nobody in by a role that is newer than this dashboard, and takes nothing away", async () => {
+    vi.mocked(getAdminMe).mockResolvedValue({ ...staff, role: "UNKNOWN" });
+    await expect(requireWork()).resolves.toMatchObject({ status: "down", reason: "NEW_ROLE" });
+    expect(enterWork).not.toHaveBeenCalled();
+    expect(stopAgentsOf).not.toHaveBeenCalled();
+  });
+
   it("refuses them when the tracker doesn't know them", async () => {
     apiRefuses(403, "PLATFORM_MODERATOR_ONLY");
     trackerRefuses("NO_ACCESS");

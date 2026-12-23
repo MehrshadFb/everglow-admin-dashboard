@@ -11,10 +11,10 @@ export type Account = {
   name: string | null;
   username: string | null;
   /** Null for someone who isn't staff and may use only the issue tracker. */
-  role: "MODERATOR" | "ADMIN" | null;
+  role: "MODERATOR" | "ADMIN" | "UNKNOWN" | null;
 };
 
-const roles = { MODERATOR: "Moderator", ADMIN: "Admin" };
+const roles = { MODERATOR: "Moderator", ADMIN: "Admin", UNKNOWN: "Staff" };
 
 /** Who is signed in, the colors they want, and the way out. */
 export const AccountMenu = ({ name, username, role }: Account) => {
