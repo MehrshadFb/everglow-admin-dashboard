@@ -118,7 +118,7 @@ export type AccountListItemDto = {
      */
     eventCount: number;
     /**
-     * Reports about the account or its photos, in either queue, OPEN and closed. On the caller's own account, every report GET /admin/reports lists under aboutCaller.
+     * Reports about the account, its photos or an event cover it set, in either queue, OPEN and closed, without those about the caller. On the caller's own account, every report GET /admin/reports lists under aboutCaller.
      */
     reportsReceivedCount: number;
 };
@@ -200,7 +200,7 @@ export type AccountDetailResponseDto = {
      */
     termsAcceptedAt: string | null;
     /**
-     * Reports about the account or its photos, in either queue. On the caller's own account, every report GET /admin/reports lists under aboutCaller.
+     * Reports about the account, its photos or an event cover it set, in either queue, without those about the caller. On the caller's own account, every report GET /admin/reports lists under aboutCaller.
      */
     reportsReceived: ReportCountsDto;
     /**
@@ -424,7 +424,10 @@ export type ReportClosedReason = 'PHOTO_REMOVED' | 'MEMBER_REMOVED' | 'ACCOUNT_S
  */
 export type ReportActorRole = 'ORGANIZER' | 'PLATFORM' | 'SUBJECT' | 'SYSTEM';
 
-export type ReportEscalation = 'SEVERE_REASON' | 'TARGET_IS_ORGANIZER' | 'TARGET_IS_SOLE_ORGANIZER' | 'TARGET_IS_EVENT' | 'HIDE_THRESHOLD_REACHED' | 'EVENT_UNDER_REVIEW' | 'ORGANIZER_TIMEOUT' | 'GALLERY_CLOSED' | 'SEVERE_DISMISSED' | 'TARGET_DELETED' | 'CHILD_SAFETY' | 'INTIMATE_IMAGE';
+/**
+ * Why the platform was told about it. TARGET_IS_MODERATOR: a decision that closed the others left this one open, because it is about a moderator and needs a verdict of its own.
+ */
+export type ReportEscalation = 'SEVERE_REASON' | 'TARGET_IS_ORGANIZER' | 'TARGET_IS_SOLE_ORGANIZER' | 'TARGET_IS_EVENT' | 'HIDE_THRESHOLD_REACHED' | 'EVENT_UNDER_REVIEW' | 'ORGANIZER_TIMEOUT' | 'GALLERY_CLOSED' | 'SEVERE_DISMISSED' | 'TARGET_DELETED' | 'CHILD_SAFETY' | 'INTIMATE_IMAGE' | 'TARGET_IS_MODERATOR';
 
 export type ReportHoldReason = 'CHILD_SAFETY' | 'INTIMATE_IMAGE' | 'LAW_ENFORCEMENT' | 'LEGAL';
 
@@ -496,6 +499,9 @@ export type PlatformReportListItemDto = {
      * Who closed the report, in the role closedByRole says. Null while OPEN, when nobody acted (SYSTEM), and once that account has been deleted.
      */
     resolvedById: string | null;
+    /**
+     * Why the platform was told about it. TARGET_IS_MODERATOR: a decision that closed the others left this one open, because it is about a moderator and needs a verdict of its own.
+     */
     escalationReasons: Array<ReportEscalation>;
     /**
      * When it reached the platform's queue.
@@ -596,6 +602,9 @@ export type PlatformReportResponseDto = {
      * Who closed the report, in the role closedByRole says. Null while OPEN, when nobody acted (SYSTEM), and once that account has been deleted.
      */
     resolvedById: string | null;
+    /**
+     * Why the platform was told about it. TARGET_IS_MODERATOR: a decision that closed the others left this one open, because it is about a moderator and needs a verdict of its own.
+     */
     escalationReasons: Array<ReportEscalation>;
     /**
      * When it reached the platform's queue.
@@ -644,7 +653,7 @@ export type PlatformReportResponseDto = {
 };
 
 /**
- * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a child-safety report about a member or an event was right, and the account or event has been dealt with already; closes this report alone and removes nothing.
+ * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a report about a member or an event was right, and the account or event has been dealt with already; for child-safety reports and those about a moderator only, closes this report alone and removes nothing.
  */
 export type PlatformReportResolutionAction = 'REMOVE_PHOTO' | 'REMOVE_MEMBER' | 'DISMISS' | 'UPHOLD';
 
@@ -665,7 +674,7 @@ export type ResolvePlatformReportDto = {
      */
     photos?: MemberPhotos;
     /**
-     * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a child-safety report about a member or an event was right, and the account or event has been dealt with already; closes this report alone and removes nothing.
+     * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a report about a member or an event was right, and the account or event has been dealt with already; for child-safety reports and those about a moderator only, closes this report alone and removes nothing.
      */
     action: PlatformReportResolutionAction;
     /**
@@ -1170,7 +1179,7 @@ export type PhotoArrivalDto = {
 
 export type GalleriesBySizeDto = {
     /**
-     * Fewest members.
+     * Fewest members. 0 in the first, for a gallery everybody left.
      */
     from: number;
     /**
@@ -1215,7 +1224,7 @@ export type EventMetricsResponseDto = {
     steps: EventStepsDto;
     firstGuest: FirstGuestDto;
     /**
-     * One per gallery length, shortest first. Without galleries closed early or whose event is deleted.
+     * One per gallery length, shortest first. Without galleries that were closed early, that got days back after a suspension, or whose event is deleted.
      */
     photoArrival: Array<PhotoArrivalDto>;
     openGalleries: OpenGalleriesDto;
@@ -1289,7 +1298,7 @@ export type GalleriesByShareDto = {
 
 export type StorageBySizeDto = {
     /**
-     * Fewest members.
+     * Fewest members. 0 in the first, for a gallery everybody left.
      */
     from: number;
     /**
