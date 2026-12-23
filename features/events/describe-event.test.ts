@@ -47,6 +47,21 @@ describe("scheduleOf", () => {
     expect(scheduleOf(sampleOpenEvent(changes), now).at(-1)?.description).toMatch(text);
   });
 
+  it.each<[string, Partial<EventDetail>, string]>([
+    ["open", {}, "Photos are removed within an hour. Nobody is in it any more. A daily job deletes the event with"],
+    [
+      "under review",
+      { underReviewAt: at },
+      "The review keeps its photos for as long as it lasts. Nobody is in it any more. A daily job deletes the event with",
+    ],
+    ["suspended", { suspendedAt: at }, "Nobody is in it any more. A daily job deletes the event with"],
+  ])("says that an event without members is deleted, not that it stays: %s", (_, changes, text) => {
+    const event = sampleOpenEvent({ usage: { members: 0, storageBytes: "2576980378" }, ...changes });
+    expect(scheduleOf(event, now).at(-1)?.description).toBe(
+      `${text} all its photos once no review and no open report keeps it.`,
+    );
+  });
+
   describe("of a suspended event", () => {
     const suspendedAt = "2026-12-20T15:00:00.000Z";
     const later = "2026-12-28T04:59:59.999Z";

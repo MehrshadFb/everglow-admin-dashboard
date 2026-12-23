@@ -1,5 +1,13 @@
 import type { Warning } from "@/features/changes/consequences";
 import { hasPhotos, photosOf } from "@/features/events/describe-event";
+import {
+  canJoinRestored,
+  hasOpenReports,
+  isEmpty,
+  restorationLossOf,
+  reviewEndLossOf,
+  suspensionLossOf,
+} from "@/features/events/empty-event";
 import { formatEventDay } from "@/features/events/event-day";
 import { restoredGalleryOf } from "@/features/events/restored-gallery";
 import type { EventDetail } from "@/lib/api/events";
@@ -9,12 +17,18 @@ import { formatCount } from "@/lib/format-count";
 /** What a dialog says will happen, a paragraph each, and the word it asks for when that can't be undone. */
 export type EventChange = { warnings?: Warning[]; consequences: string[]; finalWord: string | null };
 
-const peopleIn = ({ usage: { members } }: EventDetail) =>
-  members === 1 ? "the only person in it" : `the ${formatCount(members)} people in it`;
+const peopleIn = ({ usage: { members } }: EventDetail) => {
+  if (members === 0) return "everyone in it";
+  return members === 1 ? "the only person in it" : `the ${formatCount(members)} people in it`;
+};
 
-const lossOf = (text: string): Warning => ({ tone: "red", title: "Photos Are Deleted", text });
+/** The word only for what is lost for good. */
+const wordFor = (event: EventDetail, warnings: Warning[], action: string) =>
+  warnings.some(({ tone }) => tone === "red") ? confirmWord(event.title, action) : null;
 
-const REVIEW_LOSS = lossOf(
+const photoLossOf = (text: string): Warning => ({ tone: "red", title: "Photos Are Deleted", text });
+
+const REVIEW_LOSS = photoLossOf(
   "Only the review still keeps its photos. Without it they are deleted within an hour, except those an open report needs.",
 );
 
@@ -46,21 +60,43 @@ const keepingOf = (event: EventDetail): string[] => {
   ];
 };
 
-export const suspensionOf = (event: EventDetail): EventChange => ({
+const EVENT_REPORTS_UPHELD =
+  "Open reports about the event itself close as upheld, except those about an intimate image.";
+const EVENT_REPORTS_DISMISSED =
+  "Open reports about the event itself close as dismissed, except those about an intimate image.";
+const REPORTS_STAY = "Its reports stay as they are. Decide each one separately.";
+
+const emptySuspensionOf = (event: EventDetail): EventChange => {
+  const warnings = [suspensionLossOf(event)];
+  return {
+    warnings,
+    consequences: [
+      "Nobody can join it or add to it.",
+      EVENT_REPORTS_UPHELD,
+      "Nobody is notified. You can restore the event here for as long as it exists.",
+    ],
+    finalWord: wordFor(event, warnings, "Suspend Event"),
+  };
+};
+
+const joinedSuspensionOf = (event: EventDetail): EventChange => ({
   consequences: [
     `Its photos, cover and description are hidden from ${peopleIn(event)}, and nobody can join or add to it. They still see its title, marked as suspended.`,
-    "Open reports about the event itself close as upheld, except those about an intimate image.",
+    EVENT_REPORTS_UPHELD,
     ...keepingOf(event),
     "Nobody is notified. You can restore the event here.",
   ],
   finalWord: null,
 });
 
+export const suspensionOf = (event: EventDetail): EventChange =>
+  isEmpty(event) ? emptySuspensionOf(event) : joinedSuspensionOf(event);
+
 /** What a restore costs, if anything: the photos of a gallery that doesn't open again. */
-const restorationLossOf = (event: EventDetail, now: number): Warning | null => {
+const restorationPhotoLossOf = (event: EventDetail, now: number): Warning | null => {
   if (event.galleryState !== "CLOSED" || !hasPhotos(event)) return null;
   if (restoredGalleryOf(event, now).state !== "STAYS_CLOSED") return null;
-  return lossOf(
+  return photoLossOf(
     event.underReviewAt
       ? "Only the suspension and the review still keep its photos. Restoring the event ends both, and they are deleted within an hour, except those an open report needs."
       : "Only the suspension still keeps its photos. Without it they are deleted within an hour, except those an open report needs.",
@@ -91,16 +127,36 @@ const galleryAfterRestorationOf = (event: EventDetail, now: number): string[] =>
 };
 
 const returnOf = (event: EventDetail, now: number) => {
-  const showsPhotos =
-    event.galleryState !== "CLOSED" || (hasPhotos(event) && restoredGalleryOf(event, now).state === "CLOSES");
+  const showsPhotos = event.galleryState !== "CLOSED" || (hasPhotos(event) && canJoinRestored(event, now));
   if (showsPhotos) return `Its photos, cover and description are back for ${peopleIn(event)}.`;
   return `Its cover and description are back for ${peopleIn(event)}. ${
     hasPhotos(event) ? "Its photos aren’t." : "It has no photos any more."
   }`;
 };
 
-export const restorationOf = (event: EventDetail, now: number): EventChange => {
-  const loss = restorationLossOf(event, now);
+const CLOSED_TO_ALL = "Its gallery has closed, so nobody can join it.";
+const OPEN_TO_ALL = "People can join it again while its gallery is open.";
+
+const emptyRestorationOf = (event: EventDetail, now: number): EventChange => {
+  const photoLoss = restorationPhotoLossOf(event, now);
+  const warnings = [
+    restorationLossOf(event, now),
+    // An open report can keep the event, but only the photos it is about.
+    ...(photoLoss && hasOpenReports(event) ? [photoLoss] : []),
+  ];
+  return {
+    warnings,
+    consequences: [
+      canJoinRestored(event, now) ? OPEN_TO_ALL : CLOSED_TO_ALL,
+      EVENT_REPORTS_DISMISSED,
+      "Nobody is told that it is back.",
+    ],
+    finalWord: wordFor(event, warnings, "Restore Event"),
+  };
+};
+
+const joinedRestorationOf = (event: EventDetail, now: number): EventChange => {
+  const loss = restorationPhotoLossOf(event, now);
   const isRunnable = event.organizers.some(({ suspendedAt, deletionStartedAt }) => !suspendedAt && !deletionStartedAt);
 
   return {
@@ -120,27 +176,47 @@ export const restorationOf = (event: EventDetail, now: number): EventChange => {
       ...galleryAfterRestorationOf(event, now),
       // The warning names the review already.
       ...(event.underReviewAt && !loss ? ["Its review ends too."] : []),
-      "Open reports about the event itself close as dismissed, except those about an intimate image.",
+      EVENT_REPORTS_DISMISSED,
       "Nobody is told that it is back. You can suspend the event again.",
     ],
     finalWord: loss ? confirmWord(event.title, "Restore Event") : null,
   };
 };
 
-export const reviewEndOf = (event: EventDetail): EventChange => {
-  const losesPhotos = photosOf(event) === "KEPT_BY_REVIEW";
+export const restorationOf = (event: EventDetail, now: number): EventChange =>
+  isEmpty(event) ? emptyRestorationOf(event, now) : joinedRestorationOf(event, now);
+
+const emptyReviewEndOf = (event: EventDetail): EventChange => {
+  const losesPhotos = photosOf(event) === "KEPT_BY_REVIEW" && hasOpenReports(event);
+  const warnings = [...(losesPhotos ? [REVIEW_LOSS] : []), reviewEndLossOf(event)];
   return {
-    warnings: losesPhotos ? [REVIEW_LOSS] : [],
+    warnings,
+    consequences: [
+      event.galleryState === "CLOSED" ? CLOSED_TO_ALL : OPEN_TO_ALL,
+      REPORTS_STAY,
+      "Nobody is notified. You can’t start a review again from here.",
+    ],
+    finalWord: wordFor(event, warnings, "End Review"),
+  };
+};
+
+const joinedReviewEndOf = (event: EventDetail): EventChange => {
+  const warnings = photosOf(event) === "KEPT_BY_REVIEW" ? [REVIEW_LOSS] : [];
+  return {
+    warnings,
     consequences: [
       event.galleryState === "CLOSED"
         ? "Its gallery has closed, so people still can’t join it or add photos."
         : `People can join it again, and ${peopleIn(event)} can add photos while its gallery is open.`,
-      "Its reports stay as they are. Decide each one separately.",
+      REPORTS_STAY,
       "Nobody is notified. You can’t start a review again from here, but you can suspend the event.",
     ],
-    finalWord: losesPhotos ? confirmWord(event.title, "End Review") : null,
+    finalWord: wordFor(event, warnings, "End Review"),
   };
 };
+
+export const reviewEndOf = (event: EventDetail): EventChange =>
+  isEmpty(event) ? emptyReviewEndOf(event) : joinedReviewEndOf(event);
 
 export const titleEditOf = (event: EventDetail): EventChange => ({
   consequences: [
