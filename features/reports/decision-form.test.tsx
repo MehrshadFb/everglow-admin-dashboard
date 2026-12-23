@@ -50,6 +50,30 @@ describe("DecisionForm", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("dismisses a report that keeps photos only once the word is typed", async () => {
+    vi.mocked(decideReport).mockResolvedValue(null);
+    render(form({ targetType: "EVENT", reason: "SPAM", photosDeletedIfDismissed: 14 }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Dismiss Report.*14 photos/ }));
+    click("Dismiss Report");
+    expect(screen.getByRole("dialog").textContent).toContain("14 photos in “Lake weekend” are deleted for good");
+    await confirm("Dismiss Report");
+    expect(decideReport).not.toHaveBeenCalled();
+    typeWord("lake weekend");
+    await confirm("Dismiss Report");
+    expect(decideReport).toHaveBeenCalledWith({ reportId: sampleReport().id, action: "DISMISS" });
+  });
+
+  it("warns before a dismissal when nobody knows how many photos go", async () => {
+    vi.mocked(decideReport).mockResolvedValue(null);
+    render(form({ photosDeletedIfDismissed: null }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Dismiss Report/ }));
+    click("Dismiss Report");
+    expect(screen.getByRole("dialog").textContent).toContain("Photos May Be Deleted");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await confirm("Dismiss Report");
+    expect(decideReport).toHaveBeenCalledOnce();
+  });
+
   it("asks what happens to a member's other photos", async () => {
     vi.mocked(decideReport).mockResolvedValue(null);
     render(form({ targetType: "MEMBER", reason: "SPAM", photoId: null }));
