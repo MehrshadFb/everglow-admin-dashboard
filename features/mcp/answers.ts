@@ -31,15 +31,42 @@ const pageOf = (path: string) => new URL(path, getEnv().APP_BASE_URL).toString()
 
 const minutesUntil = (at: Date | undefined) => Math.max(1, Math.ceil(((at?.getTime() ?? 0) - Date.now()) / 60_000));
 
-/** The tracker's own names for the values, by what the tools call them. */
-const argumentNames: Record<string, string> = {
+const CANT_BE_STORED = "a character with code 0, which can't be saved: leave it out";
+
+/**
+ * What to do about each value the tracker refuses, by its name there. An agent does what a refusal says, so one that
+ * sends it to the wrong tool costs it a call and helps with nothing.
+ */
+const whatToDo: Record<string, string> = {
+  title: `title: it is empty, or has ${CANT_BE_STORED}. Write what should be done, in up to 200 characters.`,
+  description: `description: it has ${CANT_BE_STORED}.`,
+  body: `body: it is empty, or has ${CANT_BE_STORED}. Write the comment, in up to 20,000 characters.`,
+  search: `query: it has ${CANT_BE_STORED}.`,
+  parentKey:
+    'parent: there is no issue with this key. Look for it with search_issues, or give "none" for an issue that isn\'t ' +
+    "part of another.",
+  blockedByKeys:
+    "blocked_by: at least one of these is not the key of an issue. Look for them with search_issues, or give an empty " +
+    "list for an issue that waits for none.",
+  cursor: "The cursor isn't one this tool gave. Call it again without one, and then use nextCursor from its answer.",
+};
+
+/** Those that are chosen from a list, as the tools call them. */
+const chosen: Record<string, string> = {
   typeId: "type",
   areaId: "area",
   projectId: "project",
   assigneeId: "assignee",
   labelIds: "labels",
-  parentKey: "parent",
-  blockedByKeys: "blocked_by",
+};
+
+const describeInvalid = (fields: string[]) => {
+  const others = fields.filter((field) => !whatToDo[field]).map((field) => chosen[field] ?? field);
+  return [
+    "Not done.",
+    ...fields.flatMap((field) => whatToDo[field] ?? []),
+    ...(others.length ? [`These values can't be used: ${others.join(", ")}. list_options has the choices.`] : []),
+  ].join(" ");
 };
 
 const describe = (error: WorkError, personName: string): string => {
@@ -51,9 +78,7 @@ const describe = (error: WorkError, personName: string): string => {
     CHANGED_SINCE: () =>
       "This isn't the newest version, so nothing was saved. Someone changed it after you read it, or your own last " +
       "call was saved and its answer got lost. Read it again with get_issue, and change it only if it still needs it.",
-    INVALID_INPUT: () =>
-      `Not saved. These values can't be used: ${error.fields.map((field) => argumentNames[field] ?? field).join(", ")}. ` +
-      "list_options has the choices.",
+    INVALID_INPUT: () => describeInvalid(error.fields),
     KEY_EXPIRED: () => error.message,
     KEY_REVOKED: () => error.message,
     KEY_UNKNOWN: () => error.message,

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConnectForm } from "@/features/mcp/connect-form";
 import { connectOwnAgent } from "@/features/work/actions";
-import { describeRefusal } from "@/features/work/refusals";
+import { describeRefusal, NO_ANSWER } from "@/features/work/refusals";
 
 vi.mock("@/features/work/actions", () => ({ connectOwnAgent: vi.fn() }));
 
@@ -24,7 +24,7 @@ const isShown = (text: string) => (document.body.textContent ?? "").includes(tex
 
 describe("connecting an agent", () => {
   it("gives as little as possible unless someone chooses more", async () => {
-    render(<ConnectForm address={ADDRESS} />);
+    render(<ConnectForm address={ADDRESS} memberId="sam" />);
     await connect();
     expect(connectOwnAgent).toHaveBeenCalledExactlyOnceWith(
       {
@@ -42,7 +42,7 @@ describe("connecting an agent", () => {
     ["Cursor", '"mcpServers"'],
     ["Another Tool", ADDRESS],
   ])("shows the key once, with the steps for %s", async (agent, step) => {
-    render(<ConnectForm address={ADDRESS} />);
+    render(<ConnectForm address={ADDRESS} memberId="sam" />);
     fireEvent.click(screen.getByLabelText(agent));
     fireEvent.click(screen.getByLabelText(/^Read and Write/));
     await connect();
@@ -60,7 +60,7 @@ describe("connecting an agent", () => {
     vi.mocked(connectOwnAgent).mockResolvedValue({
       refusal: describeRefusal({ code: "INVALID_INPUT", fields: ["label"] }),
     });
-    render(<ConnectForm address={ADDRESS} />);
+    render(<ConnectForm address={ADDRESS} memberId="sam" />);
     await connect("   ");
     const field = screen.getByLabelText<HTMLInputElement>("Where It Runs");
     expect(field.value).toBe("   ");
@@ -70,7 +70,7 @@ describe("connecting an agent", () => {
 
   it("asks for the same key when the answer is lost, with nothing changed meanwhile", async () => {
     vi.mocked(connectOwnAgent).mockRejectedValueOnce(new Error("lost"));
-    render(<ConnectForm address={ADDRESS} />);
+    render(<ConnectForm address={ADDRESS} memberId="sam" />);
     await connect();
     expect(screen.getByRole("alert").textContent).toContain("you get its key, and never a second one");
     fireEvent.click(screen.getByLabelText(/^Read and Write/));
@@ -81,11 +81,27 @@ describe("connecting an agent", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it("keeps what was chosen through a reload, until it is connected", async () => {
+    vi.mocked(connectOwnAgent).mockResolvedValueOnce({ refusal: NO_ANSWER["new-version"] });
+    const page = render(<ConnectForm address={ADDRESS} memberId="sam" />);
+    fireEvent.click(screen.getByLabelText("Cursor"));
+    fireEvent.click(screen.getByLabelText(/^Read and Write/));
+    await connect();
+    expect(screen.getByRole("alert").textContent).toContain("nothing was saved");
+    page.unmount();
+    render(<ConnectForm address={ADDRESS} memberId="sam" />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Connect Agent" })));
+    const [first, second] = vi.mocked(connectOwnAgent).mock.calls;
+    expect(second).toEqual(first);
+    expect(isShown('"mcpServers"')).toBe(true);
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it("says what to do with an agent that a page before this one connected", async () => {
     vi.mocked(connectOwnAgent).mockResolvedValue({
       refusal: describeRefusal({ code: "ALREADY_CONNECTED", fields: [] }),
     });
-    render(<ConnectForm address={ADDRESS} />);
+    render(<ConnectForm address={ADDRESS} memberId="sam" />);
     await connect();
     expect(screen.getByRole("alert").textContent).toContain("Revoke that one on the Agents page");
     await connect();

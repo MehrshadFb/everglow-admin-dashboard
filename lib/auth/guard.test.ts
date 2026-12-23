@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAuth0 } from "@/lib/auth/auth0";
 import { guard } from "@/lib/auth/guard";
+import { SESSION_OVER } from "@/lib/auth/session-over";
 
 const SECRET = "0".repeat(64);
 const TOKEN = "token-that-must-stay-secret";
@@ -79,8 +80,12 @@ describe("a page or route", () => {
     expect(target.searchParams.get("returnTo")).toBe("/reports?status=open");
   });
 
-  it("refuses anything but a page view with a plain 401", async () => {
-    expect((await visit("/reports", { method: "POST" })).status).toBe(401);
+  it("tells a page that wants to change something that the sign-in ended", async () => {
+    const response = await visit("/reports", { method: "POST" });
+    expect(response.status).toBe(401);
+    // With anything more in it, Next.js keeps the words from the page.
+    expect(response.headers.get("content-type")).toBe("text/plain");
+    expect(await response.text()).toBe(SESSION_OVER);
   });
 
   it.each(["__session=garbage", "__session=a.b.c.d.e"])("treats the cookie %s as signed out", async (cookie) => {
