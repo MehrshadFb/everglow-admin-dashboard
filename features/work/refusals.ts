@@ -43,6 +43,16 @@ export const NOT_NOW = {
   ),
 };
 
+/** For when saving gave no answer, by whyNoAnswer(). */
+export const NO_ANSWER = {
+  "signed-out": NOT_NOW["signed-out"],
+  "new-version": refuse(
+    "The dashboard was updated after you opened this page, so nothing was saved. Nothing you wrote is lost. Reload the page, then save again.",
+    "reload",
+  ),
+  unknown: UNCERTAIN,
+};
+
 /** Only an agent gets these, and it reads the WorkError's own words. */
 const AGENT_STOPPED = refuse("This agent can’t use the issue tracker any more, so nothing was saved.");
 

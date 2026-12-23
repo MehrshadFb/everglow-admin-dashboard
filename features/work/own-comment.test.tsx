@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { changeComment, removeComment, sendComment } from "@/features/work/actions";
 import { CommentForm } from "@/features/work/comment-form";
@@ -8,7 +9,11 @@ import { describeRefusal } from "@/features/work/refusals";
 import { stubDialog } from "@/testing/stub-dialog";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ refresh, push }),
+}));
 vi.mock("@/features/work/actions", () => ({ sendComment: vi.fn(), changeComment: vi.fn(), removeComment: vi.fn() }));
 
 let person = 0;
@@ -212,6 +217,17 @@ describe("OwnComment", () => {
     expect(field("Newer Comment").value).toBe("Newer words");
     await press("Save Changes");
     expect(changeComment).toHaveBeenLastCalledWith({ id: "c1", version: 2 }, "My words");
+  });
+
+  it("leaves the words and the reason on a page that is older than the server", async () => {
+    vi.mocked(changeComment).mockRejectedValue(new UnrecognizedActionError("not found"));
+    show();
+    await press("Edit Comment");
+    fill("Your Comment", "My words");
+    await press("Save Changes");
+    expect(screen.getByRole("alert").textContent).toContain("Not Saved: The dashboard was updated");
+    expect(field("Your Comment").value).toBe("My words");
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("moves the text to the new comment when this one was deleted meanwhile", async () => {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { DAY, formatAgo, formatDate, formatLeft, formatUntil, HOUR, MINUTE } from "@/lib/time";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DAY, dayOf, endOfDay, formatAgo, formatDate, formatLeft, formatUntil, HOUR, MINUTE } from "@/lib/time";
 
 const now = Date.parse("2026-12-18T19:12:00Z");
 
@@ -52,5 +52,32 @@ describe("formatUntil", () => {
     [-DAY, "now"],
   ])("%s ms ahead is %s", (ms, text) => {
     expect(formatUntil(now + ms, now)).toBe(text);
+  });
+});
+
+describe("a day where the reader is", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["America/Toronto", "2027-02-10", "2027-02-11T04:59:59.999Z"],
+    ["America/Los_Angeles", "2027-02-10", "2027-02-11T07:59:59.999Z"],
+    ["America/St_Johns", "2027-02-10", "2027-02-11T03:29:59.999Z"],
+    ["Asia/Kolkata", "2027-02-10", "2027-02-10T18:29:59.999Z"],
+    ["Pacific/Kiritimati", "2027-02-10", "2027-02-10T09:59:59.999Z"],
+    ["America/Toronto", "2027-12-31", "2028-01-01T04:59:59.999Z"],
+    // The clocks change on these days: 23 and 25 hours.
+    ["America/Toronto", "2027-03-14", "2027-03-15T03:59:59.999Z"],
+    ["America/Toronto", "2027-11-07", "2027-11-08T04:59:59.999Z"],
+    // At midnight itself: the last hour comes twice, the next day starts at 1 AM, and the next day starts twice.
+    ["America/Santiago", "2027-04-03", "2027-04-04T03:59:59.999Z"],
+    ["America/Santiago", "2027-09-04", "2027-09-05T03:59:59.999Z"],
+    ["America/Havana", "2027-11-06", "2027-11-07T03:59:59.999Z"],
+  ])("in %s, %s ends at %s", (zone, day, end) => {
+    vi.stubEnv("TZ", zone);
+    expect(new Date(endOfDay(day)).toISOString()).toBe(end);
+    expect(dayOf(endOfDay(day))).toBe(day);
+    expect(dayOf(endOfDay(day) + 1)).not.toBe(day);
   });
 });
