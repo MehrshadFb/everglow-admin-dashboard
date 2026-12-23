@@ -73,9 +73,11 @@ const orPartial = <T extends z.ZodType>(schema: T) =>
 const listItemSchema = zPlatformReportListItemDto.extend(explanations);
 // Everglow drops this older name for lossIfDismissed.photos one day. A report must still open then.
 const reportSchema = zPlatformReportResponseDto.omit({ photosDeletedIfDismissed: true }).extend(explanations);
+// Nobody opens a report about themselves, so this older field is always true. Everglow may drop it one day.
+const aboutCallerSchema = zReportAboutCallerDto.omit({ waitsForAnotherModerator: true });
 const reportPageSchema = zPlatformReportListResponseDto.extend({
   items: z.array(orPartial(listItemSchema)),
-  aboutCaller: z.array(zReportAboutCallerDto.extend({ status: orUnknown(zReportStatus) })),
+  aboutCaller: z.array(aboutCallerSchema.extend({ status: orUnknown(zReportStatus) })),
 });
 
 export type Report = z.infer<typeof reportSchema>;

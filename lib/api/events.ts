@@ -34,10 +34,6 @@ const memberSchema = zEventMemberDto.extend({ accessLevel: orUnknown(zAccessLeve
 const memberPageSchema = zEventMemberListResponseDto.extend({ items: z.array(memberSchema) });
 const eventSchema = zEventDetailResponseDto.extend({
   ...growing,
-  // Null together, while a report about the person looking waits for another moderator: they decide nothing here then.
-  lossIfRestored: zEventLossDto.nullable(),
-  lossIfReviewEnds: zEventLossDto.nullable(),
-  lossIfSuspended: zEventLossDto.nullable(),
   organizers: z.array(memberSchema),
   members: memberPageSchema,
 });
@@ -56,7 +52,7 @@ export type DecidableEvent = EventDetail & {
 };
 export type EventMemberPage = z.infer<typeof memberPageSchema>;
 
-/** Whether the person looking may change it. No, while a report about them in it waits for another moderator. */
+/** Whether the person looking may change it. Nobody decides their own case. */
 export const isDecidable = (event: EventDetail): event is DecidableEvent =>
   event.lossIfRestored !== null && event.lossIfReviewEnds !== null && event.lossIfSuspended !== null;
 

@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { TimeAgo } from "@/components/ui/time";
 import { Timeline } from "@/components/ui/timeline";
+import { IF_NONE_CAN } from "@/features/changes/refusals";
 import { describeOutcome, reasonLabels } from "@/features/reports/describe-report";
 import { GoFurther } from "@/features/reports/go-further";
 import { KeepAsEvidence } from "@/features/reports/keep-as-evidence";
@@ -54,7 +55,8 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
         title="This Report Is About You"
         description={
           <>
-            Another moderator has to handle it. Send them its ID today: <CopyId id={reportId} of="Report" />
+            Another moderator has to handle it. Send them its ID today: <CopyId id={reportId} of="Report" />{" "}
+            {IF_NONE_CAN}
           </>
         }
       >

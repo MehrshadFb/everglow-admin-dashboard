@@ -6,6 +6,12 @@ import { formatAgo, serverNow } from "@/lib/time";
 export const SUSPENSION_DELETES = "SUSPENSION_DELETES";
 
 /**
+ * Nobody decides their own case. When every moderator is part of one, it waits until someone who isn't has the role.
+ * No page knows whether another moderator is free, so this is said to everyone who has to step back.
+ */
+export const IF_NONE_CAN = "If none can, whoever runs Everglow has to give someone else the role.";
+
+/**
  * These don't say that nothing was done: a browser can send a request again by itself, and then the refusal is of the
  * second one, after the first one worked. An ended sign-in is the exception, since it turns away both.
  */
@@ -45,24 +51,21 @@ const refusals = {
     next: "stop",
   },
   CANNOT_RESOLVE_OWN_REPORT: {
-    message:
-      "You filed a report on this, or it is about you. Another moderator has to decide it: send them the report’s ID.",
+    message: `This is your own case: you filed a report on this, it is about you, or a report about you in the same event wasn’t dismissed. Another moderator has to decide it: send them the report’s ID. ${IF_NONE_CAN}`,
     next: "stop",
   },
   CANNOT_HANDLE_OWN_REPORT: {
-    message: "This is about you. Another moderator has to handle it: send them the report’s ID.",
+    message: `This is about you. Another moderator has to handle it: send them the report’s ID. ${IF_NONE_CAN}`,
     next: "stop",
   },
   // The API doesn't say which of these it is, for an event or an account. So it lists them all, and is true for each.
   CANNOT_DECIDE_OWN_CASE: {
-    message:
-      "This is your own case: you organize the event or used to, or one of the open reports in it was filed by you or is about you. Another moderator has to do this.",
+    message: `This is your own case: you organize the event or used to, you filed one of the open reports in it, or a report about you in it wasn’t dismissed. Another moderator has to do this. ${IF_NONE_CAN}`,
     next: "stop",
   },
   // The same for every account, so that it doesn't tell who filed the report. Never add who or what was asked about.
   OWN_REPORT_WAITS: {
-    message:
-      "A report about you waits for another moderator. Until it is decided, you can’t suspend any account, or remove anyone from the event it is about. Another moderator has to do this.",
+    message: `A report about you is still open. Until another moderator has decided it, you can’t suspend any account, or remove anyone from the event it is about. Another moderator has to do this. ${IF_NONE_CAN}`,
     next: "stop",
   },
   CANNOT_SUSPEND_MODERATOR: {

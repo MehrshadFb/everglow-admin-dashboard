@@ -1,6 +1,7 @@
 import { PageLink } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
 import { DateTime } from "@/components/ui/time";
+import { IF_NONE_CAN } from "@/features/changes/refusals";
 import { type EventDetail, isDecidable } from "@/lib/api/events";
 import { formatCount } from "@/lib/format-count";
 
@@ -19,10 +20,11 @@ export const EventNotes = ({ event }: { event: EventDetail }) => {
 
   return (
     <>
-      {/* It can't say more: what the report is about would tell the person it is about. */}
+      {/* Everglow doesn't say which of these it is, so this lists them all, as the refusal of an action does. */}
       {!isDecidable(event) && (
         <Note tone="amber" title="Another Moderator Decides">
-          A report about you is waiting, so you can’t change this event. Another moderator has to do that.
+          You can’t change this event, because it is your own case: you organize it or used to, you filed one of its
+          open reports, or a report about you in it wasn’t dismissed. Another moderator has to decide. {IF_NONE_CAN}
         </Note>
       )}
       {suspendedAt && (

@@ -39,7 +39,7 @@ describe("changing an account", () => {
     await expect(suspendAccount({ userId })).resolves.toEqual({
       next: "stop",
       message:
-        "This is your own case: you organize the event or used to, or one of the open reports in it was filed by you or is about you. Another moderator has to do this.",
+        "This is your own case: you organize the event or used to, you filed one of the open reports in it, or a report about you in it wasn’t dismissed. Another moderator has to do this. If none can, whoever runs Everglow has to give someone else the role.",
     });
   });
 });
