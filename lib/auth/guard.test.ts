@@ -9,7 +9,10 @@ const SECRET = "0".repeat(64);
 const TOKEN = "token-that-must-stay-secret";
 const BASE = "https://admin.example.com";
 const HOUR = 60 * 60;
+const MINUTE = 60;
 const now = () => Math.floor(Date.now() / 1000);
+/** Only with a clock the test moves itself. */
+const pass = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000);
 
 vi.mock("@/lib/env", () => ({
   getEnv: () => ({
@@ -54,6 +57,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   fetchMock.mockReset();
@@ -89,7 +93,10 @@ describe("a page or route", () => {
   });
 
   it("opens with a session, and restarts the idle hour in a cookie scripts can't read", async () => {
-    const response = await visit("/", { cookie: await signedIn() });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const cookieBefore = await signedIn();
+    pass(5 * MINUTE);
+    const response = await visit("/", { cookie: cookieBefore });
     expect(response.headers.get("x-middleware-next")).toBe("1");
     const cookie = sessionCookie(response)!;
     expect(cookie).toContain(`Max-Age=${HOUR};`);
@@ -102,6 +109,88 @@ describe("a page or route", () => {
     const response = await visit("/", { cookie: await signedIn({ age: 12 * HOUR - 60 }) });
     const maxAge = Number(/Max-Age=(\d+)/.exec(sessionCookie(response)!)![1]);
     expect(maxAge).toBeLessThanOrEqual(60);
+  });
+});
+
+describe("how long a session lasts", () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"] }));
+
+  /** A browser: it sends the cookie it has, takes a new one when there is one, and drops it when its time is over. */
+  const openBrowser = async () => {
+    let cookie = await signedIn();
+    let endsAt = now() + HOUR;
+    return async (options: { path?: string; method?: string } = {}) => {
+      const { path = "/issues", method = "GET" } = options;
+      const sent = now() < endsAt ? cookie : "";
+      const response = await visit(path, { method, cookie: sent, headers: { origin: BASE } });
+      const renewed = sessionCookie(response);
+      if (renewed) {
+        cookie = renewed.split(";")[0]!;
+        endsAt = now() + Number(/Max-Age=(\d+)/.exec(renewed)![1]);
+      }
+      return { isIn: response.headers.get("x-middleware-next") === "1", isRenewed: renewed !== undefined };
+    };
+  };
+
+  it.each(["GET", "POST"])("leaves the cookie alone for the first five minutes: %s", async (method) => {
+    const ask = await openBrowser();
+    pass(5 * MINUTE - 1);
+    expect(await ask({ method })).toEqual({ isIn: true, isRenewed: false });
+    pass(1);
+    expect(await ask({ method })).toEqual({ isIn: true, isRenewed: true });
+    expect(await ask({ method })).toEqual({ isIn: true, isRenewed: false });
+  });
+
+  it("gives someone who stops at least 55 minutes, and at most the hour", async () => {
+    const ask = await openBrowser();
+    pass(5 * MINUTE - 1);
+    expect((await ask()).isRenewed).toBe(false);
+    pass(55 * MINUTE);
+    expect((await ask()).isIn).toBe(true);
+
+    const other = await openBrowser();
+    pass(HOUR);
+    expect((await other()).isIn).toBe(false);
+  });
+
+  it.each([1, 4, 7, 50])(
+    "keeps someone in who does something every %i minutes, until 12 hours exactly",
+    async (every) => {
+      const ask = await openBrowser();
+      const start = now();
+      while (now() + every * MINUTE < start + 12 * HOUR) {
+        pass(every * MINUTE);
+        expect((await ask({ method: "POST" })).isIn).toBe(true);
+      }
+      pass(start + 12 * HOUR - 1 - now());
+      expect((await ask()).isIn).toBe(true);
+      pass(1);
+      expect((await ask()).isIn).toBe(false);
+    },
+  );
+
+  it("renews once in the last hour, not on every request", async () => {
+    const cookie = await signedIn({ age: 11 * HOUR + 1 });
+    const response = await visit("/", { cookie });
+    const last = sessionCookie(response)!;
+    expect(last).toContain(`Max-Age=${HOUR - 1};`);
+    pass(30 * MINUTE);
+    expect(sessionCookie(await visit("/", { cookie: last.split(";")[0] }))).toBeUndefined();
+  });
+
+  it("refuses a cookie that a browser kept past its time", async () => {
+    const cookie = await signedIn();
+    // The library allows clocks to differ by 15 seconds.
+    pass(HOUR + 16);
+    expect(location(await visit("/", { cookie })).pathname).toBe("/sign-in");
+    expect((await visit("/", { cookie, method: "POST", headers: { origin: BASE } })).status).toBe(401);
+  });
+
+  it("doesn't bring back a session that was signed out", async () => {
+    const response = await visit("/auth/logout", { cookie: await signedIn() });
+    const cookie = sessionCookie(response)!.split(";")[0];
+    expect(cookie).toBe("__session=");
+    expect(sessionCookie(await visit("/", { cookie }))).toBeUndefined();
   });
 });
 

@@ -50,6 +50,8 @@ describe("who may change something", () => {
     expect(answer.refusal?.message).toContain(words);
     expect(answer.refusal?.message).toContain("nothing was saved");
     expect(createIssue).not.toHaveBeenCalled();
+    // Only someone shut out loses the page. Anyone else may be in the middle of a text.
+    expect(refresh).toHaveBeenCalledTimes(access.status === "no-access" ? 1 : 0);
   });
 
   it("stops when the Everglow API doesn't answer", async () => {
@@ -115,6 +117,8 @@ describe("saveIssue", () => {
       refusal: { next: "reload" },
       newer: { version: 4, form: { title: "Newer title" } },
     });
+    // The page behind it shows the older one.
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("still refuses in words when the newer version can't be read", async () => {
