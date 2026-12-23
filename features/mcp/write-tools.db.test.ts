@@ -137,6 +137,7 @@ describe("create_issue", () => {
     const { agent } = await setUp();
     expect((await agent.call("create_issue", { ...NEW, area: "Backend" })).text).toContain('"API"');
     expect((await agent.call("create_issue", { title: "No type" })).text).toContain("type");
+    expect((await agent.call("create_issue", { ...NEW, title: "\u200B\u2060" })).text).toContain("title");
   });
 });
 
