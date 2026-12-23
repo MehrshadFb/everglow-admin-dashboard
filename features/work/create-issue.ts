@@ -11,6 +11,7 @@ import { requireIssue } from "@/features/work/issue-shape";
 import { saveMentions } from "@/features/work/mentions";
 import { refuseSimilar } from "@/features/work/similar-issues";
 import { findRelated, lockRelations, recordOnParent, requireSoundRelations } from "@/features/work/relations";
+import { claimRequest, recordRequest, type RequestOptions } from "@/features/work/request-keys";
 
 /** The values an issue holds, checked one by one. Editing uses the same ones. */
 export const issueFields = {
@@ -44,7 +45,7 @@ const createIssueSchema = z.strictObject({
 
 export type CreateIssueInput = z.input<typeof createIssueSchema>;
 
-type CreateOptions = {
+type CreateOptions = RequestOptions & {
   /** For an agent: issues with a similar title that it looked at and found to be about something else. */
   notDuplicateOf?: string[];
 };
@@ -52,14 +53,17 @@ type CreateOptions = {
 export const createIssue = async (
   actor: Actor,
   input: CreateIssueInput,
-  { notDuplicateOf = [] }: CreateOptions = {},
+  { notDuplicateOf = [], requestKey }: CreateOptions = {},
 ) => {
   requireWrite(actor);
   const issueInput = parseInput(createIssueSchema, input);
   const { labelIds, parentKey, blockedByKeys, ...values } = issueInput;
   const fingerprint = fingerprintOf("CREATED", issueInput);
+  const request = { actor, requestKey, fingerprint };
 
   return inWorkTransaction(async (tx) => {
+    const earlier = await claimRequest(tx, request);
+    if (earlier) return requireIssue(tx, earlier.issueId);
     await requireMayChange(tx, actor, fingerprint);
     if (actor.kind === "AGENT") {
       // After the check for a repeated call, which would otherwise find the issue its first call made. The parent and the
@@ -88,6 +92,7 @@ export const createIssue = async (
     await saveMentions(tx, { issueId: id, commentId: null, markdown: values.description });
     await recordActivity(tx, { actor, at, issueId: id, entries: [{ kind: "CREATED", data: {} }] });
     await recordAgentChange(tx, { actor, at, issueId: id, kind: "CREATED", fingerprint });
+    await recordRequest(tx, { ...request, issueId: id });
 
     const issue = await requireIssue(tx, id);
     if (parentKey || blockedByKeys.length) await requireSoundRelations(tx, id, issue);

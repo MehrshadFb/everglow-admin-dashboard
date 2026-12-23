@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addIssue } from "@/features/work/actions";
 import { NewIssueForm } from "@/features/work/new-issue-form";
@@ -50,6 +50,7 @@ describe("NewIssueForm", () => {
         labelIds: ["id-Contract change"],
         parentKey: "EV-4",
       }),
+      expect.any(String),
     );
     expect(push).toHaveBeenCalledExactlyOnceWith("/issues/EV-9");
     expect(sessionStorage.length).toBe(0);
@@ -120,6 +121,40 @@ describe("NewIssueForm", () => {
     cleanup();
     show(null, "somebody else");
     expect(field("Title").value).toBe("");
+  });
+
+  it("links the issue that the first try made, and makes another one only when asked again", async () => {
+    vi.mocked(addIssue).mockRejectedValueOnce(new Error("Failed to fetch"));
+    show();
+    fill("Title", "A title");
+    fill("Area", "id-API");
+    await create();
+    fill("Title", "A better title");
+    const made = { issueKey: "EV-8", commentId: null };
+    vi.mocked(addIssue).mockResolvedValueOnce({
+      refusal: describeRefusal({ code: "SAVED_BEFORE", fields: [], made }),
+    });
+    await create();
+    expect(screen.getByRole("link", { name: "Open EV-8" }).getAttribute("href")).toBe("/issues/EV-8");
+    expect(field("Title").value).toBe("A better title");
+    await create();
+    const keys = vi.mocked(addIssue).mock.calls.map(([, key]) => key);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it("starts anew with a new key after the form was thrown away", async () => {
+    vi.mocked(addIssue).mockRejectedValueOnce(new Error("Failed to fetch"));
+    show();
+    fill("Title", "A title");
+    fill("Area", "id-API");
+    await create();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 1_000 });
+    const discard = within(screen.getByRole("dialog")).getByRole("button", { name: "Discard Issue" });
+    await act(async () => fireEvent.click(discard));
+    vi.useRealTimers();
+    expect(sessionStorage.length).toBe(0);
   });
 
   it("asks before it throws away what was written", async () => {

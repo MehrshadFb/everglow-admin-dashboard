@@ -9,6 +9,7 @@ import { requireIssueNumber } from "@/features/work/issue-key";
 import { commentSelect, toComment } from "@/features/work/issue-shape";
 import { saveMentions } from "@/features/work/mentions";
 import { type PageInput, pageSchema, readCursor, toPage } from "@/features/work/page";
+import { claimRequest, recordRequest, type RequestOptions } from "@/features/work/request-keys";
 import { WorkError } from "@/features/work/work-error";
 
 const addSchema = z.strictObject({ body: commentBodySchema });
@@ -64,12 +65,20 @@ export const listComments = async (_actor: Actor, key: string, input: PageInput 
   return { comments: page.map(toComment), nextCursor };
 };
 
-export const addComment = async (actor: Actor, key: string, input: z.input<typeof addSchema>) => {
+export const addComment = async (
+  actor: Actor,
+  key: string,
+  input: z.input<typeof addSchema>,
+  { requestKey }: RequestOptions = {},
+) => {
   requireWrite(actor);
   const { body } = parseInput(addSchema, input);
   const fingerprint = fingerprintOf("COMMENTED", [requireIssueNumber(key), body]);
+  const request = { actor, requestKey, fingerprint };
 
   return inWorkTransaction(async (tx) => {
+    const earlier = await claimRequest(tx, request);
+    if (earlier?.commentId) return readComment(tx, earlier.commentId);
     await requireMayChange(tx, actor, fingerprint);
     const issueId = await requireIssueId(tx, key);
     const at = new Date();
@@ -78,6 +87,7 @@ export const addComment = async (actor: Actor, key: string, input: z.input<typeo
     const { id: commentId } = await tx.comment.create({ data, select: { id: true } });
     await saveMentions(tx, { issueId, commentId, markdown: body });
     await recordCommentChange(tx, { actor, at, issueId, commentId, kind: "COMMENTED", fingerprint });
+    await recordRequest(tx, { ...request, issueId, commentId });
     return readComment(tx, commentId);
   });
 };
@@ -133,6 +143,8 @@ export const deleteComment = async (actor: Actor, id: string, input: z.input<typ
     const at = new Date();
     await tx.comment.update({ where: { id }, data: { body: "", version: { increment: 1 }, deletedAt: at } });
     await tx.mention.deleteMany({ where: { commentId } });
+    // Whoever deletes it and sends the same form again wants it back, not an answer that it is there.
+    await tx.requestKey.deleteMany({ where: { memberId: actor.id, commentId } });
     await recordCommentChange(tx, { actor, at, issueId, commentId, kind: "COMMENT_DELETED" });
   });
 };
