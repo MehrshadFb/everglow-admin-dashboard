@@ -19,11 +19,11 @@ describe("EventNotes", () => {
     expect(screen.getByRole("link").getAttribute("href")).toBe(`/reports?${tab}event=${event.id}`);
   });
 
-  it("says only that another moderator decides while a report about the person looking waits", () => {
+  it("says that another moderator decides, with every reason it can have", () => {
     const event = { ...sampleOpenEvent(), lossIfRestored: null, lossIfReviewEnds: null, lossIfSuspended: null };
     const { container } = render(<EventNotes event={event} />);
     expect(container.textContent).toBe(
-      "Another Moderator Decides: A report about you is waiting, so you can’t change this event. Another moderator has to do that.",
+      "Another Moderator Decides: You can’t change this event, because it is your own case: you organize it or used to, or one of its open reports was filed by you or is about you.",
     );
   });
 
