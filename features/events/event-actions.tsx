@@ -76,7 +76,10 @@ export const EventActions = ({ eventId, title, shown, children, ...changes }: Ev
             const { suspendedAt, underReviewAt, newestEventReportAt, lossIfRestored: loss } = asking.shown;
             return finish(
               restoreEvent({ eventId, shown: { suspendedAt, underReviewAt, newestEventReportAt, loss } }),
-              `“${title}” is restored.`,
+              // Not what became of the review: the answer doesn't say, and the page does as soon as it is new.
+              underReviewAt
+                ? `“${title}” is restored. If a report about it is still open, it stays under review: decide that report next.`
+                : `“${title}” is restored.`,
             );
           }}
           onClose={close}

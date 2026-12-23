@@ -122,6 +122,9 @@ const removePhoto = (report: Decided, now: number): Verdict => {
           isKept ? ", and our own copy until the hold ends," : ""
         } to refuse the file next time.`,
         ...(targetType === "EVENT" ? newCoverStays(eventHasAnotherCover) : told),
+        ...(targetType === "EVENT"
+          ? ["If the event is under review, that goes on. End it on the event’s page when everything is decided."]
+          : []),
         othersUpheld(report),
       ],
     };

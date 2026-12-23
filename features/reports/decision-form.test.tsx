@@ -39,6 +39,18 @@ afterEach(() => {
 });
 
 describe("DecisionForm", () => {
+  it("leads to the event when its review can go on after a cover was removed", () => {
+    const closed = (props: object) => (
+      <DecisionForm reportId="r1" eventId="e1" about="“Lake weekend”" verdicts={[]} closing="Removed." {...props} />
+    );
+    const { rerender } = render(closed({ leavesReview: true }));
+    expect(screen.getByRole("link", { name: "View Event" }).getAttribute("href")).toBe("/events/e1");
+    for (const props of [{}, { leavesReview: true, eventId: null }]) {
+      rerender(closed(props));
+      expect(screen.queryByRole("link", { name: "View Event" })).toBeNull();
+    }
+  });
+
   it("does nothing on the first click, and what was chosen on the second", async () => {
     vi.mocked(decideReport).mockResolvedValue(null);
     render(form());

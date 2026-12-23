@@ -29,7 +29,7 @@ describe("suspensionOf", () => {
     const text = says(suspensionOf(sampleOpenEvent({ underReviewAt: review })));
     expect(text).toContain("the suspension and the review both keep its photos");
     expect(text).toContain("If only the review ends, the suspension still keeps them.");
-    expect(text).toContain("Restoring it ends both");
+    expect(text).toContain("Restoring it gives the gallery back the days it lost");
   });
 
   it("promises no days for a gallery that has closed", () => {
@@ -61,7 +61,9 @@ describe("restorationOf", () => {
       expect(says(change)).toContain("Its photos, cover and description are back");
       expect(says(change)).toContain("it opens again and closes on Dec 27, 2026 instead of Dec 20, 2026.");
       expect(change).toMatchObject({ warnings: [], finalWord: null });
-      expect(says(change).includes("Its review ends too.")).toBe(underReviewAt !== null);
+      expect(says(change).includes("Its review ends too, unless a report about the event stays open.")).toBe(
+        underReviewAt !== null,
+      );
     }
     const emptied = restoration({ ...closed, galleryClosesAtOnceRestored: later, usage: noPhotos });
     expect(says(emptied)).toContain("It has no photos any more.");

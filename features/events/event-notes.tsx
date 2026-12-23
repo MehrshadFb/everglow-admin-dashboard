@@ -35,7 +35,8 @@ export const EventNotes = ({ event }: { event: EventDetail }) => {
       )}
       {underReviewAt && (
         <Note tone="amber" title="Under Review">
-          Since <DateTime at={underReviewAt} />. Nobody can join or add photos until a moderator ends the review.
+          Since <DateTime at={underReviewAt} />. Nobody can join or add photos until a moderator ends the review, or
+          dismisses the last open report about the event.
         </Note>
       )}
       {platform + organizers > 0 && (

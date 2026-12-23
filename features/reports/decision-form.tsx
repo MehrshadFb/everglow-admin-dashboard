@@ -20,6 +20,8 @@ type DecisionFormProps = {
   verdicts: Verdict[];
   /** How it closed, once it has. */
   closing: string | null;
+  /** Whether a review of the event can go on after this, for someone to end. */
+  leavesReview?: boolean;
 };
 
 const send = (verdict: Verdict, fields: FormData, { reportId, eventId }: DecisionFormProps) => {
@@ -48,7 +50,7 @@ const variantOf = ({ value, finalWord }: Verdict) =>
   value === "UPHOLD" || (value === "DISMISS" && !finalWord) ? "primary" : "error";
 
 export const DecisionForm = (props: DecisionFormProps) => {
-  const { about, verdicts, closing } = props;
+  const { about, verdicts, closing, eventId, leavesReview = false } = props;
   const toast = useToast();
   const [chosen, setChosen] = useState(verdicts[0]?.value);
   // The verdict itself, not only that the dialog is open: the page updates under it, and a report someone else closed
@@ -85,6 +87,11 @@ export const DecisionForm = (props: DecisionFormProps) => {
           <Note tone="green" title="Report Closed">
             {closing}
           </Note>
+          {leavesReview && eventId && (
+            <Note title="Review" action={<PageLink href={`/events/${eventId}`}>View Event</PageLink>}>
+              If the event is still under review, end that on its page.
+            </Note>
+          )}
           <PageLink size="large" isWide href="/reports">
             Back to Reports
           </PageLink>
