@@ -44,7 +44,8 @@ const send = (verdict: Verdict, fields: FormData, { reportId, eventId }: Decisio
 };
 
 /** Red for what takes something from people, as a dismissal does when photos go with it. */
-const variantOf = ({ value, finalWord }: Verdict) => (value === "DISMISS" && !finalWord ? "primary" : "error");
+const variantOf = ({ value, finalWord }: Verdict) =>
+  value === "UPHOLD" || (value === "DISMISS" && !finalWord) ? "primary" : "error";
 
 export const DecisionForm = (props: DecisionFormProps) => {
   const { about, verdicts, closing } = props;

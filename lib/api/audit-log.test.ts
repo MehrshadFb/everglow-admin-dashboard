@@ -36,13 +36,19 @@ describe("listAuditLog", () => {
           ...entry,
           action: "NEW",
           report: { ...entry.report, reason: "NEW" },
-          details: { holdReason: "NEW", more: 1 },
+          details: { holdReason: "NEW", closedReason: "NEW", more: 1 },
         },
       ],
       nextCursor: null,
     });
     await expect(listAuditLog({})).resolves.toMatchObject({
-      items: [{ action: "UNKNOWN", report: { reason: "UNKNOWN" }, details: { holdReason: "UNKNOWN" } }],
+      items: [
+        {
+          action: "UNKNOWN",
+          report: { reason: "UNKNOWN" },
+          details: { holdReason: "UNKNOWN", closedReason: "UNKNOWN" },
+        },
+      ],
     });
   });
 });

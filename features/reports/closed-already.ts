@@ -7,21 +7,24 @@ import { ApiError } from "@/lib/api/api-error";
 import { getReport, isPartial, type Report } from "@/lib/api/reports";
 import { serverNow } from "@/lib/time";
 
-type Decision = { action: "REMOVE_PHOTO" | "DISMISS" } | { action: "REMOVE_MEMBER"; photos: "KEEP" | "DELETE" };
+type Decision =
+  { action: "REMOVE_PHOTO" | "DISMISS" | "UPHOLD" } | { action: "REMOVE_MEMBER"; photos: "KEEP" | "DELETE" };
 
 /** How Everglow's API closes a report for each decision. */
-const closings = {
-  REMOVE_PHOTO: "PHOTO_REMOVED",
-  REMOVE_MEMBER: "MEMBER_REMOVED",
-  DISMISS: "DISMISSED",
-} as const;
+const closings: Record<Decision["action"], Report["closedReason"][]> = {
+  REMOVE_PHOTO: ["PHOTO_REMOVED"],
+  REMOVE_MEMBER: ["MEMBER_REMOVED"],
+  DISMISS: ["DISMISSED"],
+  // It says what had been done before.
+  UPHOLD: ["MEMBER_REMOVED", "ACCOUNT_SUSPENDED", "ACCOUNT_DELETED", "EVENT_SUSPENDED", "EVENT_DELETED"],
+};
 
 /** More than a decision and its repeat can take together. */
 const JUST_NOW_MS = 2 * 60_000;
 
 const isTheirDecision = (report: Report, staffId: string, decision: Decision) => {
   const { closedByRole, closedReason, resolvedById, resolvedAt } = report;
-  if (closedByRole !== "PLATFORM" || resolvedById !== staffId || closedReason !== closings[decision.action])
+  if (closedByRole !== "PLATFORM" || resolvedById !== staffId || !closings[decision.action].includes(closedReason))
     return false;
   // The report doesn't say what became of the member's other photos. Closed a moment ago, it was this same choice.
   const isAllKnown = decision.action !== "REMOVE_MEMBER" || decision.photos === "KEEP";
