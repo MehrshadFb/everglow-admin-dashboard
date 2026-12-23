@@ -42,3 +42,20 @@ export const formatDate = (at: number, { style, timeZone }: { style: DateStyle; 
 
 /** The server's clock, for a page to count from. Read once per page, so every time on it agrees. */
 export const serverNow = () => Date.now();
+
+/** The day it is then where the reader is, the way a date field writes it: "2027-02-10". Only for the browser. */
+export const dayOf = (at: number) => {
+  const date = new Date(at);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+};
+
+/**
+ * The last moment of a day where the reader is. Only for the browser. Counted back from the next day, because a change
+ * of clocks can fall on midnight: the last hour of a day then comes twice, or the next day starts at 1 AM.
+ */
+export const endOfDay = (day: string) => {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  return new Date(year, month - 1, date + 1).getTime() - 1;
+};

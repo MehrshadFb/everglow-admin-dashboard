@@ -11,6 +11,7 @@ import { Timeline } from "@/components/ui/timeline";
 import { describeOutcome, reasonLabels } from "@/features/reports/describe-report";
 import { GoFurther } from "@/features/reports/go-further";
 import { KeepAsEvidence } from "@/features/reports/keep-as-evidence";
+import { PartialReportPage } from "@/features/reports/partial-report";
 import { openReport } from "@/features/reports/open-report";
 import { OtherReports } from "@/features/reports/other-reports";
 import { ReportDecision } from "@/features/reports/report-decision";
@@ -62,8 +63,10 @@ const ReportPage = async ({ params }: PageProps<"/reports/[reportId]">) => {
     );
   }
 
-  const { report } = opened;
   const now = serverNow();
+  if (opened.status === "partial") return <PartialReportPage report={opened.report} now={now} />;
+
+  const { report } = opened;
 
   return (
     <>

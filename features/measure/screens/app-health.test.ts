@@ -21,7 +21,16 @@ describe("healthyJobs", () => {
 });
 
 describe("verdict", () => {
-  const job = (name: string, status: "LATE" | "FAILING" | "NOT_SEEN" | "HEALTHY") => ({ job: name, status });
+  it("gives no all-clear while the status of a job is newer than this dashboard", () => {
+    const [unknown, late] = [job("totals.daily", "UNKNOWN"), job("report.stale_check", "LATE")];
+    expect(verdict([unknown]).tone).toBe("amber");
+    expect(verdict([unknown, late]).tone).toBe("red");
+  });
+
+  const job = (name: string, status: "LATE" | "FAILING" | "NOT_SEEN" | "HEALTHY" | "UNKNOWN") => ({
+    job: name,
+    status,
+  });
 
   it("names the one job that is late or failing", () => {
     expect(verdict([job("report.stale_check", "LATE"), job("totals.daily", "HEALTHY")])).toMatchObject({
