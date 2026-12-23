@@ -1,4 +1,4 @@
-import type { EventDetail, EventListItem } from "@/lib/api/events";
+import type { DecidableEvent, EventListItem } from "@/lib/api/events";
 
 /** A made-up event for tests: open, nearly full, and run by Annika. */
 export const sampleEvent = (changes: Partial<EventListItem> = {}): EventListItem => ({
@@ -21,7 +21,7 @@ export const sampleEvent = (changes: Partial<EventListItem> = {}): EventListItem
 });
 
 /** The same event, opened, with its organizer as the only member. */
-export const sampleOpenEvent = (changes: Partial<EventDetail> = {}): EventDetail => {
+export const sampleOpenEvent = (changes: Partial<DecidableEvent> = {}): DecidableEvent => {
   const annika = {
     userId: "a0000000-0000-4000-8000-000000000002",
     name: "Annika Solberg",

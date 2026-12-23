@@ -13,7 +13,7 @@ import { EventFacts } from "@/features/events/event-facts";
 import { EventMembers } from "@/features/events/event-members";
 import { EventNotes } from "@/features/events/event-notes";
 import { EventSchedule } from "@/features/events/event-schedule";
-import { getEvent } from "@/lib/api/events";
+import { getEvent, isDecidable } from "@/lib/api/events";
 import { orNotFound } from "@/lib/api/or-not-found";
 import { requireStaff } from "@/lib/auth/staff";
 import { readId } from "@/lib/read-id";
@@ -52,17 +52,23 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
           </>
         }
         actions={
-          <EventActions
-            key={event.id}
-            eventId={event.id}
-            title={event.title}
-            shown={event}
-            suspension={suspensionOf(event)}
-            restoration={restorationOf(event, now)}
-            reviewEnd={reviewEndOf(event)}
-          >
-            <EventBadges {...event} />
-          </EventActions>
+          isDecidable(event) ? (
+            <EventActions
+              key={event.id}
+              eventId={event.id}
+              title={event.title}
+              shown={event}
+              suspension={suspensionOf(event)}
+              restoration={restorationOf(event, now)}
+              reviewEnd={reviewEndOf(event)}
+            >
+              <EventBadges {...event} />
+            </EventActions>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <EventBadges {...event} />
+            </div>
+          )
         }
       />
       <EventNotes event={event} />
@@ -72,13 +78,15 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
           <EventMembers event={event} />
         </div>
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
-          <EventContent
-            key={event.id}
-            eventId={event.id}
-            title={event.title}
-            titleEdit={titleEditOf(event)}
-            coverRemoval={coverRemovalOf(event)}
-          />
+          {isDecidable(event) && (
+            <EventContent
+              key={event.id}
+              eventId={event.id}
+              title={event.title}
+              titleEdit={titleEditOf(event)}
+              coverRemoval={coverRemovalOf(event)}
+            />
+          )}
           <EventFacts event={event} />
           <EventSchedule event={event} now={now} />
           <Card title="Photos">

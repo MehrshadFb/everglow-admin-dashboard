@@ -35,6 +35,10 @@ const refusals: Record<string, Refusal> = {
       "You are part of this case: you organize the event, or there is a report between you and them. Another moderator has to do this.",
     next: "stop",
   },
+  OWN_REPORT_WAITS: {
+    message: "A report about you is still open, so another moderator has to do this.",
+    next: "stop",
+  },
   CANNOT_SUSPEND_MODERATOR: {
     message: "This account belongs to a moderator, and those can’t be suspended.",
     next: "stop",

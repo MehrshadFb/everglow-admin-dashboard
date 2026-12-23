@@ -111,6 +111,7 @@ describe("the decisions", () => {
     [409, "REPORT_ALREADY_RESOLVED", "reload", /Someone else closed this report first/],
     [422, "LAST_ORGANIZER", "stop", /only organizer/],
     [403, "CANNOT_RESOLVE_OWN_REPORT", "stop", /Another moderator/],
+    [403, "OWN_REPORT_WAITS", "stop", /^A report about you is still open, so another moderator has to do this\.$/],
     [429, "RATE_LIMIT_EXCEEDED", "retry", /in a minute/],
     [418, "SOMETHING_NEW", "stop", /nothing was done/],
   ])("explains a %i %s, and leaves the page alone", async (status, code, next, message) => {

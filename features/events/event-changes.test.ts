@@ -182,7 +182,9 @@ describe("an event that everyone has left", () => {
   it("asks for no word when the restore isn't what deletes it", () => {
     const suspended = { suspendedAt: review, galleryClosesAtOnceRestored: later };
     const goesAnyway = restorationOf(empty(suspended), now);
-    expect(said(goesAnyway)).toContain("deletes the event with all its photos, whether you restore it or not");
+    expect(said(goesAnyway)).toContain(
+      "deletes the event with all its photos once no open report keeps it, whether you restore it or not",
+    );
     const kept = restorationOf(empty({ ...suspended, ...reported }), now);
     expect(said(kept)).toContain("Open reports still keep it.");
     for (const { finalWord } of [goesAnyway, kept]) expect(finalWord).toBeNull();

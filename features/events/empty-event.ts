@@ -1,6 +1,6 @@
 import type { Warning } from "@/features/changes/consequences";
 import { restoredGalleryOf } from "@/features/events/restored-gallery";
-import type { EventDetail, EventLoss } from "@/lib/api/events";
+import type { DecidableEvent, EventDetail, EventLoss } from "@/lib/api/events";
 import { countPhotos } from "@/lib/format-count";
 
 /**
@@ -46,7 +46,7 @@ const waitsForReports = (event: EventDetail, unlessJoined: string): Warning => (
 });
 
 /** What becomes of it after a restore. The API counts what the restore causes. The rest stays, or goes anyway. */
-export const restorationLossOf = (event: EventDetail, now: number): Warning => {
+export const restorationLossOf = (event: DecidableEvent, now: number): Warning => {
   const unlessJoined = ifNobodyJoins(canJoinRestored(event, now));
   if (event.lossIfRestored.event) {
     return lossOf(
@@ -54,13 +54,14 @@ export const restorationLossOf = (event: EventDetail, now: number): Warning => {
     );
   }
   if (hasOpenReports(event)) return waitsForReports(event, unlessJoined);
+  // Not "nothing keeps it": the open reports here leave out those about the person looking.
   return {
     title: "Nobody Is in It",
-    text: `Nothing keeps it any more, so a daily job deletes ${allOf(event)}, whether you restore it or not${unlessJoined}.`,
+    text: `A daily job deletes ${allOf(event)} once no open report keeps it, whether you restore it or not${unlessJoined}.`,
   };
 };
 
-export const reviewEndLossOf = (event: EventDetail): Warning => {
+export const reviewEndLossOf = (event: DecidableEvent): Warning => {
   const unlessJoined = ifNobodyJoins(event.galleryState !== "CLOSED");
   if (!event.lossIfReviewEnds.event) return waitsForReports(event, unlessJoined);
   return lossOf(

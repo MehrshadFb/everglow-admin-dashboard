@@ -9,7 +9,7 @@ import {
 } from "@/features/events/empty-event";
 import { formatEventDay } from "@/features/events/event-day";
 import { restoredGalleryOf } from "@/features/events/restored-gallery";
-import type { EventDetail, EventLoss } from "@/lib/api/events";
+import type { DecidableEvent, EventDetail, EventLoss } from "@/lib/api/events";
 import { confirmWord } from "@/lib/confirm-word";
 import { countPhotos, formatCount } from "@/lib/format-count";
 
@@ -133,7 +133,7 @@ const returnOf = (event: EventDetail, now: number) => {
 const CLOSED_TO_ALL = "Its gallery has closed, so nobody can join it.";
 const OPEN_TO_ALL = "People can join it again while its gallery is open.";
 
-const emptyRestorationOf = (event: EventDetail, now: number): EventChange => {
+const emptyRestorationOf = (event: DecidableEvent, now: number): EventChange => {
   // An open report can keep the event, but only the photos it is about.
   const warnings = [...photoLossesOf(event.lossIfRestored, "Restoring the event"), restorationLossOf(event, now)];
   return {
@@ -147,7 +147,7 @@ const emptyRestorationOf = (event: EventDetail, now: number): EventChange => {
   };
 };
 
-const joinedRestorationOf = (event: EventDetail, now: number): EventChange => {
+const joinedRestorationOf = (event: DecidableEvent, now: number): EventChange => {
   const losses = photoLossesOf(event.lossIfRestored, "Restoring the event");
   const isRunnable = event.organizers.some(({ suspendedAt, deletionStartedAt }) => !suspendedAt && !deletionStartedAt);
 
@@ -174,10 +174,10 @@ const joinedRestorationOf = (event: EventDetail, now: number): EventChange => {
   };
 };
 
-export const restorationOf = (event: EventDetail, now: number): EventChange =>
+export const restorationOf = (event: DecidableEvent, now: number): EventChange =>
   isEmpty(event) ? emptyRestorationOf(event, now) : joinedRestorationOf(event, now);
 
-const emptyReviewEndOf = (event: EventDetail): EventChange => {
+const emptyReviewEndOf = (event: DecidableEvent): EventChange => {
   const warnings = [...photoLossesOf(event.lossIfReviewEnds, "Ending the review"), reviewEndLossOf(event)];
   return {
     warnings,
@@ -190,7 +190,7 @@ const emptyReviewEndOf = (event: EventDetail): EventChange => {
   };
 };
 
-const joinedReviewEndOf = (event: EventDetail): EventChange => {
+const joinedReviewEndOf = (event: DecidableEvent): EventChange => {
   const warnings = photoLossesOf(event.lossIfReviewEnds, "Ending the review");
   return {
     warnings,
@@ -205,7 +205,7 @@ const joinedReviewEndOf = (event: EventDetail): EventChange => {
   };
 };
 
-export const reviewEndOf = (event: EventDetail): EventChange =>
+export const reviewEndOf = (event: DecidableEvent): EventChange =>
   isEmpty(event) ? emptyReviewEndOf(event) : joinedReviewEndOf(event);
 
 export const titleEditOf = (event: EventDetail): EventChange => ({

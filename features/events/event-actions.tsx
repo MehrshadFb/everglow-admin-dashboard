@@ -8,13 +8,13 @@ import { Consequences } from "@/features/changes/consequences";
 import { useChange } from "@/features/changes/use-change";
 import { endReview, restoreEvent, suspendEvent } from "@/features/events/actions";
 import type { EventChange } from "@/features/events/event-changes";
-import type { EventDetail } from "@/lib/api/events";
+import type { DecidableEvent } from "@/lib/api/events";
 
 type EventActionsProps = {
   eventId: string;
   title: string;
   /** The event as the page shows it. */
-  shown: Pick<EventDetail, "suspendedAt" | "underReviewAt" | "lossIfRestored" | "lossIfReviewEnds">;
+  shown: Pick<DecidableEvent, "suspendedAt" | "underReviewAt" | "lossIfRestored" | "lossIfReviewEnds">;
   suspension: EventChange;
   restoration: EventChange;
   reviewEnd: EventChange;
