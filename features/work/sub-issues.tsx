@@ -29,9 +29,9 @@ const Progress = ({ done, total }: IssueDetails["subIssueProgress"]) => (
     aria-valuemax={total}
     aria-valuenow={done}
     aria-valuetext={`${done} of ${total}`}
-    className="h-2 overflow-hidden rounded-full bg-green-400"
+    className="h-2 overflow-hidden rounded-full bg-green-400 keeps-color"
   >
-    <div className="h-full rounded-full bg-green-900" style={{ width: `${(100 * done) / total}%` }} />
+    <div className="h-full rounded-full bg-green-900 keeps-color" style={{ width: `${(100 * done) / total}%` }} />
   </div>
 );
 

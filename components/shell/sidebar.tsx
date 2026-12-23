@@ -27,7 +27,7 @@ export const Sidebar = ({ account, groups }: { account: Account; groups: NavGrou
   return (
     <header
       onKeyDown={closeOnEscape}
-      className="flex flex-col border-b border-gray-400 bg-background-subtle px-3 py-2 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:flex-none lg:border-r lg:border-b-0 lg:py-4"
+      className="flex flex-col border-b border-gray-400 bg-background-subtle px-3 py-2 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:flex-none lg:border-r lg:border-b-0 lg:py-4 print:hidden"
     >
       <div className="flex min-h-9 items-center justify-between px-3 lg:min-h-7">
         <p className="text-base font-semibold tracking-[-0.02em]">Everglow Admin</p>

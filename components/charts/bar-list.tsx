@@ -31,7 +31,7 @@ export const BarList = ({ bars, full, format = "count" }: BarListProps) => {
           <span aria-hidden="true" className="h-3">
             {value !== null && value > 0 && (
               <span
-                className="block h-full min-w-0.5 rounded-r-sm"
+                className="block h-full min-w-0.5 rounded-r-sm keeps-color"
                 style={{ width: `${(value / most) * 100}%`, background: chartColor("blue") }}
               />
             )}

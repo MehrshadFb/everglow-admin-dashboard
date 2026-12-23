@@ -13,7 +13,7 @@ export const Legend = ({ series, mark = "block" }: LegendProps) => (
       <li key={key} className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className={mark === "line" ? "h-0.5 w-3.5 rounded-full" : "size-2.5 rounded-[2px]"}
+          className={`keeps-color ${mark === "line" ? "h-0.5 w-3.5 rounded-full" : "size-2.5 rounded-[2px]"}`}
           style={{ background: chartColor(color) }}
         />
         {name}

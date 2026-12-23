@@ -30,7 +30,7 @@ export const ChartCard = ({
   const [asTable, setAsTable] = useState(false);
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col gap-5 rounded-card bg-background p-6 shadow-card">
+    <section className="flex min-w-0 flex-1 break-inside-avoid flex-col gap-5 rounded-card bg-background p-6 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
           <h2 className="text-base font-semibold tracking-[-0.02em]">{title}</h2>

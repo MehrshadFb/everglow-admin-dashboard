@@ -69,6 +69,27 @@
   }
 }
 
+/* High contrast mode has a light or a dark page of its own, whatever was chosen here. */
+@media (forced-colors: active) {
+  :root[data-theme] {
+    color-scheme: light dark;
+  }
+}
+
+/* Paper is white. */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+}
+
+/* For a color that is the information, such as a bar in a chart: high contrast mode and printing leave out the others. */
+@utility keeps-color {
+  forced-color-adjust: none;
+  print-color-adjust: exact;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-gray-1000);
@@ -77,6 +98,15 @@ body {
 
 /* In the base layer, so a control that draws its own ring, such as the search field, can turn this one off. */
 @layer base {
+  /* High contrast mode takes away the shadows that draw every edge here, and the gray behind what is chosen. */
+  @media (forced-colors: active) {
+    .shadow-card,
+    .shadow-dialog,
+    .ring-1 {
+      outline: 1px solid;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
@@ -87,5 +117,15 @@ body {
     :is(input, select, textarea) {
       font-size: max(16px, 1em);
     }
+  }
+}
+
+@media (forced-colors: active) {
+  [aria-current="page"],
+  label:has(> .sr-only:checked) {
+    /* Without this, the text gets the page's color behind it and can't be read. */
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 }

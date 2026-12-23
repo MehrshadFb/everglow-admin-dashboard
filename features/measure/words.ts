@@ -138,8 +138,8 @@ export const LEAST_PEOPLE = 50;
 export const LEAST_GALLERIES = 20;
 
 /** For the steps that StepBars marks. */
-export const redWords = (steps: number[]) =>
-  ["", "The step in red loses the most."][steps.length] ?? "The steps in red lose the most, all equally many.";
+export const boldWords = (steps: number[]) =>
+  ["", "The step in bold loses the most."][steps.length] ?? "The steps in bold lose the most, all equally many.";
 
 /** "3 days", "3 days and 7 days", "3 days, 7 days and 14 days". */
 export const listOf = (names: string[]) =>
