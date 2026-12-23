@@ -7,10 +7,11 @@ import { listChoices } from "@/features/work/choices";
 import { countOf, STATUSES_BY_URGENCY, statusLabels } from "@/features/work/describe-issue";
 import type { IssueStatus } from "@/features/work/generated/enums";
 import { IssuesEditor } from "@/features/work/issue-editor";
+import { formatIssueKey } from "@/features/work/issue-key";
 import { StatusBadge } from "@/features/work/issue-marks";
 import { IssueTable } from "@/features/work/issue-table";
 import { filterOf, isNarrowed, issuesHref, type IssueView } from "@/features/work/issue-view";
-import { countIssues, listIssues } from "@/features/work/list-issues";
+import { countIssues, listIssues, readSearchedNumber } from "@/features/work/list-issues";
 import { NoIssuesYet, NothingMatches } from "@/features/work/no-issues";
 import { cursorOf, firstPage } from "@/lib/list-page";
 import { isAfterAction } from "@/lib/after-action";
@@ -109,6 +110,14 @@ const WholeStatus = async ({ actor, view, status, count, now }: GroupProps) => {
   );
 };
 
+/** Where the issue is whose key was searched, if it is under the filters. */
+const statusOfAsked = async (actor: Actor, view: IssueView) => {
+  const number = readSearchedNumber(view.search ?? "");
+  if (number === null) return null;
+  const [first] = (await listIssues(actor, { ...filterOf(view), limit: 2 })).issues;
+  return first?.key === formatIssueKey(number) ? first.status : null;
+};
+
 type IssueListProps = { actor: Actor; view: IssueView };
 
 const drawGroups = async ({ actor, view, now }: IssueListProps & { now: number }) => {
@@ -124,7 +133,9 @@ const drawGroups = async ({ actor, view, now }: IssueListProps & { now: number }
     return isNarrowed(view) ? <NothingMatches view={view} /> : <NoIssuesYet />;
   }
 
-  return statuses.map((status) => {
+  const asked = await statusOfAsked(actor, view);
+  const inOrder = statuses.toSorted((a, b) => Number(b === asked) - Number(a === asked));
+  return inOrder.map((status) => {
     const group = { view, status, count: countIn(status) };
     const isOpen = view.search !== null || AT_HAND.includes(status);
     return isOpen ? (
