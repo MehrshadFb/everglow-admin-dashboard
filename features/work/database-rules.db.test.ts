@@ -51,7 +51,7 @@ const activity = (actorId: string, actingForId: string | null) => (rows: Rows) =
 
 describe("the database refuses", () => {
   it.each<[string, string, (rows: Rows) => string[]]>([
-    ["an empty title", "Issue_title_length_check", setIssue(`"title" = ''`)],
+    ["an empty title", "Issue_title_check", setIssue(`"title" = ''`)],
     ["a title that is too long", "Issue_title_length_check", setIssue(`"title" = repeat('a', 201)`)],
     ["a description of megabytes", "Issue_description_length_check", setIssue(`"description" = repeat('a', 5000000)`)],
     ["version 0 of an issue", "Issue_version_check", setIssue(`"version" = 0`)],
@@ -222,7 +222,7 @@ describe("the migration that adds these rules", () => {
     const open = await addIssue(sam);
     const message = await migrateOver(async (tx) => {
       for (const sql of [
-        ...setIssue(`"title" = ''`)(rows),
+        ...setIssue(`"title" = repeat('a', 201)`)(rows),
         block(number, otherNumber),
         block(otherNumber, number),
         putUnder(numberOf(open.key), closedNumber),
