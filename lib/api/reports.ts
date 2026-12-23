@@ -95,7 +95,7 @@ export const listReports = (query: ReportFilters): Promise<ReportPage> =>
 export const getReport = (reportId: string): Promise<Report | PartialReport> =>
   apiGet(apiPath<GetReport>({ url: "/api/v2/admin/reports/{reportId}", path: { reportId } }), orPartial(reportSchema));
 
-/** Decides a report. It closes every open report on the same target, and the API does what the verdict says. */
+/** Decides a report. Which other open reports close with it depends on the verdict. */
 export const resolveReport = (reportId: string, body: ResolveReport["body"]): Promise<void> =>
   apiSend({
     method: "PATCH",
