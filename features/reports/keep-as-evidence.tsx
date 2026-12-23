@@ -1,16 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { DetailsList } from "@/components/ui/details-list";
-import { DateTime } from "@/components/ui/time";
+import { DateTime, EndTime } from "@/components/ui/time";
 import { HoldActions } from "@/features/reports/hold-actions";
 import { describeCase, nameTarget } from "@/features/reports/describe-report";
-import {
-  canRelease,
-  type HoldReason,
-  holdDays,
-  holdReasonLabels,
-  isHeld,
-  keptAfterRelease,
-} from "@/features/reports/holds";
+import { canRelease, type HoldReason, holdReasonLabels, isHeld, keptAfterRelease } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
 import { confirmWord } from "@/lib/confirm-word";
 
@@ -26,7 +19,7 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
   const heldUntil = isHeld(report, now) ? holdUntil : null;
   const keptUntil = keptAfterRelease(report, now);
   const details = [
-    ...(heldUntil ? [{ label: "Held Until", value: <DateTime at={heldUntil} style="date" /> }] : []),
+    ...(heldUntil ? [{ label: "Held Until", value: <EndTime at={heldUntil} /> }] : []),
     ...(heldUntil && holdReason ? [{ label: "Reason", value: holdReasonLabels[holdReason] }] : []),
     ...(authorityReportedAt ? [{ label: "Reported On", value: <DateTime at={authorityReportedAt} /> }] : []),
     ...(authorityReference ? [{ label: "Report Number", value: authorityReference }] : []),
@@ -54,7 +47,7 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         isCopyDeleted={
           report.reason === "NON_CONSENSUAL_INTIMATE_IMAGE" && report.status === "ACTIONED" && keptUntil === null
         }
-        days={holdDays(now)}
+        now={now}
         reason={usualReason(report)}
         reference={authorityReference}
       />

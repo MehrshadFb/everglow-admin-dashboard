@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuditTable } from "@/features/audit-log/audit-table";
 import { readView } from "@/features/audit-log/audit-view";
 import type { AuditEntry } from "@/lib/api/audit-log";
@@ -14,7 +14,10 @@ const show = async (items: AuditEntry[], address = {}) =>
   render(await AuditTable({ entries: Promise.resolve({ items, nextCursor: null }), view: readView(address) }));
 const action = () => screen.getByRole("rowheader").textContent;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe("AuditTable", () => {
   it("leads to the report, and to what one person did with the other filters kept", async () => {
@@ -96,14 +99,15 @@ describe("AuditTable", () => {
     [{ action: "REPORT_HOLD_RELEASED", details: { holdUntil: null } }, "Released a hold on a report"],
     [
       { action: "REPORT_HOLD_RELEASED", details: { holdUntil: "2027-12-18T12:00:00.000Z" } },
-      "Released a hold on a reportStill kept until Dec 18, 2027, because it went to the authorities.",
+      "Released a hold on a reportStill kept until Dec 18, 2027, 7:00 AM, because it went to the authorities.",
     ],
     [
-      { action: "REPORT_HOLD_SET", details: { holdUntil: "2027-12-18T12:00:00.000Z", holdReason: "CHILD_SAFETY" } },
+      { action: "REPORT_HOLD_SET", details: { holdUntil: "2027-12-19T04:59:59.999Z", holdReason: "CHILD_SAFETY" } },
       "Set a hold on a reportKept until Dec 18, 2027. Reason: child safety.",
     ],
     [{ action: "UNKNOWN", details: { holdReason: "UNKNOWN" } }, "Something this dashboard doesn’t know yet"],
   ])("says what happened, case %#", async (entry, text) => {
+    vi.stubEnv("TZ", "America/Toronto");
     await show([sampleAuditEntry(entry)]);
     expect(action()).toBe(text);
   });

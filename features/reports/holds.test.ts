@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { canRelease, endOfDay, holdDays, isHeld, keptAfterRelease } from "@/features/reports/holds";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { canRelease, holdDays, isHeld, keptAfterRelease } from "@/features/reports/holds";
+import { endOfDay } from "@/lib/time";
 
 const now = Date.parse("2026-12-18T10:00:00.000Z");
 const report = (holdUntil: string | null, authorityReportedAt: string | null = null) => ({
   holdUntil,
   authorityReportedAt,
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("holds", () => {
@@ -34,10 +39,15 @@ describe("holds", () => {
     expect(keptAfterRelease(report(null), now)).toBeNull();
   });
 
-  it("offers only days the API takes: in the future, and at most 3 years away", () => {
+  it.each([
+    ["UTC", ["2026-12-19", "2027-03-18", "2029-12-17"]],
+    ["America/Los_Angeles", ["2026-12-19", "2027-03-18", "2029-12-17"]],
+    ["Pacific/Kiritimati", ["2026-12-20", "2027-03-19", "2029-12-18"]],
+  ])("offers only days the API takes, in the future and at most 3 years away: %s", (zone, days) => {
+    vi.stubEnv("TZ", zone);
     const { first, usual, last } = holdDays(now);
-    expect([first, usual, last]).toEqual(["2026-12-19", "2027-03-18", "2029-12-17"]);
-    expect(Date.parse(endOfDay(first))).toBeGreaterThan(now);
-    expect(Date.parse(endOfDay(last))).toBeLessThan(Date.parse("2029-12-18T10:00:00.000Z"));
+    expect([first, usual, last]).toEqual(days);
+    expect(endOfDay(first)).toBeGreaterThan(now);
+    expect(endOfDay(last)).toBeLessThan(Date.parse("2029-12-18T10:00:00.000Z"));
   });
 });
