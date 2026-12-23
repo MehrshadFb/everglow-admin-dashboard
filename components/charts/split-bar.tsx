@@ -10,13 +10,21 @@ export const SplitBar = ({ parts }: { parts: Part[] }) => (
       {parts
         .filter(({ value }) => value > 0)
         .map(({ label, value, color }) => (
-          <span key={label} className="min-w-1" style={{ flex: `${value} 1 0`, background: chartColor(color) }} />
+          <span
+            key={label}
+            className="min-w-1 keeps-color"
+            style={{ flex: `${value} 1 0`, background: chartColor(color) }}
+          />
         ))}
     </div>
     <ul className="flex flex-col gap-2.5">
       {parts.map(({ label, value, color }) => (
         <li key={label} className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-2 rounded-[2px]" style={{ background: chartColor(color) }} />
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-[2px] keeps-color"
+            style={{ background: chartColor(color) }}
+          />
           <span className="flex-1">{label}</span>
           <span className="tabular-nums">{formatValue(value)}</span>
         </li>

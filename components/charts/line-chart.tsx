@@ -57,7 +57,7 @@ export const LineChart = ({ label, points, series, format = "count", height = 20
                 style={{ left: `${((index + 0.5) / points.length) * 100}%`, bottom: `${heightOf(value, scale)}%` }}
               >
                 <span
-                  className="absolute -bottom-1.5 -left-1.5 size-3 rounded-full border-2 border-background"
+                  className="absolute -bottom-1.5 -left-1.5 size-3 rounded-full border-2 border-background keeps-color"
                   style={{ background: chartColor(one.color) }}
                 />
                 {isLast && lastNumber && (

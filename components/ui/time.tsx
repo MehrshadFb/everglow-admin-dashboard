@@ -90,7 +90,8 @@ const useIsBrowser = () =>
 
 /**
  * A date in the reader's own time zone. The server doesn't know it, so until the page has started this shows UTC and
- * says so: a legal deadline must never be read in the wrong zone.
+ * says so: a legal deadline must never be read in the wrong zone. It stays on one line, or losing "UTC" would move what
+ * is under it.
  */
 export const DateTime = ({ at, style = "minute" }: { at: string; style?: DateStyle }) => {
   const isBrowser = useIsBrowser();
@@ -98,7 +99,11 @@ export const DateTime = ({ at, style = "minute" }: { at: string; style?: DateSty
     ? formatDate(Date.parse(at), { style })
     : `${formatDate(Date.parse(at), { style, timeZone: "UTC" })} UTC`;
 
-  return <time dateTime={at}>{text}</time>;
+  return (
+    <time dateTime={at} className="whitespace-nowrap">
+      {text}
+    </time>
+  );
 };
 
 /**

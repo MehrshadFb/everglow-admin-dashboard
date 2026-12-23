@@ -55,7 +55,7 @@ export const FormatToolbar = ({ controls, onFormat }: FormatToolbarProps) => {
           tabIndex={index === current ? 0 : -1}
           onFocus={() => setCurrent(index)}
           onClick={() => onFormat(format)}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-control text-gray-900 hover:bg-gray-100 hover:text-gray-1000"
+          className="flex size-8 cursor-pointer items-center justify-center rounded-control text-gray-900 hover:bg-gray-100 hover:text-gray-1000 pointer-coarse:size-11"
         >
           <Icon name={icon} />
         </button>
