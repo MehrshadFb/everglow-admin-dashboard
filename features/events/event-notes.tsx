@@ -22,8 +22,8 @@ export const EventNotes = ({ event }: { event: EventDetail }) => {
       {/* Everglow doesn't say which of these it is, so this lists them all, as the refusal of an action does. */}
       {!isDecidable(event) && (
         <Note tone="amber" title="Another Moderator Decides">
-          You can’t change this event, because it is your own case: you organize it or used to, or one of its open
-          reports was filed by you or is about you.
+          You can’t change this event, because it is your own case: you organize it or used to, you filed one of its
+          open reports, or you were reported in it.
         </Note>
       )}
       {suspendedAt && (
