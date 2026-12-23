@@ -34,10 +34,6 @@ const memberSchema = zEventMemberDto.extend({ accessLevel: orUnknown(zAccessLeve
 const memberPageSchema = zEventMemberListResponseDto.extend({ items: z.array(memberSchema) });
 const eventSchema = zEventDetailResponseDto.extend({
   ...growing,
-  // Null together when another moderator has to decide about the event.
-  lossIfRestored: zEventLossDto.nullable(),
-  lossIfReviewEnds: zEventLossDto.nullable(),
-  lossIfSuspended: zEventLossDto.nullable(),
   organizers: z.array(memberSchema),
   members: memberPageSchema,
 });
