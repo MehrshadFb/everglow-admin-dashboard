@@ -57,10 +57,7 @@ export const EventContent = ({ eventId, title, titleEdit, coverRemoval }: EventC
           }
           onClose={close}
         >
-          <Consequences
-            warning={coverRemoval.warning ? { title: "Check Its Reports", text: coverRemoval.warning } : undefined}
-            texts={coverRemoval.consequences}
-          />
+          <Consequences warnings={coverRemoval.warnings} texts={coverRemoval.consequences} />
         </ConfirmDialog>
       )}
     </Card>
