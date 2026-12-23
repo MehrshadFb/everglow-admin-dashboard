@@ -143,13 +143,14 @@ The dashboard also runs without this. It then has no Work section, and you can c
 
 6. **Change these project settings:**
 
-   | Setting                                                                                                                                                                                         | Set it to                                                                                | Why                                                                                                                                                                       |
-   | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | Functions → [Function Regions](https://vercel.com/docs/functions/configuring-functions/region)                                                                                                  | The one nearest to the API. For N. Virginia: `iad1`                                      | Every page asks the API, often several times                                                                                                                              |
-   | Deployment Protection                                                                                                                                                                           | [Standard Protection](https://vercel.com/docs/deployment-protection#standard-protection) | It covers every address except the production domain. With "All Deployments", Vercel stops AI agents before they reach us                                                 |
-   | Environments → Production → Branch Tracking → [Auto-assign Custom Production Domains](https://vercel.com/docs/deployments/promoting-a-deployment#staging-and-promoting-a-production-deployment) | Off                                                                                      | A merge then builds a new version without showing it to anyone, so that you can migrate the database first (part 7)                                                       |
-   | Build and Deployment → [Ignored Build Step](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step)                                                                  | Only build production                                                                    | No previews. They would have no settings, and one with production's would let unreviewed code reach real accounts and issues. Sign-in only works on `APP_BASE_URL` anyway |
-   | Security → Git Fork Protection                                                                                                                                                                  | On, as it is                                                                             | Anyone can open a pull request here                                                                                                                                       |
+   | Setting                                                                                                                                                                                         | Set it to                                                                                | Why                                                                                                                                                                                                            |
+   | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Functions → [Function Regions](https://vercel.com/docs/functions/configuring-functions/region)                                                                                                  | The one nearest to the API. For N. Virginia: `iad1`                                      | Every page asks the API, often several times                                                                                                                                                                   |
+   | Deployment Protection                                                                                                                                                                           | [Standard Protection](https://vercel.com/docs/deployment-protection#standard-protection) | It covers every address except the production domain. With "All Deployments", Vercel stops AI agents before they reach us                                                                                      |
+   | Environments → Production → Branch Tracking → [Auto-assign Custom Production Domains](https://vercel.com/docs/deployments/promoting-a-deployment#staging-and-promoting-a-production-deployment) | Off                                                                                      | A merge then builds a new version without showing it to anyone, so that you can migrate the database first (part 7)                                                                                            |
+   | Build and Deployment → [Ignored Build Step](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step)                                                                  | Only build production                                                                    | No previews. They would have no settings, and one with production's would let unreviewed code reach real accounts and issues. Sign-in only works on `APP_BASE_URL` anyway                                      |
+   | Advanced → [Skew Protection](https://vercel.com/docs/skew-protection), on Pro only                                                                                                              | On, with a Maximum Age of 30 days                                                        | A page that is open during a deploy goes on with the version it came from. The 12 hours it starts with count from when a version was built, and ours are often older than that when the next one replaces them |
+   | Security → Git Fork Protection                                                                                                                                                                  | On, as it is                                                                             | Anyone can open a pull request here                                                                                                                                                                            |
 
    Leave Attack Mode and other bot challenges under Firewall off, unless you are under attack: an AI agent can't pass one.
 
@@ -181,6 +182,8 @@ unset WORK_DATABASE_URL
 Read the host name that `migrate status` prints before you go on. An address you paste here wins over the one in `.env.local`; without one, you would migrate the database on your own machine.
 
 _It worked if_ it ends with "All migrations have been successfully applied", and Neon's **Tables** page shows `Issue`, `Member` and the others.
+
+If a migration stops with "Some rows break the new rules", it has changed nothing and lists the rows. Put them right, then run `pnpm prisma migrate resolve --rolled-back <the migration's name>` and `pnpm db:migrate` again.
 
 Never run `pnpm db:seed` for this database. It fills a tracker with made-up issues, and refuses any address but your own machine's.
 
@@ -224,16 +227,21 @@ When something doesn't work:
 A merge to `main` builds a new version and leaves the old one online. So:
 
 1. **If `SPEC_COMMIT` changed,** check that the API is new enough (part 1, step 2). Deploy the API first.
-2. **If `prisma/migrations/` has something new,** run part 5 again. `migrate status` tells you. Do it before the next step: new code may need the new tables. The old version keeps running on the new tables for these few minutes, so a migration may add things, but may only remove what no running version still uses.
+2. **If `prisma/migrations/` has something new,** run part 5 again. `migrate status` tells you. Do it before the next step: new code may need the new tables. The old version keeps running on the new tables until every page that came from it is reloaded, so a migration may add things, but may only remove what no version of the last 30 days still uses.
 3. **Promote.** On Vercel: Deployments → the newest one for Production → … → [**Promote**](https://vercel.com/docs/deployments/promoting-a-deployment).
 
+4. **If this version closes a security hole,** stop the ones before it, or open pages go on using them: Deployments → the new one → … → [**Skew Protection Threshold**](https://vercel.com/docs/skew-protection#custom-skew-protection-threshold) → Set.
+
 _It worked if_ the new deployment is marked **Current** and the dashboard opens. You can't try it before: signing in always leads to `APP_BASE_URL`, which still shows the old version.
+
+**Pages that are open meanwhile** keep working with their own version until they are reloaded. Without Skew Protection, or once that version is older than its Maximum Age, a change from such a page is refused: it says that nothing was saved and to reload. What someone was writing in the tracker is still there afterwards.
 
 ### Going back to an earlier version
 
 Deployments → … → [**Instant Rollback**](https://vercel.com/docs/instant-rollback). It takes seconds. On Hobby you can go back one version, on Pro to any that was online before. Know this:
 
 - **It brings back the old settings too,** as they were when that version was built. After you replaced a leaked secret, going back means going back to the leaked one.
+- **Pages that are open stay on the version you left.** If it does harm, [delete that deployment](https://vercel.com/docs/deployments/managing-deployments#delete-a-deployment).
 - **The database doesn't go back.** The older version runs on the newer tables.
 - **Promoting a version afterwards switches "Auto-assign Custom Production Domains" on again.** Switch it off (part 4, step 6).
 
@@ -241,7 +249,7 @@ Deployments → … → [**Instant Rollback**](https://vercel.com/docs/instant-r
 
 When it may have leaked. Make one with `openssl rand -hex 32`, replace the setting, redeploy and promote. This **signs everyone out and ends every AI agent's key**, so each agent has to be connected again. Issues and everything else stay.
 
-The others: a new `AUTH0_CLIENT_SECRET` comes from [Rotate](https://auth0.com/docs/get-started/applications/rotate-client-secret) in Auth0, and a new database password from Reset password in Neon. Nobody can sign in, or use the tracker, until the new value is deployed. Afterwards delete the older deployments on Vercel: they still have the old value.
+The others: a new `AUTH0_CLIENT_SECRET` comes from [Rotate](https://auth0.com/docs/get-started/applications/rotate-client-secret) in Auth0, and a new database password from Reset password in Neon. Nobody can sign in, or use the tracker, until the new value is deployed. Afterwards **delete the older deployments** on Vercel. They still have the old value, and with Skew Protection anyone can ask for one of them by its ID: a sign-in or an agent key made with the leaked secret would go on working there.
 
 ### Someone leaves the team
 
@@ -255,6 +263,7 @@ On the same day:
 ### What is different when it runs there
 
 - **Vercel runs several copies and stops idle ones.** The limits for AI agents that count per minute are kept in each copy's memory, so they are approximate. The limit of 60 changes an hour is exact.
+- **It needs no `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`.** Next.js asks for one [when several servers run builds of their own](https://nextjs.org/docs/app/guides/self-hosting#server-functions-encryption-key). Here every copy runs the same build, which has its key inside, and Skew Protection looks after the pages of older ones.
 - **The database sleeps after 5 minutes without use.** The first page after that takes a little longer. On Free this can't be switched off, and it saves hours, so don't point an uptime check at a tracker page.
 - **The project's Logs hold page addresses,** and with them ids and what people typed into a search. Anyone with access to the Vercel project can read these, so keep that list as short as the list of moderators. They go away after an hour on Hobby and [a day on Pro](https://vercel.com/docs/logs/runtime#limits). Don't send them on to another service.
 

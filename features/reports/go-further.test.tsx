@@ -7,7 +7,10 @@ import { stubDialog } from "@/testing/stub-dialog";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/features/accounts/actions", () => ({ suspendAccount: vi.fn() }));
 vi.mock("@/features/events/actions", () => ({ suspendEvent: vi.fn() }));
 

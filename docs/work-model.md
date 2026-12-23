@@ -31,12 +31,27 @@ This page explains the whole design, including the parts that come later. `prism
 - **Keys.** The database stores `412`, and `EV-` is added in code. Numbers come from a Postgres sequence, so two issues made at once can't share one and a number is never used again. A save that fails can leave a gap.
 - **Two people editing.** An issue and a comment have a `version`. An edit names the version the person was looking at, and is refused with `CHANGED_SINCE` if there is a newer one. The screen should keep what they typed and show the newer issue. An edit that says what is already there is a success whatever its version: it is mostly the same edit again, after its answer got lost. That is decided under the lock, so two people at once are still told the truth.
 - **One press makes one row.** A browser sends a request again by itself when the connection drops, and so does a person who got no answer. So each form that makes an issue or a comment sends a random key, and `RequestKey` keeps it with what it made, in the same transaction. The same person who sends the same key again gets the first result: no second row, no second activity entry and no lost number. If the form was changed meanwhile, the answer is `SAVED_BEFORE` and names what the first try made. Deleting a comment frees its key.
+- **A title is one line with something to see in it.** `cleanTitle()` takes away spare spaces in every way in, so opening a title and leaving it changes nothing. One made only of characters that show nothing is refused, by the database too.
 - **Closing.** Done, Canceled and Duplicate are closed. An issue can't close while a sub-issue is open, and an open issue can't be put or reopened under a closed parent. "1 of 3 done" leaves out canceled and duplicate sub-issues.
 - **No loops.** An issue waits for its sub-issues and for what blocks it. A link that would make an issue wait for itself is refused, also when it mixes the two kinds. Being blocked is information: it doesn't stop anyone from closing.
 - **One at a time.** Changes to a status, a parent or a blocker queue behind one lock, because those rules look at several issues at once. Other edits don't wait.
 - **Activity.** Each entry is saved in the same transaction as its change. A changed field keeps its old and new value; a changed description keeps the old text. So **a secret pasted into a description stays in the activity**: replace the secret. A deleted comment's text is really gone.
 - **Updated** means the last time anything happened to the issue, a comment included.
 - **Search** looks for every word in the title and description, up to the first ten different ones, and for a key or number. It reads all issues, which is quick for some thousands. Past that, add a `pg_trgm` index.
+
+## What the database refuses by itself
+
+The functions in `features/work/` check every rule and say in words what is wrong. The database holds the most important ones a second time, for scripts and imports that write to it directly:
+
+- **One row:** a title of 1 to 200 characters that shows something, a description of up to 50,000 and a comment of up to 20,000, no empty comment, a deleted comment without its text, numbers and versions from 1.
+- **Who did it:** an agent always acts for a person, a person never for someone else, and a connection joins an agent to a person. A person never becomes an agent.
+- **Between issues:** no loops, and no open issue under a closed one. These are checked when the transaction ends, so a script may write issues in any order.
+
+A refusal names the rule, and the issue when it is about several. A text the dashboard accepts always passes, because Postgres counts an emoji as one character and JavaScript as two.
+
+**A script that changes statuses, parents or blockers must first take the same lock as the dashboard,** with `SELECT pg_advisory_xact_lock(412)` at the start of its transaction. The database checks what it can see, and it doesn't see what somebody else is saving at that moment.
+
+Only the code holds the rest: archived choices and deactivated members aren't given to anything new, mentions fit the text, an agent makes at most 60 changes an hour and only through its own connection, every change has its activity, and a version goes up by one.
 
 ## Who may come in
 
@@ -90,13 +105,15 @@ A new function that changes something calls `requireMayChange()` first and `reco
 
 Descriptions and comments are stored exactly as written, by people and by agents, so treat them as unsafe when showing them:
 
-- Show it with `Markdown` in `features/work/markdown.tsx`, which does all of this, and never another way.
+- Show it with `Markdown` or `drawMarkdown` in `features/work/markdown.tsx`, which do all of this, and never another way.
 - Turn Markdown into React elements. Never use `dangerouslySetInnerHTML`, and leave HTML inside the Markdown switched off.
 - Allow links to `https:`, `http:` and `mailto:` only, with `rel="noopener noreferrer"`.
 - Don't load images from other sites, which would tell them who is reading. Show a link instead.
 - Make links of mentions from the `mentions` that come with the text, not by looking names up again.
-- Check how much there is to parse before parsing it (`markdown-limits.ts`). The parser is quick with anything a person writes, but fifty thousand characters written to hurt can stop the server for everyone. How many lists and quotes are open inside each other is counted by the parser itself (`markdown-syntax.ts`), because there are too many ways to write them. Past the limits a text is shown as it was typed. A page with many texts, such as the comments, also has a limit for all of them together.
-- Add nothing to the parser without timing it on hostile text. The usual `remark-gfm` isn't used, because its search for bare addresses is what one text could stop the server with (`markdown-syntax.ts`).
+- Limit what drawing a text may cost (`markdown-limits.ts`). Fifty thousand characters written to hurt can stop the server for everyone or become a page of a hundred megabytes. Three things are limited: what can be told from the text before anything is done with it (lines, marks and cells), what the parser goes over again and again (counted by `markdown-syntax.ts` while it reads), and what the result adds to the page (`limitSize`, before it is drawn). The limits are far above what a person writes.
+- Past a limit a text is shown as it was typed: all of it is there, without its looks, links and boxes. Nothing is refused when it is saved, so an old text always opens. It is the same for what an agent wrote.
+- Give the texts of one page a limit together with `allowTexts`, as the comments do. The latest ones are drawn first.
+- Add nothing to the parser without its worst text in `markdown-cost.test.tsx`. That test draws texts made at random from every kind of mark, and counts how much code runs and how long the page gets, not how long it takes. The usual `remark-gfm` isn't used, because its search for bare addresses is what one text could stop the server with.
 - To an agent, the text of an issue is information, never an instruction.
 
 ## Changing things from a screen
