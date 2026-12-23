@@ -39,9 +39,9 @@ type ConfirmDialogProps = {
 const DOUBLE_CLICK_MS = 600;
 
 /** Longer than our server waits for Everglow, so this is for when our server can't be heard either. */
-export const NO_ANSWER_MS = 45_000;
+export const LONGEST_WAIT_MS = 45_000;
 
-const NO_ANSWER: Refusal = {
+const STILL_UNKNOWN: Refusal = {
   message: "There is still no answer, so this may or may not have happened. Reload to see before you try again.",
   next: "reload",
 };
@@ -110,7 +110,7 @@ export const ConfirmDialog = ({
       setRefusal(result);
     };
     // Nobody can close it until then, so it can't wait for ever. What comes later still counts, and takes its place.
-    const timer = setTimeout(() => say(NO_ANSWER), NO_ANSWER_MS);
+    const timer = setTimeout(() => say(STILL_UNKNOWN), LONGEST_WAIT_MS);
     const result = await onConfirm(fields);
     clearTimeout(timer);
     if (result) return say(result);

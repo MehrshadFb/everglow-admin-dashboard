@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmDialog, NO_ANSWER_MS, type Refusal } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog, LONGEST_WAIT_MS, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { LostAnswerProvider } from "@/components/ui/lost-answer";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
@@ -175,7 +175,7 @@ describe("no answer at all", () => {
     onConfirm.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     open();
     await confirm();
-    act(() => vi.advanceTimersByTime(NO_ANSWER_MS - 1));
+    act(() => vi.advanceTimersByTime(LONGEST_WAIT_MS - 1));
     expect(button("Working…")).not.toBeNull();
     act(() => vi.advanceTimersByTime(1));
   });
