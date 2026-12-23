@@ -44,8 +44,8 @@ const signedIn = async ({ expiresIn = 24 * HOUR, age = 0 } = {}) => {
   return `__session=${await generateSessionCookie(session, { secret: SECRET })}`;
 };
 
-const visit = (path: string, { cookie = "", method = "GET", headers = {} } = {}) =>
-  guard(new NextRequest(new URL(path, BASE), { method, headers: { cookie, ...headers } }));
+const visit = (path: string, { cookie = "", method = "GET", headers = {}, pageHeaders = {} } = {}) =>
+  guard(new NextRequest(new URL(path, BASE), { method, headers: { cookie, ...headers } }), pageHeaders);
 
 const location = (response: Response) => new URL(response.headers.get("location")!);
 const sessionCookie = (response: Response) =>
@@ -103,6 +103,21 @@ describe("a page or route", () => {
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/Secure/i);
     expect(cookie).toMatch(/SameSite=lax/i);
+  });
+
+  it("gives the page its own headers, also while the session is renewed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const cookie = await signedIn();
+    const pageHeaders = { "X-For-Page": "yes" };
+    const open = async (path: string) => {
+      const response = await visit(path, { cookie, pageHeaders });
+      // How Next.js hands it on. It takes this one out before the browser sees the answer.
+      return [response.headers.get("x-middleware-request-x-for-page"), sessionCookie(response) !== undefined];
+    };
+    expect(await open("/sign-in")).toEqual(["yes", false]);
+    expect(await open("/")).toEqual(["yes", false]);
+    pass(5 * MINUTE);
+    expect(await open("/")).toEqual(["yes", true]);
   });
 
   it("never lasts past 12 hours, however busy", async () => {

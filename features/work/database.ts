@@ -6,6 +6,13 @@ import { getEnv } from "@/lib/env";
 
 export type WorkTransaction = Prisma.TransactionClient;
 
+/**
+ * The longest wait for one answer. A connection can go silent without closing, and without a limit every page that uses
+ * it waits forever. It is longer than the 10 seconds the database gives a query (docs/deploy.md), so a slow query fails
+ * with the database's own error. Together with the wait for a connection it fits in the 30 seconds of an agent's call.
+ */
+const ANSWER_TIMEOUT_MS = 12_000;
+
 const createClient = (connectionString: string) =>
   new PrismaClient({
     adapter: createPostgresAdapter({
@@ -14,6 +21,10 @@ const createClient = (connectionString: string) =>
       max: 5,
       // The default waits forever, and with it every page that asks.
       connectionTimeoutMillis: 5_000,
+      query_timeout: ANSWER_TIMEOUT_MS,
+      // Asks a quiet connection now and then whether it is still there, so that nothing on the way forgets it.
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 5_000,
       // Prisma writes and reads times without their zone, so in any other zone they are stored hours off, unnoticed. The
       // pool waits for this before it lends out the connection. PgBouncer keeps this setting for each client too.
       onConnect: (client) => client.query("SET TIME ZONE 'UTC'"),
@@ -39,7 +50,7 @@ const getClient = () => {
 const PASSING_STATES = /^(08|53|57P)|^55P03$/;
 
 /** Prisma has no code for these: they come straight from the connection pool. */
-const POOL_MESSAGES = /^(timeout exceeded when trying to connect|Connection terminated)/;
+const POOL_MESSAGES = /^(timeout exceeded when trying to connect|Connection terminated|Query read timeout)/;
 
 const postgresState = (error: Prisma.PrismaClientKnownRequestError) => {
   const adapterError = error.meta?.driverAdapterError as { cause?: { originalCode?: string } } | undefined;

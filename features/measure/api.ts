@@ -14,17 +14,24 @@ import type {
 import {
   zAppHealthResponseDto,
   zClosedGalleriesDto,
+  zEventDayDto,
   zEventMetricsResponseDto,
   zGrowthMetricsResponseDto,
+  zJobHealthDto,
+  zJobStatus,
+  zMetricsDayStatus,
+  zOverviewDayDto,
   zOverviewMetricsResponseDto,
   zPlanDayDto,
   zPlanMetricsResponseDto,
   zReportsByReasonDto,
+  zSafetyDayDto,
   zSafetyMetricsResponseDto,
   zStandingDto,
   zStorageBySizeDto,
   zStoredDto,
 } from "@/lib/api/generated/zod.gen";
+import { orUnknown } from "@/lib/api/or-unknown";
 import { apiPath } from "@/lib/api/path";
 
 /** The days that numbers are about. */
@@ -38,7 +45,10 @@ export type Range = {
   daysCounted: number;
 };
 
-export type DayStatus = "COUNTED" | "COUNTED_LATE" | "PARTIAL" | "MISSING" | "BEFORE_COLLECTION";
+/** UNKNOWN is a word that is newer than this dashboard. */
+const dayStatus = { status: orUnknown(zMetricsDayStatus) };
+
+export type DayStatus = z.infer<typeof dayStatus.status>;
 
 /** `previous` covers as many days just before, and is null unless every day of both was counted. */
 export type Total = {
@@ -71,6 +81,7 @@ const standingSchema = zStandingDto.extend({ photoBytes: bytes });
 const overviewSchema = zOverviewMetricsResponseDto.extend({
   standing: standingSchema.nullable(),
   standingBefore: standingSchema.nullable(),
+  days: z.array(zOverviewDayDto.extend(dayStatus)),
 });
 
 /** Counted every night. `standing` is how things stood at the end of a day, not now. */
@@ -86,16 +97,18 @@ export const getGrowth = rangeReader(
 
 export type Growth = z.infer<typeof zGrowthMetricsResponseDto>;
 
+const eventNumbersSchema = zEventMetricsResponseDto.extend({ days: z.array(zEventDayDto.extend(dayStatus)) });
+
 /**
  * About galleries that closed in the range, from the summary kept when each closed. "Live" means photos from at least
  * `liveContributors` different people. `openGalleries` are right now, whatever the range.
  */
 export const getEventNumbers = rangeReader(
   "/api/v2/admin/metrics/events" satisfies GetEventNumbers["url"],
-  zEventMetricsResponseDto,
+  eventNumbersSchema,
 );
 
-export type EventNumbers = z.infer<typeof zEventMetricsResponseDto>;
+export type EventNumbers = z.infer<typeof eventNumbersSchema>;
 
 const storedSchema = zStoredDto.extend({ photoBytes: bytes });
 
@@ -107,7 +120,7 @@ const plansSchema = zPlanMetricsResponseDto.extend({
     medianBytes: bytes.nullable(),
     bySize: z.array(zStorageBySizeDto.extend({ averageBytes: bytes.nullable() })),
   }),
-  days: z.array(zPlanDayDto.extend({ freedBytes: bytes.nullable(), photoBytes: bytes.nullable() })),
+  days: z.array(zPlanDayDto.extend({ ...dayStatus, freedBytes: bytes.nullable(), photoBytes: bytes.nullable() })),
 });
 
 /** `refusals` counts requests that were refused, not people: trying five times counts as five. */
@@ -118,6 +131,7 @@ export type Plans = z.infer<typeof plansSchema>;
 const safetySchema = zSafetyMetricsResponseDto.extend({
   /** Everglow can add a reason before this dashboard knows its name. One new word must not empty the whole screen. */
   byReason: z.array(zReportsByReasonDto.extend({ reason: z.string() })),
+  days: z.array(zSafetyDayDto.extend(dayStatus)),
 });
 
 /**
@@ -131,12 +145,16 @@ export const getSafetyNumbers = rangeReader(
 
 export type SafetyNumbers = z.infer<typeof safetySchema>;
 
+const appHealthSchema = zAppHealthResponseDto.extend({
+  jobs: z.array(zJobHealthDto.extend({ status: orUnknown(zJobStatus) })),
+});
+
 /**
  * How things are right now, so it takes no days. The jobs come worst first, and the notifications are those of the last
  * 24 hours, counted once for each phone. Each request wakes a sleeping database: don't ask on a timer.
  */
 export const getAppHealth = cache(() =>
-  read(apiGet("/api/v2/admin/metrics/app-health" satisfies GetAppHealth["url"], zAppHealthResponseDto)),
+  read(apiGet("/api/v2/admin/metrics/app-health" satisfies GetAppHealth["url"], appHealthSchema)),
 );
 
-export type AppHealth = z.infer<typeof zAppHealthResponseDto>;
+export type AppHealth = z.infer<typeof appHealthSchema>;

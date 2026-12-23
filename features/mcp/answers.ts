@@ -71,6 +71,9 @@ const describeInvalid = (fields: string[]) => {
 
 const describe = (error: WorkError, personName: string): string => {
   const next: Record<WorkErrorCode, () => string> = {
+    // These two are about forms, and only people have those.
+    ALREADY_CONNECTED: () => error.message,
+    SAVED_BEFORE: () => error.message,
     ALREADY_DONE: () => `You did exactly this less than an hour ago, so it wasn't done again.`,
     CHANGED_SINCE: () =>
       "This isn't the newest version, so nothing was saved. Someone changed it after you read it, or your own last " +

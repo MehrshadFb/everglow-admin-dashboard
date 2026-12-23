@@ -34,5 +34,6 @@ export const sampleReport = (changes: Partial<Report> = {}): Report => ({
     subjectUsername: "petra.lund",
   },
   authorityReference: null,
+  photosDeletedIfDismissed: 0,
   ...changes,
 });

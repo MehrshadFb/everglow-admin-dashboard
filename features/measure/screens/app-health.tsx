@@ -30,6 +30,12 @@ const isProblem = ({ status }: Pick<Job, "status">) => status === "LATE" || stat
 /** As long for five jobs as for none, so the page doesn't move when it comes. The table has the rest, worst first. */
 export const verdict = (jobs: Pick<Job, "job" | "status">[]) => {
   const [problem, ...others] = jobs.filter(isProblem);
+  if (!problem && jobs.some(({ status }) => status === "UNKNOWN"))
+    return {
+      tone: "amber",
+      title: "Not Every Job Can Be Read",
+      text: "Everglow says something about a job that is newer than this dashboard. No other job is late or failing.",
+    } as const;
   if (!problem)
     return {
       tone: "green",

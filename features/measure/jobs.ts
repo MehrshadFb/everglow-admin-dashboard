@@ -29,6 +29,7 @@ const statuses: Record<Job["status"], { label: string; tone: BadgeTone }> = {
   RUNNING: { label: "Running", tone: "green" },
   HEALTHY: { label: "Healthy", tone: "green" },
   SWITCHED_OFF: { label: "Switched Off", tone: "gray" },
+  UNKNOWN: { label: "Unknown", tone: "amber" },
 };
 
 /** A job that works again after failing this week still deserves a look. */

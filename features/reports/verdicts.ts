@@ -2,6 +2,7 @@ import { describeSubject, isModeratorsOnly, nameTarget } from "@/features/report
 import { isHeld } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
 import { confirmWord } from "@/lib/confirm-word";
+import { formatCount } from "@/lib/format-count";
 
 export type Verdict = {
   value: "REMOVE_PHOTO" | "REMOVE_MEMBER" | "SUSPEND_EVENT" | "DISMISS";
@@ -14,8 +15,8 @@ export type Verdict = {
   done: string;
   /** Set when it can't be undone: what to type first. */
   finalWord: string | null;
-  /** Something to do first. */
-  warning?: string;
+  /** What to read before anything else. */
+  warning?: { title: string; text: string };
   /** Set when the verdict also decides about the member's other photos: what is chosen, and what to type to delete them. */
   otherPhotos?: { initial: "KEEP" | "DELETE"; finalWord: string };
 };
@@ -32,6 +33,7 @@ type Decided = Pick<
   | "escalationReasons"
   | "authorityReportedAt"
   | "holdUntil"
+  | "photosDeletedIfDismissed"
 >;
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -137,7 +139,7 @@ export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdi
   description: "Hides its photos, cover and description from everyone in it, and stops all changes.",
   consequences: [
     `Nobody in “${eventTitle}” can see its photos, cover or description, or change anything. Its open reports about the event itself close as upheld, except those of an intimate image.`,
-    "Its gallery still closes when it is due, and its photos are deleted then. A moderator can restore the event on its page.",
+    "Its photos are kept for as long as it is suspended, also when its gallery closes meanwhile, unless nobody is in it any more. A moderator can restore the event on its page. A gallery that was still open then gets back the days it lost, rounded up to whole days.",
   ],
   done: `“${eventTitle}” is suspended.`,
   finalWord: null,
@@ -149,11 +151,52 @@ const wasHiddenFromAll = ({ reason, escalationReasons }: Decided) =>
   reason === "VIOLENCE" ||
   escalationReasons.includes("HIDE_THRESHOLD_REACHED");
 
-const dismiss = (report: Decided): Verdict => {
+const DISMISS_REPORT = "Dismiss Report";
+
+const LETS_GO = "the gallery has closed or nobody is in the event any more";
+
+/** A dismissal after which photos go that only the reports it closes still kept. */
+const dismissWithLoss = (report: Decided, count: number): Verdict => {
+  const { targetType, photoId, eventTitle, reason } = report;
+  // One photo is the reported one: a report keeps no other, unless the whole event goes with it.
+  const isThePhoto = targetType === "PHOTO" && photoId !== null && count === 1;
+  const photos = isThePhoto ? "the photo" : count === 1 ? "1 photo" : `${formatCount(count)} photos`;
+  const [are, them] = count === 1 ? ["is", "it"] : ["are", "them"];
+
+  return {
+    value: "DISMISS",
+    label: DISMISS_REPORT,
+    description: `As of now, ${photos} ${are} then deleted for good: ${LETS_GO}, and nothing else keeps ${them}.`,
+    consequences: [
+      `As of now, ${photos} in “${eventTitle}” ${are} deleted for good within a day, because ${LETS_GO}. Only the reports this closes still keep ${them}.`,
+      ...(targetType === "EVENT" && reason === "NON_CONSENSUAL_INTIMATE_IMAGE"
+        ? ["The event’s cover shows again for everyone in it."]
+        : []),
+      `The person who reported ${targetType === "MEMBER" ? "them" : "it"} isn’t told.`,
+    ],
+    // Without the number, which may have changed by then.
+    done: `The report on ${nameTarget(report)} is dismissed. ${
+      isThePhoto ? "The photo is" : "Photos that only it kept are"
+    } deleted within a day.`,
+    finalWord: wordFor(report, DISMISS_REPORT),
+  };
+};
+
+/** For when the API doesn't say how many. Not why it doesn't: that can be about the person looking. */
+const withPossibleLoss = (verdict: Verdict): Verdict => ({
+  ...verdict,
+  description: `${verdict.description} If ${LETS_GO}, photos may be deleted for good.`,
+  warning: {
+    title: "Photos May Be Deleted",
+    text: `If ${LETS_GO}, dismissing this report can delete photos for good.`,
+  },
+});
+
+const dismissWithoutLoss = (report: Decided): Verdict => {
   const { targetType, photoId, eventTitle, reason, escalationReasons } = report;
   const base = {
     value: "DISMISS",
-    label: "Dismiss Report",
+    label: DISMISS_REPORT,
     done: `The report on ${nameTarget(report)} is dismissed.`,
     finalWord: null,
   } as const;
@@ -207,8 +250,16 @@ const dismiss = (report: Decided): Verdict => {
   };
 };
 
-const REPORT_FIRST =
-  "No report to the authorities is recorded here. If this is child sexual abuse material, report it and record the number first.";
+const dismiss = (report: Decided): Verdict => {
+  const count = report.photosDeletedIfDismissed;
+  if (count === null) return withPossibleLoss(dismissWithoutLoss(report));
+  return count > 0 ? dismissWithLoss(report, count) : dismissWithoutLoss(report);
+};
+
+const REPORT_FIRST = {
+  title: "Report It First",
+  text: "No report to the authorities is recorded here. If this is child sexual abuse material, report it and record the number first.",
+};
 
 const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
   const { targetType, reason, reportedUserId, eventId } = report;

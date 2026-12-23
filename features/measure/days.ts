@@ -18,6 +18,8 @@ const states: Record<DayStatus, PointState | undefined> = {
   PARTIAL: "partial",
   MISSING: "missing",
   BEFORE_COLLECTION: "before",
+  // Whatever it means, it isn't a plain "counted", so don't let it pass for one.
+  UNKNOWN: "partial",
 };
 
 /** The state of a day, for a column of a CSV. */
@@ -27,6 +29,7 @@ export const statusNames: Record<DayStatus, string> = {
   PARTIAL: "Not complete",
   MISSING: "Not counted",
   BEFORE_COLLECTION: "Before counting started",
+  UNKNOWN: "Unknown",
 };
 
 /** One step of the chart for each day. Days without a status are read from the rows themselves and have no gaps. */

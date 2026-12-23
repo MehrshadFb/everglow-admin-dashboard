@@ -83,7 +83,7 @@ describe("a box in the description", () => {
     expect(isChecked("same too")).toBe(true);
     await act(async () => answer({ refusal: describeRefusal({ code: "UNAVAILABLE", fields: [] }) }));
     expect(isChecked("same too")).toBe(false);
-    expect(screen.getByRole("dialog").textContent).toContain("Description Not Changed");
+    expect(screen.getByRole("dialog").textContent).toContain("Description May Not Have Changed");
   });
 
   it("refuses when someone else changed the text, and never ticks another one", async () => {

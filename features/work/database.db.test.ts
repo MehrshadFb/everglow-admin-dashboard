@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { describe, expect, inject, it } from "vitest";
+import { afterEach, describe, expect, inject, it, vi } from "vitest";
 import { inWorkTransaction, withWorkDatabase } from "@/features/work/database";
 import type { Prisma } from "@/features/work/generated/client";
 
@@ -57,6 +57,42 @@ describe("a time", () => {
       ),
     );
     expect(new Set(zones.map(([row]) => row?.zone))).toEqual(new Set(["UTC"]));
+  });
+});
+
+describe("after a pause in which the database hung up", () => {
+  /** Nothing else of this process runs meanwhile, as when Vercel pauses a server, so nobody here hears it hang up. */
+  const pause = () => {
+    execFileSync("node_modules/.bin/prisma", ["db", "execute", "--stdin"], {
+      env: { ...process.env, WORK_DATABASE_URL: inject("workDatabaseUrl") },
+      input: `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+        WHERE datname = current_database() AND usename = current_user AND pid <> pg_backend_pid()`,
+      stdio: ["pipe", "ignore", "inherit"],
+    });
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 10 * 60 * 1000 });
+  };
+  const useEveryConnection = () =>
+    Promise.all([1, 2, 3, 4, 5].map(() => withWorkDatabase((db) => db.$queryRaw`SELECT pg_sleep(0.05)::text`)));
+
+  afterEach(() => vi.useRealTimers());
+
+  it("reads", async () => {
+    await useEveryConnection();
+    pause();
+    expect(await countMembers()).toBe(0);
+  });
+
+  it("saves, once", async () => {
+    await useEveryConnection();
+    pause();
+    await inWorkTransaction((tx) => tx.member.create({ data: person }));
+    expect(await countMembers()).toBe(1);
+  });
+
+  it("answers several at once", async () => {
+    await useEveryConnection();
+    pause();
+    await expect(useEveryConnection()).resolves.toHaveLength(5);
   });
 });
 
