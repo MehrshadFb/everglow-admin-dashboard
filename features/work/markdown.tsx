@@ -74,7 +74,7 @@ const componentsWith = (drawBox: typeof withPicture): Options["components"] => (
   section: ({ children }) => <section className="flex flex-col gap-2">{children}</section>,
   table: ({ children }) => (
     <div role="region" aria-label="Table" tabIndex={0} className="overflow-x-auto rounded-table ring-1 ring-gray-400">
-      <table className="w-full text-left [&_td]:border-t [&_td]:border-gray-400 [&_td]:px-3 [&_td]:py-2 [&_th]:bg-background-subtle [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
+      <table className="w-full text-left wrap-break-word [&_a]:wrap-break-word [&_td]:border-t [&_td]:border-gray-400 [&_td]:px-3 [&_td]:py-2 [&_th]:bg-background-subtle [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
         {children}
       </table>
     </div>
