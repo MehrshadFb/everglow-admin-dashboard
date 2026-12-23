@@ -40,10 +40,11 @@ const actions = (state: { suspendedAt?: string; underReviewAt?: string } = {}, f
     reviewEnd={change("People can join.", finalWord)}
   />
 );
-const content = (title = "Lake weekend") => (
+const content = (title = "Lake weekend", coverVersion: string | null = "v1") => (
   <EventContent
     eventId="e1"
     title={title}
+    coverVersion={coverVersion}
     titleEdit={change("The new title shows.")}
     coverRemoval={change("It is deleted.", "Lake weekend")}
   />
@@ -144,21 +145,39 @@ describe("EventContent", () => {
     fireEvent.change(dialog.getByRole("textbox", { name: "New Title" }), { target: { value: " Weekend " } });
     expect(editTitle).not.toHaveBeenCalled();
     await confirm("Edit Title");
-    expect(editTitle).toHaveBeenCalledWith({ eventId: "e1", title: "Weekend" });
+    expect(editTitle).toHaveBeenCalledWith({ eventId: "e1", title: "Weekend", shown: "Lake weekend" });
     expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "The title is now “Weekend”." });
   });
 
-  it("removes a cover only once the title is typed", async () => {
+  it("keeps a title that was refused, beside the one the event has by now", async () => {
+    vi.mocked(editTitle).mockResolvedValue({ message: "This has changed.", next: "reload" });
+    const { rerender } = render(content());
+    open("Edit Title");
+    fireEvent.change(screen.getByRole("textbox", { name: "New Title" }), { target: { value: "Weekend" } });
+    await confirm("Edit Title");
+    fireEvent.click(screen.getByRole("button", { name: "Reload Page" }));
+    rerender(content("Lake house weekend"));
+    open("Edit Title");
+    expect(screen.getByText("Old Title").nextElementSibling!.textContent).toBe("Lake house weekend");
+    expect((screen.getByRole("textbox", { name: "New Title" }) as HTMLInputElement).value).toBe("Weekend");
+    vi.mocked(editTitle).mockResolvedValue(null);
+    await confirm("Edit Title");
+    expect(editTitle).toHaveBeenLastCalledWith({ eventId: "e1", title: "Weekend", shown: "Lake house weekend" });
+  });
+
+  it("removes a cover only once the title is typed, and only the one the page knew of", async () => {
     vi.mocked(removeCover).mockResolvedValue(null);
-    render(content());
+    const { rerender } = render(content());
     open("Remove Cover");
     await confirm("Remove Cover");
     expect(removeCover).not.toHaveBeenCalled();
+    rerender(content("Lake weekend", "v2"));
     typeWord("Lake weekend");
     await confirm("Remove Cover");
-    expect(removeCover).toHaveBeenCalledWith({ eventId: "e1" });
+    expect(removeCover).toHaveBeenCalledWith({ eventId: "e1", coverVersion: "v1" });
     expect(toast).toHaveBeenCalledExactlyOnceWith({ message: "“Lake weekend” has no cover now." });
-    // Nothing else on the page can show it, so this stays.
-    expect(document.activeElement!.textContent).toBe("The event has no cover now.");
+    rerender(content("Lake weekend", null));
+    expect(screen.queryByRole("button", { name: "Remove Cover" })).toBeNull();
+    expect(document.activeElement!.textContent).toContain("The event has no cover.");
   });
 });

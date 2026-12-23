@@ -27,27 +27,35 @@ describe("changing an event", () => {
     expect(apiSend).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    [suspendEvent, "POST", "/suspend"],
-    [removeCover, "DELETE", "/cover"],
-  ])("asks Everglow to do it, and only for an id (%#)", async (change, method, route) => {
-    await expect(change({ eventId })).resolves.toBeNull();
-    expect(apiSend).toHaveBeenCalledWith({ method, path: `/api/v2/admin/events/${eventId}${route}` });
-    await expect(change({ eventId: "../me" })).resolves.toMatchObject({ next: "stop" });
+  it.each([[suspendEvent, "POST", "/suspend"]])(
+    "asks Everglow to do it, and only for an id (%#)",
+    async (change, method, route) => {
+      await expect(change({ eventId })).resolves.toBeNull();
+      expect(apiSend).toHaveBeenCalledWith({ method, path: `/api/v2/admin/events/${eventId}${route}` });
+      await expect(change({ eventId: "../me" })).resolves.toMatchObject({ next: "stop" });
+      expect(apiSend).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("removes only the cover the page knew of", async () => {
+    await expect(removeCover({ eventId, coverVersion: "3f1c+/=" })).resolves.toBeNull();
+    const path = `/api/v2/admin/events/${eventId}/cover?coverVersion=3f1c%2B%2F%3D`;
+    expect(apiSend).toHaveBeenCalledExactlyOnceWith({ method: "DELETE", path });
+    await expect(removeCover({ eventId } as never)).resolves.toMatchObject({ next: "stop" });
     expect(apiSend).toHaveBeenCalledTimes(1);
   });
 
   it("sends a new title alone, so that the description stays", async () => {
-    await expect(editTitle({ eventId, title: "Weekend" })).resolves.toBeNull();
+    await expect(editTitle({ eventId, title: "Weekend", shown: "Lake weekend" })).resolves.toBeNull();
     expect(apiSend).toHaveBeenCalledWith({
       method: "PATCH",
       path: `/api/v2/admin/events/${eventId}`,
-      body: { title: "Weekend" },
+      body: { title: "Weekend", shown: { title: "Lake weekend" } },
     });
   });
 
   it("refuses a title the dialog would have refused", async () => {
-    await expect(editTitle({ eventId, title: " " })).resolves.toMatchObject({ next: "stop" });
+    await expect(editTitle({ eventId, title: " ", shown: "Lake weekend" })).resolves.toMatchObject({ next: "stop" });
     expect(apiSend).not.toHaveBeenCalled();
   });
 });
