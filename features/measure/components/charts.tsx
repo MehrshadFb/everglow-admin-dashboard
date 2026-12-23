@@ -45,7 +45,10 @@ export const LoadingChart = ({ title, answer, hints = [0], height, hasLegend }: 
     title={title}
     description={<TextSkeleton length={answer} />}
     buttonSkeleton={
-      <span aria-hidden="true" className="h-8 w-26 rounded-control bg-gray-200 motion-safe:animate-pulse" />
+      <span
+        aria-hidden="true"
+        className="h-8 w-26 rounded-control bg-gray-200 motion-safe:animate-pulse pointer-coarse:h-11"
+      />
     }
     {...hintsOf(hints)}
   >

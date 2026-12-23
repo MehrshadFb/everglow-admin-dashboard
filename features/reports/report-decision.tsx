@@ -4,18 +4,13 @@ import { describeCase, describeClosing } from "@/features/reports/describe-repor
 import { verdictsFor } from "@/features/reports/verdicts";
 import type { Report } from "@/lib/api/reports";
 
-const targets = { PHOTO: "photo", MEMBER: "member", EVENT: "event" };
-
 type ReportDecisionProps = { report: Report; staffId: string; now: number };
 
 export const ReportDecision = ({ report, staffId, now }: ReportDecisionProps) => {
   const isOpen = report.status === "OPEN";
 
   return (
-    <Card
-      title="Decision"
-      description={isOpen ? `Closes every open report on this ${targets[report.targetType]}.` : undefined}
-    >
+    <Card title="Decision">
       <DecisionForm
         reportId={report.id}
         eventId={report.eventId}

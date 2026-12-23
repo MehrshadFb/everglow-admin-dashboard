@@ -5,7 +5,7 @@ import type { Refusal } from "@/components/ui/confirm-dialog";
 import { runChange } from "@/features/changes/run-change";
 import { answerForClosed } from "@/features/reports/closed-already";
 import { ApiError } from "@/lib/api/api-error";
-import { zReportHoldReason } from "@/lib/api/generated/zod.gen";
+import { zReportHoldReason, zReportStatus, zShownAuthorityReportDto } from "@/lib/api/generated/zod.gen";
 import { recordAuthorityReport, releaseHold, resolveReport, setHold } from "@/lib/api/reports";
 
 const verdictSchema = z.union([
@@ -28,15 +28,24 @@ const holdSchema = z.object({ reportId: z.uuid(), until: z.iso.datetime(), reaso
 export const holdReport = async (input: z.infer<typeof holdSchema>): Promise<Refusal | null> =>
   runChange(holdSchema, input, ({ reportId, ...hold }) => setHold(reportId, hold));
 
-const reportSchema = z.object({ reportId: z.uuid() });
+const releaseSchema = z.object({
+  reportId: z.uuid(),
+  shown: z.object({
+    status: zReportStatus,
+    holdUntil: z.iso.datetime(),
+    holdReason: zReportHoldReason,
+    authorityReportedAt: z.iso.datetime().nullable(),
+  }),
+});
 
-export const releaseReport = async (input: z.infer<typeof reportSchema>): Promise<Refusal | null> =>
-  runChange(reportSchema, input, ({ reportId }) => releaseHold(reportId));
+export const releaseReport = async (input: z.infer<typeof releaseSchema>): Promise<Refusal | null> =>
+  runChange(releaseSchema, input, ({ reportId, shown }) => releaseHold(reportId, shown));
 
 const authoritySchema = z.object({
   reportId: z.uuid(),
   reference: z.string().trim().min(1).max(100),
   submittedAt: z.iso.datetime(),
+  shown: zShownAuthorityReportDto,
 });
 
 export const recordReferral = async (input: z.infer<typeof authoritySchema>): Promise<Refusal | null> =>

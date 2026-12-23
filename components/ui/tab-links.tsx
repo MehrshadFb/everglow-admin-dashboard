@@ -14,7 +14,7 @@ export const TabLinks = ({ label, items }: LinkChoicesProps) => (
             href={href}
             prefetch={false}
             aria-current={current ? "page" : undefined}
-            className="flex h-10 items-center border-b-2 border-transparent font-medium text-gray-900 hover:text-gray-1000 aria-[current=page]:border-gray-1000 aria-[current=page]:text-gray-1000"
+            className="flex h-10 items-center border-b-2 border-transparent font-medium text-gray-900 hover:text-gray-1000 aria-[current=page]:border-gray-1000 aria-[current=page]:text-gray-1000 pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
           >
             {name}
           </Link>
@@ -34,7 +34,7 @@ export const SwitchLinks = ({ label, items }: LinkChoicesProps) => (
             href={href}
             prefetch={false}
             aria-current={current ? "page" : undefined}
-            className="flex h-7 items-center rounded-control px-3 font-medium text-gray-900 hover:text-gray-1000 aria-[current=page]:bg-background aria-[current=page]:text-gray-1000 aria-[current=page]:shadow-card"
+            className="flex h-7 items-center rounded-control px-3 font-medium text-gray-900 hover:text-gray-1000 aria-[current=page]:bg-background aria-[current=page]:text-gray-1000 aria-[current=page]:shadow-card pointer-coarse:h-11"
           >
             {name}
           </Link>

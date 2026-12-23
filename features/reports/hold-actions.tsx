@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { Note } from "@/components/ui/note";
-import { DateTime } from "@/components/ui/time";
+import { EndTime } from "@/components/ui/time";
 import { ChangeGroup } from "@/features/changes/change-group";
 import { useChange } from "@/features/changes/use-change";
 import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
-import { endOfDay, type HoldReason, holdReasonLabels } from "@/features/reports/holds";
+import { type HoldReason, holdDays, holdReasonLabels } from "@/features/reports/holds";
+import type { Report, ShownHold } from "@/lib/api/reports";
+import { dayOf, endOfDay } from "@/lib/time";
 
 type HoldActionsProps = {
   reportId: string;
@@ -21,7 +23,8 @@ type HoldActionsProps = {
   heldUntil: string | null;
   /** Whether a new hold may take the place of the one it has. */
   canChange: boolean;
-  canRelease: boolean;
+  /** The hold as the page shows it, for a release. Null when there is nothing to release. */
+  release: ShownHold | null;
   /** What a release leaves, if anything. */
   keptUntil: string | null;
   isChildSafety: boolean;
@@ -29,12 +32,21 @@ type HoldActionsProps = {
   isCopyDeleted: boolean;
   /** What to type before that. */
   finalWord: string;
-  days: { first: string; usual: string; last: string };
+  /** The server's time. */
+  now: number;
   reason: HoldReason;
-  reference: string | null;
+  /** The report to the authorities as the page shows it. */
+  recorded: Pick<Report, "authorityReference" | "authorityReportedAt">;
 };
 
-type Asking = "hold" | "release" | "authority";
+/** What someone wrote about a report to the authorities. */
+type Typed = { reference: string; submittedAt: string };
+
+/**
+ * Which dialog is open, with everything as it was then. The page can change under a dialog, and a moderator decides from
+ * what they read.
+ */
+type Asking = { dialog: "hold" | "release" | "authority"; shown: HoldActionsProps; typed: Typed | null };
 
 type HoldDialogProps = HoldActionsProps & {
   onClose: () => void;
@@ -51,8 +63,10 @@ const text = (fields: FormData, name: string) => {
 const localMinute = (at: Date) =>
   new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, "yyyy-mm-ddThh:mm".length);
 
-const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose, finish }: HoldDialogProps) => {
-  const current = heldUntil?.slice(0, 10);
+const HoldDialog = ({ about, target, heldUntil, now, reason, reportId, onClose, finish }: HoldDialogProps) => {
+  // Opened by a click, so these are days in the moderator's own time zone, as the page shows them.
+  const days = holdDays(now);
+  const current = heldUntil && dayOf(Date.parse(heldUntil));
   const day = current && current >= days.first && current <= days.last ? current : days.usual;
 
   return (
@@ -66,7 +80,7 @@ const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose,
         finish(
           holdReport({
             reportId,
-            until: endOfDay(text(fields, "until")),
+            until: new Date(endOfDay(text(fields, "until"))).toISOString(),
             reason: text(fields, "reason") as HoldReason,
           }),
           heldUntil ? `The hold for the report on ${target} is changed.` : `The report on ${target} is held.`,
@@ -74,7 +88,7 @@ const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose,
       }
     >
       <p>
-        The report and its evidence are kept through this day, even after the report closes.
+        The report and its evidence are kept until the end of this day in your time zone, even after the report closes.
         {heldUntil && " This replaces the hold it has now, also when the new day is earlier."}
       </p>
       <TextField
@@ -98,7 +112,8 @@ const HoldDialog = ({ about, target, heldUntil, days, reason, reportId, onClose,
 };
 
 const ReleaseDialog = (props: HoldDialogProps) => {
-  const { reportId, about, target, keptUntil, isChildSafety, isCopyDeleted, finalWord, onClose, finish } = props;
+  const { reportId, about, target, release, keptUntil, isChildSafety, isCopyDeleted, finalWord, onClose, finish } =
+    props;
   return (
     <ConfirmDialog
       title="Release Hold"
@@ -109,7 +124,7 @@ const ReleaseDialog = (props: HoldDialogProps) => {
       onClose={onClose}
       onConfirm={() =>
         finish(
-          releaseReport({ reportId }),
+          releaseReport({ reportId, shown: release! }),
           keptUntil
             ? `The report on ${target} is now held only as long as the authority report needs it.`
             : `The report on ${target} is no longer held.`,
@@ -124,8 +139,8 @@ const ReleaseDialog = (props: HoldDialogProps) => {
       )}
       {keptUntil ? (
         <p>
-          It went to the authorities, so the report and its evidence stay held until{" "}
-          <DateTime at={keptUntil} style="date" />, a year after that.
+          It went to the authorities, so the report and its evidence stay held until <EndTime at={keptUntil} />, a year
+          after that.
         </p>
       ) : (
         <p>
@@ -137,7 +152,14 @@ const ReleaseDialog = (props: HoldDialogProps) => {
   );
 };
 
-const AuthorityDialog = ({ reportId, about, target, reference, onClose, finish }: HoldDialogProps) => {
+type AuthorityDialogProps = HoldDialogProps & {
+  /** What they wrote before it was refused. */
+  typed: Typed | null;
+  onRefused: (typed: Typed | null) => void;
+};
+
+const AuthorityDialog = (props: AuthorityDialogProps) => {
+  const { reportId, about, target, recorded, typed, onRefused, onClose, finish } = props;
   // Opened by a click, so this is the browser's own clock and time zone.
   const [now] = useState(() => localMinute(new Date()));
 
@@ -148,21 +170,31 @@ const AuthorityDialog = ({ reportId, about, target, reference, onClose, finish }
       finalWord={null}
       action="Record Report"
       onClose={onClose}
-      onConfirm={(fields) =>
-        finish(
+      onConfirm={async (fields) => {
+        const written = { reference: text(fields, "reference"), submittedAt: text(fields, "submittedAt") };
+        const refusal = await finish(
           recordReferral({
             reportId,
-            reference: text(fields, "reference"),
-            submittedAt: new Date(text(fields, "submittedAt")).toISOString(),
+            reference: written.reference,
+            submittedAt: new Date(written.submittedAt).toISOString(),
+            shown: recorded,
           }),
           `The authority report about ${target} is recorded.`,
-        )
-      }
+        );
+        onRefused(refusal && written);
+        return refusal;
+      }}
     >
       <p>
         This only writes it down: report it to the authorities yourself first. The report and its evidence are then held
         for at least a year from the day you did.
       </p>
+      {typed && recorded.authorityReference && (
+        <p>
+          The number recorded now is <strong className="font-medium">{recorded.authorityReference}</strong>. The one
+          below is what you wrote before, and it replaces that. To keep both, write both.
+        </p>
+      )}
       <TextField
         label="Report Number"
         name="reference"
@@ -173,7 +205,7 @@ const AuthorityDialog = ({ reportId, about, target, reference, onClose, finish }
         title="The number they gave you"
         autoComplete="off"
         spellCheck={false}
-        defaultValue={reference ?? ""}
+        defaultValue={typed?.reference ?? recorded.authorityReference ?? ""}
         hint="From the CyberTipline, Cybertip.ca or the police. If there is more than one, write them all here: this replaces what was recorded before."
       />
       <TextField
@@ -183,7 +215,7 @@ const AuthorityDialog = ({ reportId, about, target, reference, onClose, finish }
         required
         min="2020-01-02T00:00"
         max={now}
-        defaultValue={now}
+        defaultValue={typed?.submittedAt ?? now}
         hint="In your own time zone."
       />
     </ConfirmDialog>
@@ -192,28 +224,33 @@ const AuthorityDialog = ({ reportId, about, target, reference, onClose, finish }
 
 export const HoldActions = (props: HoldActionsProps) => {
   const { asking, place, ask, close, finish } = useChange<Asking>();
-  const dialog = { ...props, finish, onClose: close };
+  // Kept for when the dialog is opened again, because a refusal asks to reload first.
+  const [typed, setTyped] = useState<Typed | null>(null);
+  const open = (dialog: Asking["dialog"]) => ask({ dialog, shown: props, typed });
+  const dialog = asking && { ...asking.shown, finish, onClose: close };
 
   return (
     <>
       <ChangeGroup label="Hold" place={place} className="flex flex-col gap-2">
         {props.canChange && (
-          <Button isWide onClick={() => ask("hold")}>
+          <Button isWide onClick={() => open("hold")}>
             {props.heldUntil ? "Change Hold" : "Set Hold"}
           </Button>
         )}
-        {props.canRelease && (
-          <Button isWide onClick={() => ask("release")}>
+        {props.release && (
+          <Button isWide onClick={() => open("release")}>
             Release Hold
           </Button>
         )}
-        <Button isWide onClick={() => ask("authority")}>
-          {props.reference ? "Change Authority Report" : "Record Authority Report"}
+        <Button isWide onClick={() => open("authority")}>
+          {props.recorded.authorityReference ? "Change Authority Report" : "Record Authority Report"}
         </Button>
       </ChangeGroup>
-      {asking === "hold" && <HoldDialog {...dialog} />}
-      {asking === "release" && <ReleaseDialog {...dialog} />}
-      {asking === "authority" && <AuthorityDialog {...dialog} />}
+      {dialog && asking.dialog === "hold" && <HoldDialog {...dialog} />}
+      {dialog && asking.dialog === "release" && <ReleaseDialog {...dialog} />}
+      {dialog && asking.dialog === "authority" && (
+        <AuthorityDialog {...dialog} typed={asking.typed} onRefused={setTyped} />
+      )}
     </>
   );
 };

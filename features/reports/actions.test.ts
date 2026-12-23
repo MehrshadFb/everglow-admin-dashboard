@@ -10,6 +10,10 @@ vi.mock("@/lib/env", () => ({ getEnv: () => ({ EVERGLOW_API_URL: "https://api.ex
 
 const ID = "7c1e0000-0000-4000-8000-00000000a94f";
 const AT = "2027-03-01T23:59:59.999Z";
+const REPORTED_AT = "2026-12-20T09:00:00.000Z";
+const held = { status: "OPEN", holdUntil: AT, holdReason: "LEGAL", authorityReportedAt: null } as const;
+const noNumber = { authorityReference: null, authorityReportedAt: null };
+const address = (date: string) => encodeURIComponent(date);
 const fetchMock = vi.fn<typeof fetch>();
 const log = vi.spyOn(console, "error").mockImplementation(() => {});
 const refuse = (status: number, code: string) => fetchMock.mockResolvedValue(Response.json({ code }, { status }));
@@ -44,7 +48,20 @@ describe("the decisions", () => {
   });
 
   it.each([
-    ["releases a hold", () => releaseReport({ reportId: ID }), "DELETE", `reports/${ID}/hold`, undefined],
+    [
+      "releases the hold that the page showed",
+      () => releaseReport({ reportId: ID, shown: { ...held, authorityReportedAt: REPORTED_AT } }),
+      "DELETE",
+      `reports/${ID}/hold?status=OPEN&holdUntil=${address(AT)}&holdReason=LEGAL&authorityReportedAt=${address(REPORTED_AT)}`,
+      undefined,
+    ],
+    [
+      "leaves out a report to the authorities that there wasn't",
+      () => releaseReport({ reportId: ID, shown: held }),
+      "DELETE",
+      `reports/${ID}/hold?status=OPEN&holdUntil=${address(AT)}&holdReason=LEGAL`,
+      undefined,
+    ],
     [
       "sets a hold",
       () => holdReport({ reportId: ID, until: AT, reason: "LEGAL" }),
@@ -54,10 +71,10 @@ describe("the decisions", () => {
     ],
     [
       "records a report to the authorities, without the spaces around its number",
-      () => recordReferral({ reportId: ID, reference: " SAMPLE-1 ", submittedAt: AT }),
+      () => recordReferral({ reportId: ID, reference: " SAMPLE-1 ", submittedAt: AT, shown: noNumber }),
       "PUT",
       `reports/${ID}/authority-report`,
-      { reference: "SAMPLE-1", submittedAt: AT },
+      { reference: "SAMPLE-1", submittedAt: AT, shown: noNumber },
     ],
   ])("%s", async (_name, act, method, path, body) => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
@@ -66,7 +83,8 @@ describe("the decisions", () => {
   });
 
   it.each([" ", "x".repeat(101)])("refuses %j as a report number", async (reference) => {
-    await expect(recordReferral({ reportId: ID, reference, submittedAt: AT })).resolves.toMatchObject({ next: "stop" });
+    const answer = recordReferral({ reportId: ID, reference, submittedAt: AT, shown: noNumber });
+    await expect(answer).resolves.toMatchObject({ next: "stop" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -92,6 +110,27 @@ describe("the decisions", () => {
     expect(refusal).toMatchObject({ next, message: expect.stringMatching(message) as string });
     // The browser may have sent it twice, and the first one worked.
     expect(refusal!.message).not.toMatch(/nothing was done/);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  const maya = { id: "b0000000-0000-4000-8000-000000000002", name: "Maya Lindqvist", username: "maya.l" };
+  const nobody = { ...maya, name: null, username: null };
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000 - 1_000).toISOString();
+
+  it.each([
+    [{ at: minutesAgo(5), by: maya, byCaller: false }, "Maya Lindqvist (@maya.l) changed this 5 min ago, after you"],
+    [{ at: minutesAgo(0), by: maya, byCaller: true }, "You changed this yourself just now, maybe in another tab"],
+    [{ at: minutesAgo(5), by: nobody, byCaller: false }, "Another moderator changed this 5 min ago"],
+    [null, "This has changed since you opened the page"],
+    [undefined, "This has changed since you opened the page"],
+    [{ at: "yesterday" }, "This has changed since you opened the page"],
+  ])("says who changed it since the page was opened, if that is certain: %j", async (lastChange, message) => {
+    fetchMock.mockResolvedValue(Response.json({ code: "CHANGED_SINCE_SHOWN", lastChange }, { status: 409 }));
+    const refusal = await releaseReport({ reportId: ID, shown: held });
+    expect(refusal!.next).toBe("reload");
+    expect(refusal!.message).toContain(message);
+    expect(refusal!.message).toMatch(/ Reload to see how it is now, then decide again\.$/);
     expect(refresh).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
   });
