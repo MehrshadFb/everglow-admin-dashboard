@@ -114,7 +114,7 @@ describe("NewIssueForm", () => {
     fill("Title", "A title");
     fill("Area", "id-API");
     await create();
-    expect(screen.getByRole("alert").textContent).toContain("may or may not have happened");
+    expect(screen.getByRole("alert").textContent).toContain("Not Sure It Was Created: There was no clear answer");
     cleanup();
     show(null, memberId);
     expect(field("Title").value).toBe("A title");

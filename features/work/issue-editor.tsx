@@ -81,7 +81,7 @@ export const IssuesEditor = ({ choices, memberId, isAfterAction = false, childre
         <RefusalDialog
           // One closes and the next one opens, with the focus where it belongs.
           key={refused.issues.join() + refused.fields.join()}
-          title={`${refused.fields.map((field) => fieldLabels[field]).join(" and ")} Not Changed`}
+          title={`${refused.fields.map((field) => fieldLabels[field]).join(" and ")} ${refused.refusal.isUncertain ? "May Not Have Changed" : "Not Changed"}`}
           about={refused.issues.join(", ")}
           refusal={refused.refusal}
           onClose={forgetRefused}
