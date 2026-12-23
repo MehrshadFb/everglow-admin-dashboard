@@ -21,6 +21,12 @@ describe("ReportsAboutYou", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("asks to hand over one whose status is newer than this dashboard, and never calls it closed", () => {
+    render(<ReportsAboutYou reports={[{ ...report, status: "UNKNOWN" }]} now={now} />);
+    expect(screen.getByText(/another moderator today/)).toBeDefined();
+    expect(screen.queryByText(/Closed/)).toBeNull();
+  });
+
   it("opens it only when nobody else can take it", () => {
     render(<ReportsAboutYou reports={[{ ...report, waitsForAnotherModerator: false }]} now={now} />);
     expect(screen.getByRole("link", { name: "Open Report" }).getAttribute("href")).toBe(`/reports/${report.id}`);

@@ -10,7 +10,7 @@ type Change = {
   key: string;
   field: Field;
   value: IssueForm[Field];
-  /** What it was when someone chose the new value. */
+  /** What someone saw when they chose the new value. */
   from: IssueForm[Field];
   /** Whether it was saved. */
   done: (isSaved: boolean) => void;
@@ -134,10 +134,16 @@ export const useIssueChanges = () => {
       const known = newest.current.get(issue.key);
       if (known) newest.current.set(issue.key, newerOf(issue, known));
     }, []),
-    /** Resolves once it is clear whether it was saved. */
-    change: <F extends Field>(page: EditableIssue, field: F, value: IssueForm[F]) => {
-      const from = withChanges(learn(read(page).issue), queue.current)[field];
-      if (isSame(from, value)) return Promise.resolve(true);
+    /** The value as this page knows it now, for code that waited for an answer. */
+    now: <F extends Field>({ key, form }: EditableIssue, field: F) => (newest.current.get(key)?.form ?? form)[field],
+    /**
+     * Resolves once it is clear whether it was saved. `seen` is what someone saw when they began, for when that can be
+     * older than what the page shows by now. If the value is another one meanwhile, it is refused and not replaced.
+     */
+    change: <F extends Field>(page: EditableIssue, field: F, value: IssueForm[F], seen?: IssueForm[F]) => {
+      const latest = withChanges(learn(read(page).issue), queue.current)[field];
+      const from = seen ?? latest;
+      if (isSame(latest, value)) return Promise.resolve(true);
       return new Promise<boolean>((done) => {
         queue.current = [...queue.current, { key: page.key, field, value, from, done }];
         setWaiting(queue.current);

@@ -15,11 +15,12 @@ import {
   reasonLabels,
   reasonTone,
 } from "@/features/reports/describe-report";
+import { PartialReportRow } from "@/features/reports/partial-report";
 import { ReportedEvent } from "@/features/reports/reported-event";
 import { ReportsAboutYou } from "@/features/reports/reports-about-you";
 import { columnsOf, MIN_WIDTH } from "@/features/reports/report-table-skeleton";
 import { isFiltered, type ReportView, type Tab, viewHref, withoutFilters } from "@/features/reports/report-view";
-import type { ReportListItem, ReportPage } from "@/lib/api/reports";
+import { isPartial, type ReportListItem, type ReportPage } from "@/lib/api/reports";
 import { serverNow } from "@/lib/time";
 
 const why = (report: ReportListItem, staffId: string) => {
@@ -106,9 +107,13 @@ export const ReportTable = async ({ reports, view, staffId }: ReportTableProps) 
       <ReportsAboutYou reports={aboutCaller} now={now} />
       {items.length > 0 ? (
         <Table label="Reports" columns={columnsOf[view.tab]} minWidth={MIN_WIDTH}>
-          {items.map((report) => (
-            <ReportRow key={report.id} report={report} staffId={staffId} now={now} />
-          ))}
+          {items.map((report) =>
+            isPartial(report) ? (
+              <PartialReportRow key={report.id} report={report} now={now} />
+            ) : (
+              <ReportRow key={report.id} report={report} staffId={staffId} now={now} />
+            ),
+          )}
         </Table>
       ) : (
         aboutCaller.length === 0 && <Empty view={view} />
