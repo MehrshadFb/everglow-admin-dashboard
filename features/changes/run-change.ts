@@ -2,7 +2,7 @@ import "server-only";
 import { refresh } from "next/cache";
 import type { z } from "zod";
 import type { Refusal } from "@/components/ui/confirm-dialog";
-import { describeRefusal } from "@/features/changes/refusals";
+import { describeRefusal, isShutOut } from "@/features/changes/refusals";
 import { ApiError } from "@/lib/api/api-error";
 
 /**
@@ -25,6 +25,8 @@ export const runChange = async <T>(
     const refusal = describeRefusal(error);
     // A refusal is an everyday answer. An outage belongs in the log: the message has a code and a status only.
     if (error.status === null || error.status >= 500) console.error(error.message);
+    // They may no longer see this page either, so it goes away now, not at their next click.
+    if (isShutOut(error)) refresh();
     return refusal;
   }
   // Shows the page as it is now, together with the answer.

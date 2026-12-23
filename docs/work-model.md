@@ -102,9 +102,9 @@ Descriptions and comments are stored exactly as written, by people and by agents
 
 - **Go through an action in `features/work/actions.ts`.** Each one asks again who this is, calls one of the functions above, and answers a refusal in words from `refusals.ts`. Never take the person, or what they may do, from the browser.
 - **One value, one click.** What someone picks goes through `useIssueEditor()`, on the issue page as well as in the list and on the board. It shows it at once, sends changes one after the other and never puts one over someone else's. There is one `IssuesEditor` around each page, and an `IssueEditor` around each issue in it.
-- **The list and the board keep their places.** After each action Next.js draws the page again, and a changed issue would be sorted away before a wrong pick could be put right. So they keep what they show until someone loads the page again (`isAfterAction`). A box in the description is ticked only while the text around it is the one that was drawn; otherwise it says so, and never ticks another one.
+- **The list and the board keep their places.** After each change Next.js draws the page again, and a changed issue would be sorted away before a wrong pick could be put right. So they keep what they show until someone loads the page again (`isAfterAction`). A box in the description is ticked only while the text around it is the one that was drawn; otherwise it says so, and never ticks another one.
 - **Send the version that was on the screen.** When someone else was first, keep what was typed, show the newer version, and replace it only when the person saves again.
-- **Keep what someone types in a draft** (`lib/use-draft.ts`) until it is saved. After an action Next.js draws the whole page again, so in an outage a message takes the place of the form.
+- **Keep what someone types in a draft** (`lib/use-draft.ts`) until it is saved. After a change Next.js draws the whole page again, so in an outage a message takes the place of the form.
 - **When no answer comes,** say that it may or may not have happened. The change can be saved and only the answer lost.
 
 ## What comes later
@@ -117,7 +117,7 @@ None of these change the tables above.
 
 ## Before it is deployed
 
-The database will be on [Neon](https://neon.com/docs), in a project of its own, separate from Everglow's. Where the dashboard itself runs isn't chosen yet.
+The database will be on [Neon](https://neon.com/docs), in a project of its own, separate from Everglow's, and the dashboard on Vercel. [deploy.md](deploy.md) has the steps. This is what they rest on.
 
 - **Postgres 15 or newer,** near the dashboard. The tests run on 17.
 - **Two addresses,** both ending in `?sslmode=verify-full`. The dashboard uses the pooled one, with `-pooler` in its host name, stored as `WORK_DATABASE_URL` in the hosting settings. `pnpm db:migrate` needs the direct one.

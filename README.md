@@ -56,7 +56,7 @@ Staff sign in with Google, through Auth0. The API then decides who gets in: `GET
 - **Every staff page also starts with `requireStaff()`**, which asks the API again on the server.
 - **The issue tracker's pages start with `requireWork()` instead**, because it also lets in people who may use only the tracker. They see nothing else, and [docs/work-model.md](docs/work-model.md) says who they are. These pages live in `app/(work)/`, apart from the staff pages in `app/(staff)/`.
 - **The access token stays on the server**, inside an encrypted cookie that scripts can't read.
-- **A session ends** after an hour without use, and after 12 hours at most.
+- **A session ends** after an hour without use, and after 12 hours at most. Its cookie is renewed every 5 minutes and not on every request, so the hour can be up to 5 minutes shorter, never longer (`lib/auth/session-limits.ts`).
 
 ### Auth0
 
@@ -67,6 +67,8 @@ The dashboard has its own application in the Everglow tenant, apart from the pho
 - Allowed Logout URLs: `<APP_BASE_URL>/sign-in`
 - Connections: Google only
 - API access: user access to the Everglow API, and no refresh tokens
+
+[docs/deploy.md](docs/deploy.md) says where to find each of these.
 
 ## The issue tracker's database
 
@@ -83,11 +85,15 @@ pnpm db:seed      # optional: made-up people, projects and issues
 
 - **To change a table,** edit `prisma/schema.prisma`, run `pnpm prisma migrate dev --name <what-changed>` and commit both. Never edit a migration that is on `main`. The client in `features/work/generated/` is made from the schema by the install, `dev`, `typecheck`, `build` and `test:db`, and isn't committed.
 - **`pnpm test:db`** makes a separate database, `work_test`, on the same server and deletes it on the next run. Set `WORK_TEST_SERVER_URL` to use another local server.
-- **A deployed database** needs an address ending in `?sslmode=verify-full`, so the server's certificate is checked, and `pnpm db:migrate` run before each deploy.
+- **A deployed database** needs an address ending in `?sslmode=verify-full`, so the server's certificate is checked, and `pnpm db:migrate` run before a version that needs it goes online.
 
 ## AI agents
 
 Claude Code, Cursor and other tools that speak MCP can read and change issues at `/mcp`, each with a key that acts for one person. [docs/mcp.md](docs/mcp.md) explains how to connect one, what is checked, and what whoever deploys the dashboard has to set.
+
+## Putting it online
+
+[docs/deploy.md](docs/deploy.md) goes through it step by step: Auth0, the database on Neon, Vercel, and every deploy after the first.
 
 ## Working on it
 

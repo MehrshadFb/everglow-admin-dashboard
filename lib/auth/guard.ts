@@ -10,6 +10,7 @@ import {
   SIGN_IN_PATH,
   signInUrl,
 } from "@/lib/auth/paths";
+import { isRenewalDue } from "@/lib/auth/session-limits";
 import { getEnv } from "@/lib/env";
 
 const redirectTo = (path: string) => NextResponse.redirect(new URL(path, getEnv().APP_BASE_URL));
@@ -75,5 +76,5 @@ export const guard = async (request: NextRequest): Promise<NextResponse> => {
   if (!isPageView(request) && !isFromHere(request)) return new NextResponse(null, { status: 403 });
 
   // Not one of the library's own paths, so all this does is restart the idle hour.
-  return getAuth0().middleware(request);
+  return isRenewalDue(session) ? getAuth0().middleware(request) : NextResponse.next();
 };
