@@ -239,6 +239,7 @@ export const zEventDetailResponseDto = z.object({
     date: z.iso.date(),
     galleryWindowDays: z.number().nullable(),
     galleryClosedAt: z.iso.datetime().nullable(),
+    galleryClosesAtOnceRestored: z.iso.datetime().nullable(),
     deactivatedAt: z.iso.datetime().nullable(),
     openReports: zEventOpenReportsDto,
     organizers: z.array(zEventMemberDto),
@@ -373,7 +374,8 @@ export const zPlatformReportResponseDto = z.object({
     holdUntil: z.iso.datetime().nullable(),
     holdReason: zReportHoldReason.nullable(),
     evidence: zReportEvidenceSummaryDto.nullable(),
-    authorityReference: z.string().nullable()
+    authorityReference: z.string().nullable(),
+    photosDeletedIfDismissed: z.int().nullable()
 });
 
 export const zResolvePlatformReportDto = z.object({
@@ -436,6 +438,7 @@ export const zAdminAuditDetailsDto = z.object({
     closedReports: z.number().optional(),
     deletedPhotos: z.number().optional(),
     suspendedEvents: z.number().optional(),
+    galleryClosesAt: z.iso.datetime().nullish(),
     reviewLifted: z.boolean().optional(),
     holdUntil: z.iso.datetime().nullish(),
     holdReason: zReportHoldReason.optional(),

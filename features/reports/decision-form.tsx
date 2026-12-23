@@ -36,6 +36,9 @@ const send = (verdict: Verdict["value"], fields: FormData, { reportId, eventId }
   }
 };
 
+/** Red for what takes something from people, as a dismissal does when photos go with it. */
+const variantOf = ({ value, finalWord }: Verdict) => (value === "DISMISS" && !finalWord ? "primary" : "error");
+
 export const DecisionForm = (props: DecisionFormProps) => {
   const { about, verdicts, closing } = props;
   const toast = useToast();
@@ -65,12 +68,7 @@ export const DecisionForm = (props: DecisionFormProps) => {
       {closing === null && verdict ? (
         <div className="flex flex-col gap-5">
           <ChoiceCards label="Verdict" name="verdict" choices={verdicts} value={verdict.value} onChange={setChosen} />
-          <Button
-            size="large"
-            isWide
-            variant={verdict.value === "DISMISS" ? "primary" : "error"}
-            onClick={() => ask(verdict)}
-          >
+          <Button size="large" isWide variant={variantOf(verdict)} onClick={() => ask(verdict)}>
             {verdict.label}
           </Button>
         </div>
@@ -89,7 +87,7 @@ export const DecisionForm = (props: DecisionFormProps) => {
           title={asking.label}
           about={about}
           action={asking.label}
-          variant={asking.value === "DISMISS" ? "primary" : "error"}
+          variant={variantOf(asking)}
           finalWord={asking.finalWord ?? (otherPhotos === "DELETE" ? (asking.otherPhotos?.finalWord ?? null) : null)}
           onConfirm={async (fields) => {
             // The browser can lose the answer on the way, after the change was made.
@@ -100,8 +98,8 @@ export const DecisionForm = (props: DecisionFormProps) => {
           onClose={() => setAsking(null)}
         >
           {asking.warning && (
-            <Note tone="amber" title="Report It First">
-              {asking.warning}
+            <Note tone="amber" title={asking.warning.title}>
+              {asking.warning.text}
             </Note>
           )}
           {asking.consequences.map((text) => (

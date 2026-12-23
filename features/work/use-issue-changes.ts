@@ -33,7 +33,7 @@ const withoutRepeats = <T>(list: T[]) => [...new Set(list)];
 const nameOf = (issue: EditableIssue) => nameIssue({ key: issue.key, title: issue.form.title });
 
 const changedFirst = (field: Field, issue: EditableIssue): Refusal => ({
-  message: `Someone else changed this first, so yours wasn’t saved. ${describeNewer(field, issue)} Change it again if you still want to.`,
+  message: `This was changed before your choice arrived, so yours wasn’t saved. ${describeNewer(field, issue)} Change it again if you still want to.`,
   next: "reload",
   fields: [],
 });

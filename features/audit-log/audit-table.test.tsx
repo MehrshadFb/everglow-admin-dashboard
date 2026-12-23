@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AuditTable } from "@/features/audit-log/audit-table";
 import { readView } from "@/features/audit-log/audit-view";
 import type { AuditEntry } from "@/lib/api/audit-log";
+import { formatDate } from "@/lib/time";
 import { sampleAuditEntry } from "@/testing/sample-audit-entry";
 
 const SOMEONE = "a0000000-0000-4000-8000-000000000001";
@@ -79,6 +80,18 @@ describe("AuditTable", () => {
     [
       { ...inEvent, action: "EVENT_EDITED", details: { titleChanged: true, descriptionChanged: false } },
       "Changed an event’s textNew title.",
+    ],
+    [
+      {
+        ...inEvent,
+        action: "EVENT_RESTORED",
+        details: { closedReports: 0, galleryClosesAt: "2026-12-28T12:00:00.000Z" },
+      },
+      `Restored an eventIts gallery got days back and now closes ${formatDate(Date.parse("2026-12-28T12:00:00.000Z"), { style: "minute" })}.`,
+    ],
+    [
+      { ...inEvent, action: "EVENT_RESTORED", details: { closedReports: 0, galleryClosesAt: null } },
+      "Restored an event",
     ],
     [{ action: "REPORT_HOLD_RELEASED", details: { holdUntil: null } }, "Released a hold on a report"],
     [

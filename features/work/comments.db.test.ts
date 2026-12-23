@@ -86,6 +86,15 @@ describe("editComment", () => {
     expect(results.find(({ status }) => status === "rejected")).toMatchObject({ reason: { code: "CHANGED_SINCE" } });
   });
 
+  it("is saved again when the answer got lost, without another entry", async () => {
+    const { sam, key } = await setUp();
+    const { id } = await addComment(sam, key, { body: "First" });
+    const edit = { version: 1, body: "Second" };
+    const saved = await editComment(sam, id, edit);
+    expect(await editComment(sam, id, edit)).toEqual(saved);
+    expect(await kindsOf(key)).toEqual(["CREATED", "COMMENTED", "COMMENT_EDITED"]);
+  });
+
   it("is for whoever wrote it, or the person their agent wrote it for", async () => {
     const { sam, key } = await setUp();
     const dana = await addPerson("Dana Okafor", "dana");
@@ -99,7 +108,7 @@ describe("editComment", () => {
     await expect(editComment(claude, bySam.id, edit)).rejects.toMatchObject({ code: "NOT_YOURS" });
     await expect(editComment(claudeForDana, byClaude.id, edit)).rejects.toMatchObject({ code: "NOT_YOURS" });
     await expect(editComment(claude, byClaude.id, edit)).resolves.toMatchObject({ version: 2 });
-    await expect(editComment(sam, byClaude.id, { ...edit, version: 2 })).resolves.toMatchObject({ version: 3 });
+    await expect(editComment(sam, byClaude.id, { version: 2, body: "Again" })).resolves.toMatchObject({ version: 3 });
   });
 });
 
@@ -115,6 +124,17 @@ describe("deleteComment", () => {
     const stored = await withWorkDatabase((db) => db.comment.findUniqueOrThrow({ where: { id } }));
     expect(stored.body).toBe("");
     await expect(editComment(sam, id, { version: 2, body: "Back" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("is done when it comes again, but never for someone else", async () => {
+    const { sam, key } = await setUp();
+    const dana = await addPerson("Dana Okafor", "dana");
+    const { id } = await addComment(sam, key, { body: "First" });
+    await expect(deleteComment(sam, id, { version: 2 })).rejects.toMatchObject({ code: "CHANGED_SINCE" });
+    await Promise.all([deleteComment(sam, id, { version: 1 }), deleteComment(sam, id, { version: 1 })]);
+    await deleteComment(sam, id, { version: 1 });
+    await expect(deleteComment(dana, id, { version: 1 })).rejects.toMatchObject({ code: "NOT_YOURS" });
+    expect(await kindsOf(key)).toEqual(["CREATED", "COMMENTED", "COMMENT_DELETED"]);
   });
 
   it("is never for an agent, even for its own", async () => {

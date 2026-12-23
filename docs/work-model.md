@@ -21,6 +21,7 @@ This page explains the whole design, including the parts that come later. `prism
 | `Activity`                   | Who did what to an issue, and when                                                                          |
 | `AgentConnection`            | An AI agent that may use the tracker for one person, with a key of its own                                  |
 | `AgentChange`                | One change an agent made: for the limit, for repeated calls, and for the Agents page                        |
+| `RequestKey`                 | The key a form was sent with, and what it made, so that sending it again makes nothing new                  |
 
 - **Statuses and priorities are fixed lists** in the schema: the rules depend on what each one means. Types, areas and labels are rows, because the team may rename or add them.
 - **Nothing that history points at is deleted.** A member is deactivated and a project, type, area or label is archived. It leaves the choices, and issues that have it keep it.
@@ -28,7 +29,8 @@ This page explains the whole design, including the parts that come later. `prism
 ## Rules
 
 - **Keys.** The database stores `412`, and `EV-` is added in code. Numbers come from a Postgres sequence, so two issues made at once can't share one and a number is never used again. A save that fails can leave a gap.
-- **Two people editing.** An issue and a comment have a `version`. An edit names the version the person was looking at, and is refused with `CHANGED_SINCE` if there is a newer one. The screen should keep what they typed and show the newer issue.
+- **Two people editing.** An issue and a comment have a `version`. An edit names the version the person was looking at, and is refused with `CHANGED_SINCE` if there is a newer one. The screen should keep what they typed and show the newer issue. An edit that says what is already there is a success whatever its version: it is mostly the same edit again, after its answer got lost. That is decided under the lock, so two people at once are still told the truth.
+- **One press makes one row.** A browser sends a request again by itself when the connection drops, and so does a person who got no answer. So each form that makes an issue or a comment sends a random key, and `RequestKey` keeps it with what it made, in the same transaction. The same person who sends the same key again gets the first result: no second row, no second activity entry and no lost number. If the form was changed meanwhile, the answer is `SAVED_BEFORE` and names what the first try made. Deleting a comment frees its key.
 - **Closing.** Done, Canceled and Duplicate are closed. An issue can't close while a sub-issue is open, and an open issue can't be put or reopened under a closed parent. "1 of 3 done" leaves out canceled and duplicate sub-issues.
 - **No loops.** An issue waits for its sub-issues and for what blocks it. A link that would make an issue wait for itself is refused, also when it mixes the two kinds. Being blocked is information: it doesn't stop anyone from closing.
 - **One at a time.** Changes to a status, a parent or a blocker queue behind one lock, because those rules look at several issues at once. Other edits don't wait.
@@ -59,7 +61,8 @@ The Everglow API decides who is staff. The tracker adds people who may use only 
 
 An AI agent, such as Claude Code, works through an `AgentConnection`: one agent, for one person, with one key. `findAgent()` turns the key into an `Actor`, as `enterWork()` does for a person, so an agent goes through the same functions and rules.
 
-- **The key** is `everglow_agent_`, 160 random bits, and 96 bits that only this dashboard can work out from those. It is shown once, stored only as a hash, and lasts 30 or 90 days. The prefix is there for secret scanners: this repo's own (`.gitleaks.toml`) stops one that gets into a commit.
+- **The key** is `everglow_agent_`, 160 bits nobody can guess, and 96 bits that only this dashboard can work out from those. It is shown once, stored only as a hash, and lasts 30 or 90 days. The prefix is there for secret scanners: this repo's own (`.gitleaks.toml`) stops one that gets into a commit.
+- **A lost answer leaves no key behind that nobody has.** The key is worked out from the secret, the person and the random key of the form, so the same form sent again shows the same key and makes no second connection. That works only while nobody has used or revoked it, and only for exactly the same choices. Otherwise the answer is `ALREADY_CONNECTED`, which says to revoke the first one. The form's own key is never stored, so the database doesn't help anyone to work a key out.
 - **A made-up key never reaches the database,** because its end doesn't fit. Otherwise any stranger could keep a hosted database awake and use up its hours. The secret for this comes from `AUTH0_SECRET`, so **changing `AUTH0_SECRET` ends every agent's key,** and each agent has to be connected again.
 - **A person connects agents only for themselves,** and picks which one from a fixed list, so nobody can give an agent a teammate's name. All connections of one kind share one `Member`.
 - **Revoking works at once.** People can revoke their own; staff can revoke anyone's. The connection stays, with who revoked it.
@@ -79,7 +82,7 @@ An AI agent, such as Claude Code, works through an `AgentConnection`: one agent,
 
 - **The connection is checked again** and held until the change is saved. Changes through one connection go one at a time, and a revoked one makes no new change, even if its key was checked a moment earlier.
 - **At most 60 changes an hour** (`CHANGES_PER_HOUR`) for each connection. An edit of three fields is one change. A refusal, and an edit that changes nothing, is none. The refusal says when to go on.
-- **The same call again makes nothing new.** An agent that got no answer calls again. A new issue or comment with the same content, through the same connection within an hour, is refused with `ALREADY_DONE`, which names what the first call made. Only a fingerprint of the content is kept. An edit needs no such rule: its version is old by then.
+- **The same call again makes nothing new.** An agent that got no answer calls again. A new issue or comment with the same content, through the same connection within an hour, is refused with `ALREADY_DONE`, which names what the first call made. Only a fingerprint of the content is kept. An edit needs no such rule: the same edit again is a success that changes nothing.
 
 A new function that changes something calls `requireMayChange()` first and `recordAgentChange()` where the change is made. Add it to `waysToChange()` in `agent-changes.db.test.ts`.
 
@@ -101,9 +104,10 @@ Descriptions and comments are stored exactly as written, by people and by agents
 - **Go through an action in `features/work/actions.ts`.** Each one asks again who this is, calls one of the functions above, and answers a refusal in words from `refusals.ts`. Never take the person, or what they may do, from the browser.
 - **One value, one click.** What someone picks goes through `useIssueEditor()`, on the issue page as well as in the list and on the board. It shows it at once, sends changes one after the other and never puts one over someone else's. There is one `IssuesEditor` around each page, and an `IssueEditor` around each issue in it.
 - **The list and the board keep their places.** After each change Next.js draws the page again, and a changed issue would be sorted away before a wrong pick could be put right. So they keep what they show until someone loads the page again (`isAfterAction`). A box in the description is ticked only while the text around it is the one that was drawn; otherwise it says so, and never ticks another one.
-- **Send the version that was on the screen.** When someone else was first, keep what was typed, show the newer version, and replace it only when the person saves again.
+- **Send the version that was on the screen.** When there is a newer one, keep what was typed, show the newer version, and replace it only when the person saves again.
 - **Keep what someone types in a draft** (`lib/use-draft.ts`) until it is saved. After a change Next.js draws the whole page again, so in an outage a message takes the place of the form.
-- **When no answer comes,** say that it may or may not have happened. The change can be saved and only the answer lost.
+- **When no answer comes,** say that it may or may not have happened, in the title too (`titleFor()`). The change can be saved and only the answer lost.
+- **A form that makes something new sends its request key** (`lib/request-key.ts`) with every try. It is kept beside the draft, so a reload doesn't change it. Forget it when it is clear what became of the form, and when the draft is thrown away.
 
 ## What comes later
 

@@ -37,6 +37,7 @@ export const sampleOpenEvent = (changes: Partial<EventDetail> = {}): EventDetail
     date: "2026-12-12",
     galleryWindowDays: 14,
     galleryClosedAt: null,
+    galleryClosesAtOnceRestored: null,
     deactivatedAt: null,
     openReports: { organizers: 0, platform: 0 },
     organizers: [annika],

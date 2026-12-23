@@ -21,9 +21,10 @@ export const addPerson = async (name = "Sam Reyes", handle = "sam.r") => {
 };
 
 /** An agent with a key that works, for a person the API has just let in. */
-export const connect = async (person: Actor, input: Partial<ConnectAgentInput> = {}) => {
+export const connect = async (person: Actor, input: Partial<ConnectAgentInput> = {}, requestKey?: string) => {
   await withWorkDatabase((db) => db.member.update({ where: { id: person.id }, data: { confirmedAt: new Date() } }));
-  return connectAgent(person, { agent: "CLAUDE", label: "Laptop", canWrite: true, days: 90, ...input });
+  const wanted = { agent: "CLAUDE", label: "Laptop", canWrite: true, days: 90, ...input } as const;
+  return connectAgent(person, wanted, { requestKey });
 };
 
 export const addAgent = async (person: Actor, { canWrite = true } = {}) =>
