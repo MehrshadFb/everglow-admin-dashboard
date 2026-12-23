@@ -138,6 +138,7 @@ describe("create_issue", () => {
     expect((await agent.call("create_issue", { ...NEW, area: "Backend" })).text).toContain('"API"');
     expect((await agent.call("create_issue", { ...NEW, parent: "EV-999999" })).text).toContain("parent");
     expect((await agent.call("create_issue", { title: "No type" })).text).toContain("type");
+    expect((await agent.call("create_issue", { ...NEW, title: "\u200B\u2060" })).text).toContain("title");
   });
 });
 
