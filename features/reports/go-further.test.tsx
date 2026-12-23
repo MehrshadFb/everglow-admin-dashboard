@@ -12,7 +12,7 @@ vi.mock("next/navigation", async (original) => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 vi.mock("@/features/accounts/actions", () => ({ suspendAccount: vi.fn() }));
-vi.mock("@/features/events/actions", () => ({ suspendEvent: vi.fn() }));
+vi.mock("@/features/events/actions", () => ({ suspendReportedEvent: vi.fn() }));
 
 const show = (changes: Parameters<typeof sampleReport>[0] = {}) =>
   render(<GoFurther report={sampleReport(changes)} now={0} />);

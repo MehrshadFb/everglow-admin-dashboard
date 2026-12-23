@@ -20,7 +20,7 @@ describe("EventNotes", () => {
   });
 
   it("says only that another moderator decides while a report about the person looking waits", () => {
-    const event = { ...sampleOpenEvent(), lossIfRestored: null, lossIfReviewEnds: null };
+    const event = { ...sampleOpenEvent(), lossIfRestored: null, lossIfReviewEnds: null, lossIfSuspended: null };
     const { container } = render(<EventNotes event={event} />);
     expect(container.textContent).toBe(
       "Another Moderator Decides: A report about you is waiting, so you can’t change this event. Another moderator has to do that.",

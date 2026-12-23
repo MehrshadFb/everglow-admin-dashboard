@@ -6,7 +6,7 @@ import { suspendAccount } from "@/features/accounts/actions";
 import { ChangeNote } from "@/features/changes/change-note";
 import { Consequences } from "@/features/changes/consequences";
 import { useChange } from "@/features/changes/use-change";
-import { suspendEvent } from "@/features/events/actions";
+import { suspendReportedEvent } from "@/features/events/actions";
 
 type SuspendButtonProps = {
   target: { userId: string } | { eventId: string };
@@ -39,7 +39,9 @@ export const SuspendButton = ({ target, label, about, warning, consequences, mes
           finalWord={null}
           action={label}
           variant="error"
-          onConfirm={() => finish("userId" in target ? suspendAccount(target) : suspendEvent(target), message, message)}
+          onConfirm={() =>
+            finish("userId" in target ? suspendAccount(target) : suspendReportedEvent(target), message, message)
+          }
           onClose={close}
         >
           <Consequences

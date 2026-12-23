@@ -22,6 +22,7 @@ vi.mock("@/features/events/actions", () => ({
 const change = (text: string, finalWord: string | null = null) => ({ consequences: [text], finalWord });
 const at = "2026-12-20T15:00:00.123Z";
 const lossIfRestored = { photos: 12, event: false };
+const lossIfSuspended = { photos: 7, event: true };
 const lossIfReviewEnds = { photos: 3, event: false };
 const actions = (state: { suspendedAt?: string; underReviewAt?: string } = {}, finalWord: string | null = null) => (
   <EventActions
@@ -33,6 +34,7 @@ const actions = (state: { suspendedAt?: string; underReviewAt?: string } = {}, f
       newestEventReportAt: "2026-12-20T16:00:00.456Z",
       lossIfRestored,
       lossIfReviewEnds,
+      lossIfSuspended,
       ...state,
     }}
     suspension={change("It is hidden.")}
@@ -72,7 +74,14 @@ describe("EventActions", () => {
   });
 
   it.each([
-    [{}, "Suspend Event", suspendEvent, "It is hidden.", "“Lake weekend” is suspended.", {}],
+    [
+      {},
+      "Suspend Event",
+      suspendEvent,
+      "It is hidden.",
+      "“Lake weekend” is suspended.",
+      { shown: { loss: lossIfSuspended } },
+    ],
     [
       { suspendedAt: at },
       "Restore Event",

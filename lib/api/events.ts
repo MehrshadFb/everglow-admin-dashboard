@@ -37,6 +37,7 @@ const eventSchema = zEventDetailResponseDto.extend({
   // Null together, while a report about the person looking waits for another moderator: they decide nothing here then.
   lossIfRestored: zEventLossDto.nullable(),
   lossIfReviewEnds: zEventLossDto.nullable(),
+  lossIfSuspended: zEventLossDto.nullable(),
   organizers: z.array(memberSchema),
   members: memberPageSchema,
 });
@@ -48,12 +49,16 @@ export type EventDetail = z.infer<typeof eventSchema>;
 /** What a decision deletes for good soon after it, because nothing else keeps it. */
 export type EventLoss = z.infer<typeof zEventLossDto>;
 /** An event that the person looking may decide about. */
-export type DecidableEvent = EventDetail & { lossIfRestored: EventLoss; lossIfReviewEnds: EventLoss };
+export type DecidableEvent = EventDetail & {
+  lossIfRestored: EventLoss;
+  lossIfReviewEnds: EventLoss;
+  lossIfSuspended: EventLoss;
+};
 export type EventMemberPage = z.infer<typeof memberPageSchema>;
 
 /** Whether the person looking may change it. No, while a report about them in it waits for another moderator. */
 export const isDecidable = (event: EventDetail): event is DecidableEvent =>
-  event.lossIfRestored !== null && event.lossIfReviewEnds !== null;
+  event.lossIfRestored !== null && event.lossIfReviewEnds !== null && event.lossIfSuspended !== null;
 
 /** One page of events, the newest first. Every call is logged as this person looking at the events on it. */
 export const listEvents = (query: EventFilters): Promise<EventPage> =>

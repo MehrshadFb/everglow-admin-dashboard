@@ -2,6 +2,9 @@ import type { Refusal } from "@/components/ui/confirm-dialog";
 import type { LastStaffChangeDto } from "@/lib/api/generated";
 import { formatAgo, serverNow } from "@/lib/time";
 
+/** Ours, for a suspension from a report that Everglow refuses because the event would go with it. */
+export const SUSPENSION_DELETES = "SUSPENSION_DELETES";
+
 /**
  * These don't say that nothing was done: a browser can send a request again by itself, and then the refusal is of the
  * second one, after the first one worked. An ended sign-in is the exception, since it turns away both.
@@ -9,6 +12,11 @@ import { formatAgo, serverNow } from "@/lib/time";
 const refusals = {
   /** Ours: these values never went to Everglow. */
   INVALID: { message: "Everglow can’t take this as it is, so nothing was sent.", next: "stop" },
+  [SUSPENSION_DELETES]: {
+    message:
+      "Nobody is in this event any more, so suspending it now would delete it. Suspend it on the event’s page, which says what goes.",
+    next: "stop",
+  },
   REPORT_ALREADY_RESOLVED: {
     message: "This report is closed already. Reload to see how.",
     next: "reload",
