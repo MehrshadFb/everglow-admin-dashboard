@@ -36,7 +36,7 @@ const send = (verdict: Verdict, fields: FormData, { reportId, eventId }: Decisio
       return decideReport({
         reportId,
         action: verdict.value,
-        shown: { loss: verdict.lossIfDismissed ?? null },
+        shown: verdict.shown ?? { loss: null, newestTargetReportAt: null },
       });
     default:
       return decideReport({ reportId, action: verdict.value });

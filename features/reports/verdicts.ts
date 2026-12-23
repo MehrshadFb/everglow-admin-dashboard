@@ -19,8 +19,8 @@ export type Verdict = {
   warning?: { title: string; text: string };
   /** Set when the verdict also decides about the member's other photos: what is chosen, and what to type to delete them. */
   otherPhotos?: { initial: "KEEP" | "DELETE"; finalWord: string };
-  /** For a dismissal: what the page said goes with it, null when it couldn't. */
-  lossIfDismissed?: Report["lossIfDismissed"];
+  /** For a dismissal: what the page showed. The API refuses it when more goes with it now, or a newer report. */
+  shown?: { loss: Report["lossIfDismissed"]; newestTargetReportAt: Report["newestTargetReportAt"] };
 };
 
 type Decided = Pick<
@@ -36,6 +36,7 @@ type Decided = Pick<
   | "authorityReportedAt"
   | "holdUntil"
   | "lossIfDismissed"
+  | "newestTargetReportAt"
 >;
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -371,8 +372,9 @@ const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
 export const verdictsFor = (report: Decided, now: number): Verdict[] => {
   const isReportMissing = report.reason === "CHILD_SAFETY" && report.authorityReportedAt === null;
   const upheld = upheldVerdicts(report, now);
+  const { lossIfDismissed: loss, newestTargetReportAt } = report;
   return [
     ...(isReportMissing ? upheld.map((verdict) => ({ ...verdict, warning: REPORT_FIRST })) : upheld),
-    { ...dismiss(report), lossIfDismissed: report.lossIfDismissed },
+    { ...dismiss(report), shown: { loss, newestTargetReportAt } },
   ];
 };

@@ -9,7 +9,7 @@ vi.mock("@/lib/auth/auth0", () => ({ getAccessToken: vi.fn() }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ EVERGLOW_API_URL: "https://api.example.com" }) }));
 
 const ID = "7c1e0000-0000-4000-8000-00000000a94f";
-const dismissal = { reportId: ID, action: "DISMISS", shown: { loss: null } } as const;
+const dismissal = { reportId: ID, action: "DISMISS", shown: { loss: null, newestTargetReportAt: null } } as const;
 const AT = "2027-03-01T23:59:59.999Z";
 const REPORTED_AT = "2026-12-20T09:00:00.000Z";
 const held = { status: "OPEN", holdUntil: AT, holdReason: "LEGAL", authorityReportedAt: null } as const;
@@ -48,14 +48,15 @@ describe("the decisions", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it.each([{ photos: 12, event: false }, { photos: 0, event: true }, null])(
-    "dismisses with what the page said goes with it: %j",
-    async (loss) => {
-      fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
-      await expect(decideReport({ ...dismissal, shown: { loss } })).resolves.toBeNull();
-      expect(sent().body).toEqual({ action: "DISMISS", shown: { loss } });
-    },
-  );
+  it.each([
+    { loss: { photos: 12, event: false }, newestTargetReportAt: "2026-12-20T09:00:00.123Z" },
+    { loss: { photos: 0, event: true }, newestTargetReportAt: "2026-12-20T09:00:00.123Z" },
+    { loss: null, newestTargetReportAt: null },
+  ])("dismisses with what the page said goes with it: %j", async (shown) => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+    await expect(decideReport({ ...dismissal, shown })).resolves.toBeNull();
+    expect(sent().body).toEqual({ action: "DISMISS", shown });
+  });
 
   it.each([
     [
@@ -101,7 +102,8 @@ describe("the decisions", () => {
   it.each([
     { ...dismissal, reportId: "../users/1" },
     { reportId: ID, action: "DISMISS" },
-    { ...dismissal, shown: { loss: { photos: -1, event: false } } },
+    { ...dismissal, shown: { loss: { photos: -1, event: false }, newestTargetReportAt: null } },
+    { ...dismissal, shown: { loss: null } },
     { ...dismissal, shown: {} },
     { reportId: ID, action: "DELETE_EVERYTHING" },
     { reportId: ID, action: "REMOVE_MEMBER" },
@@ -147,6 +149,16 @@ describe("the decisions", () => {
     expect(refusal!.message).toMatch(/ Reload to see how it is now, then decide again\.$/);
     expect(refresh).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it("says that there can be a new report when a dismissal would close more than the page showed", async () => {
+    fetchMock.mockResolvedValue(Response.json({ code: "CHANGED_SINCE_SHOWN", lastChange: null }, { status: 409 }));
+    const refusal = await decideReport(dismissal);
+    expect(refusal).toMatchObject({
+      next: "reload",
+      message: expect.stringMatching(/reported this again, or more/) as string,
+    });
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it.each(["PLATFORM_MODERATOR_ONLY", "ACCOUNT_SUSPENDED"])("takes the page away at once after %s", async (code) => {

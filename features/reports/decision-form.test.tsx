@@ -49,7 +49,8 @@ describe("DecisionForm", () => {
     expect(decideReport).toHaveBeenCalledWith({
       reportId: sampleReport().id,
       action: "DISMISS",
-      shown: { loss: sampleReport().lossIfDismissed },
+      // Every digit of the time, or the API takes this report for a newer one.
+      shown: { loss: { photos: 0, event: false }, newestTargetReportAt: "2026-12-17T10:12:00.123Z" },
     });
     expect(toast).toHaveBeenCalledExactlyOnceWith({
       message: "The report on the photo by @petra.lund is dismissed.",
@@ -70,7 +71,7 @@ describe("DecisionForm", () => {
     expect(decideReport).toHaveBeenCalledWith({
       reportId: sampleReport().id,
       action: "DISMISS",
-      shown: { loss: { photos: 14, event: false } },
+      shown: { loss: { photos: 14, event: false }, newestTargetReportAt: "2026-12-17T10:12:00.123Z" },
     });
   });
 

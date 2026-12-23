@@ -384,11 +384,13 @@ export const zPlatformReportResponseDto = z.object({
     evidence: zReportEvidenceSummaryDto.nullable(),
     authorityReference: z.string().nullable(),
     lossIfDismissed: zEventLossDto.nullable(),
+    newestTargetReportAt: z.iso.datetime().nullable(),
     photosDeletedIfDismissed: z.int().nullable()
 });
 
 export const zShownBeforeDismissalDto = z.object({
-    loss: zEventLossDto.nullable()
+    loss: zEventLossDto.nullable(),
+    newestTargetReportAt: z.iso.datetime().nullable()
 });
 
 export const zResolvePlatformReportDto = z.object({
