@@ -115,6 +115,23 @@ describe("ConfirmDialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it("calls only the deletion final when the action itself can be undone", () => {
+    render(
+      <ConfirmDialog
+        title="Restore Event"
+        about="“Lake weekend”"
+        action="Restore Event"
+        finalWord="Lake weekend"
+        isOnlyDeletionFinal
+        onConfirm={onConfirm}
+        onClose={onClose}
+      >
+        <p>Its photos are deleted.</p>
+      </ConfirmDialog>,
+    );
+    expect(screen.getByText(/can’t be undone/).textContent).toBe("The deletion can’t be undone.");
+  });
+
   it("Cancel and Escape do nothing but close", () => {
     open();
     fireEvent.click(button("Cancel")!);

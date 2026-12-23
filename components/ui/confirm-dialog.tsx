@@ -30,6 +30,8 @@ type ConfirmDialogProps = {
    * or people stop reading it.
    */
   finalWord: string | null;
+  /** For an action that can be undone, when what it deletes can't. */
+  isOnlyDeletionFinal?: boolean;
   /** Does it, with the values of the fields inside. Returns null when it worked, which closes the dialog. */
   onConfirm: (fields: FormData) => Promise<Refusal | null>;
   onClose: () => void;
@@ -57,6 +59,7 @@ export const ConfirmDialog = ({
   action,
   variant = "primary",
   finalWord,
+  isOnlyDeletionFinal = false,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) => {
@@ -170,7 +173,7 @@ export const ConfirmDialog = ({
         className="flex flex-col gap-4 text-base text-pretty"
       >
         {children}
-        {finalWord !== null && <p>This can’t be undone.</p>}
+        {finalWord !== null && <p>{isOnlyDeletionFinal ? "The deletion" : "This"} can’t be undone.</p>}
       </form>
       {refusal && (
         <Note tone="red" role="alert">
