@@ -219,7 +219,7 @@ describe("a refusal whose page is gone", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await act(async () => answer(refused));
     expect(lost()!.textContent).toContain("“Lake weekend”This may or may not have happened.");
-    expect(button("Reload Page")).toBeDefined();
+    expect(button("Reload Page")).not.toBeNull();
     fireEvent.click(button("Close")!);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
