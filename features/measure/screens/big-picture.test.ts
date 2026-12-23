@@ -13,6 +13,7 @@ describe("aliveInsight", () => {
       totals: { closed: total(closed), live: total(live), guests: total(0) },
       steps: { closed: closed ?? 0, hadGuest, fiveOrMoreMembers: 0, fiveOrMoreMembersAndLive: 0 },
       liveContributors: 3,
+      range: { collectedFrom: null, to: "2026-12-20" },
     }) as EventNumbers;
 
   it("says how many came alive, and whether the others had a guest", () => {
@@ -32,7 +33,7 @@ describe("aliveInsight", () => {
   });
 
   it("tells nothing counted from nothing closed", () => {
-    expect(aliveInsight(events(null, null, 0)).text).toBe("Nothing is counted yet.");
+    expect(aliveInsight(events(null, null, 0)).text).toBe("Nothing counted yet.");
     expect(aliveInsight(events(0, 0, 0)).text).toBe("No gallery closed in these days.");
   });
 });
