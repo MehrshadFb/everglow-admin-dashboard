@@ -101,7 +101,7 @@ export const describeClosing = ({ targetType, closedReason, closedByRole, resolv
 
   switch (closedReason) {
     case "PHOTO_REMOVED":
-      return `${targetType === "EVENT" ? "Cover" : "Photo"} removed${by}.`;
+      return `${targetType === "EVENT" ? "Reported cover" : "Photo"} removed${by}.`;
     case "MEMBER_REMOVED":
       if (closedByRole === "PLATFORM") return `Upheld${by}. The member was removed from the event.`;
       return `Member removed from the event${by}.`;

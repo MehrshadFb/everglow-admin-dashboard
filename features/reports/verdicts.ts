@@ -29,6 +29,7 @@ type Decided = Pick<
   | "photoId"
   | "eventId"
   | "eventTitle"
+  | "eventHasAnotherCover"
   | "reason"
   | "reportedUserId"
   | "evidence"
@@ -79,8 +80,16 @@ const upholdWithoutPhoto = (report: Decided, now: number): Verdict => {
   };
 };
 
+const newCoverStays = (hasAnotherCover: boolean | null): string[] => {
+  // Everglow doesn't know.
+  if (hasAnotherCover === null) return ["If an organizer has replaced the cover since, the new one stays."];
+  return hasAnotherCover
+    ? ["The event has another cover now, which stays. If it has to go too, remove it on the event’s page."]
+    : [];
+};
+
 const removePhoto = (report: Decided, now: number): Verdict => {
-  const { targetType, photoId, eventTitle, reason, reportedUserId } = report;
+  const { targetType, photoId, eventTitle, reason, reportedUserId, eventHasAnotherCover } = report;
   if (targetType === "PHOTO" && !photoId) return upholdWithoutPhoto(report, now);
 
   const thing = targetType === "EVENT" ? "cover" : "photo";
@@ -91,7 +100,7 @@ const removePhoto = (report: Decided, now: number): Verdict => {
     label,
     done:
       targetType === "EVENT"
-        ? `The cover of “${eventTitle}” is removed.`
+        ? `The reported cover of “${eventTitle}” is removed.`
         : `${capitalized(nameTarget(report))} is removed.`,
     finalWord: wordFor(report, label),
   } as const;
@@ -109,7 +118,7 @@ const removePhoto = (report: Decided, now: number): Verdict => {
         `The ${thing} and every identical photo in other events are deleted for everyone. Only a fingerprint is kept${
           isKept ? ", and our own copy until the hold ends," : ""
         } to refuse the file next time.`,
-        ...(targetType === "EVENT" ? ["If an organizer has replaced the cover since, the new one stays."] : told),
+        ...(targetType === "EVENT" ? newCoverStays(eventHasAnotherCover) : told),
         othersUpheld(report),
       ],
     };
