@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { ConfirmDialog, type Refusal } from "@/components/ui/confirm-dialog";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmDialog, NO_ANSWER_MS, type Refusal } from "@/components/ui/confirm-dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { LostAnswerProvider } from "@/components/ui/lost-answer";
 import { stubDialog, typeWord } from "@/testing/stub-dialog";
@@ -163,6 +163,43 @@ describe("ConfirmDialog", () => {
     fireEvent(dialog, new Event("close"));
     expect(dialog.open).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("no answer at all", () => {
+  let answer: (value: Refusal | null) => void = () => {};
+  const alert = () => screen.queryByRole("alert")?.textContent;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onConfirm.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    await confirm();
+    act(() => vi.advanceTimersByTime(NO_ANSWER_MS - 1));
+    expect(button("Working…")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("lets go of the dialog in the end, and offers to look instead of sending again", () => {
+    expect(alert()).toMatch(/no answer, so this may or may not have happened/);
+    expect(screen.getByRole("dialog").getAttribute("closedby")).toBeNull();
+    expect(button("Suspend Event")).toBeNull();
+    fireEvent.click(button("Close")!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("still takes the answer that comes later", async () => {
+    await act(async () => answer({ message: "They are a moderator.", next: "stop" }));
+    expect(alert()).toBe("They are a moderator.");
+  });
+
+  it("closes when it turns out to have worked", async () => {
+    await act(async () => answer(null));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

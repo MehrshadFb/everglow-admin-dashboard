@@ -38,6 +38,14 @@ type ConfirmDialogProps = {
 /** The second click of a double click can land on the button of a dialog that the first one opened. */
 const DOUBLE_CLICK_MS = 600;
 
+/** Longer than our server waits for Everglow, so this is for when our server can't be heard either. */
+export const NO_ANSWER_MS = 45_000;
+
+const NO_ANSWER: Refusal = {
+  message: "There is still no answer, so this may or may not have happened. Reload to see before you try again.",
+  next: "reload",
+};
+
 /**
  * Says what an action will do and does it only on a second click. A refusal stays in the dialog, or is said on its own
  * when the page goes away under it.
@@ -94,13 +102,21 @@ export const ConfirmDialog = ({
     unread.current = null;
     setIsBusy(true);
     setRefusal(null);
+    const say = (result: Refusal) => {
+      const answer = { action, about, refusal: result, page };
+      if (isGone.current) return tellLost(answer);
+      unread.current = answer;
+      setIsBusy(false);
+      setRefusal(result);
+    };
+    // Nobody can close it until then, so it can't wait for ever. What comes later still counts, and takes its place.
+    const timer = setTimeout(() => say(NO_ANSWER), NO_ANSWER_MS);
     const result = await onConfirm(fields);
+    clearTimeout(timer);
+    if (result) return say(result);
+    if (isGone.current) return;
     setIsBusy(false);
-    if (!result) return onClose();
-    const answer = { action, about, refusal: result, page };
-    if (isGone.current) return tellLost(answer);
-    unread.current = answer;
-    setRefusal(result);
+    close();
   };
 
   const reload = () => {
