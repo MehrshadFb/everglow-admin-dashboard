@@ -10,7 +10,8 @@ import { useChange } from "@/features/changes/use-change";
 
 type AccountActionsProps = {
   userId: string;
-  isSuspended: boolean;
+  /** As the page shows it. */
+  suspendedAt: string | null;
   /** Whose account, for the dialogs. */
   person: string;
   /** The same in short, to start a sentence. */
@@ -25,20 +26,20 @@ type AccountActionsProps = {
 /** Both in one, because the page changes under the dialog as soon as the account does. */
 export const AccountActions = ({
   userId,
-  isSuspended,
+  suspendedAt,
   person,
   name,
   suspension,
   lifting,
   children,
 }: AccountActionsProps) => {
-  const { asking, place, ask, close, finish } = useChange<"suspend" | "lift">();
+  const { asking, place, ask, close, finish } = useChange<"suspend" | { suspendedAt: string }>();
 
   return (
     <ChangeGroup label="Account Status" place={place} className="flex flex-wrap items-center gap-2">
       {children}
-      {isSuspended ? (
-        <Button onClick={() => ask("lift")}>Lift Suspension</Button>
+      {suspendedAt ? (
+        <Button onClick={() => ask({ suspendedAt })}>Lift Suspension</Button>
       ) : (
         <Button variant="error" onClick={() => ask("suspend")}>
           Suspend Account
@@ -57,13 +58,15 @@ export const AccountActions = ({
           <Consequences texts={suspension} />
         </ConfirmDialog>
       )}
-      {asking === "lift" && (
+      {asking && asking !== "suspend" && (
         <ConfirmDialog
           title="Lift Suspension"
           about={person}
           finalWord={null}
           action="Lift Suspension"
-          onConfirm={() => finish(liftSuspension({ userId }), `${name} is no longer suspended.`)}
+          onConfirm={() =>
+            finish(liftSuspension({ userId, suspendedAt: asking.suspendedAt }), `${name} is no longer suspended.`)
+          }
           onClose={close}
         >
           <Consequences texts={lifting} />

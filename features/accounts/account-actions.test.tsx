@@ -14,10 +14,11 @@ vi.mock("next/navigation", async (original) => ({
 }));
 vi.mock("@/features/accounts/actions", () => ({ liftSuspension: vi.fn(), suspendAccount: vi.fn() }));
 
+const AT = "2026-12-20T15:00:00.123Z";
 const actions = (isSuspended: boolean) => (
   <AccountActions
     userId="a1"
-    isSuspended={isSuspended}
+    suspendedAt={isSuspended ? AT : null}
     person="Petra Lund (@petra.lund)"
     name="@petra.lund"
     suspension={["They are out."]}
@@ -54,7 +55,7 @@ describe("AccountActions", () => {
       return null;
     });
     await confirm(label);
-    expect(change).toHaveBeenCalledWith({ userId: "a1" });
+    expect(change).toHaveBeenCalledWith({ userId: "a1", ...(before && { suspendedAt: AT }) });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(toast).toHaveBeenCalledExactlyOnceWith({ message: done });
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Account Status" }));

@@ -10,5 +10,7 @@ const schema = z.object({ userId: z.uuid() });
 export const suspendAccount = async (input: z.infer<typeof schema>): Promise<Refusal | null> =>
   runChange(schema, input, ({ userId }) => api.suspendAccount(userId));
 
-export const liftSuspension = async (input: z.infer<typeof schema>): Promise<Refusal | null> =>
-  runChange(schema, input, ({ userId }) => api.liftSuspension(userId));
+const liftSchema = schema.extend({ suspendedAt: z.iso.datetime() });
+
+export const liftSuspension = async (input: z.infer<typeof liftSchema>): Promise<Refusal | null> =>
+  runChange(liftSchema, input, ({ userId, suspendedAt }) => api.liftSuspension(userId, suspendedAt));

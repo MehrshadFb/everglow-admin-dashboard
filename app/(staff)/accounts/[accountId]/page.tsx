@@ -46,7 +46,7 @@ const AccountPage = async ({ params }: PageProps<"/accounts/[accountId]">) => {
             <AccountActions
               key={account.id}
               userId={account.id}
-              isSuspended={account.suspendedAt !== null}
+              suspendedAt={account.suspendedAt}
               person={describePerson(account)}
               name={shortName(account)}
               suspension={suspensionOf(account)}
