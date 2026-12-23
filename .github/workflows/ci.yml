@@ -14,7 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  # "Checks" and "Secret scan" are required checks on main. Renaming one means changing the branch rule too.
+  # "Checks", "Database tests" and "Secret scan" are required checks on main. Renaming one means changing the branch
+  # rule too.
   checks:
     name: Checks
     runs-on: ubuntu-latest
@@ -35,7 +36,6 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-  # Not a required check yet: add it to the branch rule for main.
   database:
     name: Database tests
     runs-on: ubuntu-latest
