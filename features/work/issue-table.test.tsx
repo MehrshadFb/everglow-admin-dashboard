@@ -11,7 +11,10 @@ import { summaryOf } from "@/features/work/testing/sample-summary";
 import { stubDialog } from "@/testing/stub-dialog";
 import { openPopover, stubPopover } from "@/testing/stub-popover";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/features/work/actions", () => ({ saveIssue: vi.fn() }));
 
 const risky = { id: "risky", name: "Risky" };

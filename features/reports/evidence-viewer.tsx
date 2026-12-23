@@ -98,7 +98,7 @@ const RateLimited = ({ seconds, thing, onRetry }: { seconds: number; thing: stri
   return (
     <Frame
       title="Too Many in One Minute"
-      description={`10 photos a minute is the most you can open.${left > 0 ? ` Wait ${left} more seconds.` : ""}`}
+      description={`10 photos a minute is the most you can open.${left > 0 ? ` Wait ${left} more ${left === 1 ? "second" : "seconds"}.` : ""}`}
     >
       <Button size="large" disabled={left > 0} onClick={onRetry}>
         View {thing}

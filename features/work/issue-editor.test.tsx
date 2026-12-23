@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Answer, saveIssue, searchIssues } from "@/features/work/actions";
 import { CloseButton } from "@/features/work/close-button";
@@ -10,7 +11,10 @@ import { describeRefusal } from "@/features/work/refusals";
 import { stubDialog } from "@/testing/stub-dialog";
 import { openPopover, stubPopover } from "@/testing/stub-popover";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/features/work/actions", () => ({ saveIssue: vi.fn(), searchIssues: vi.fn() }));
 
 const lena = { id: "lena", name: "Lena Berg", handle: "lena", kind: "PERSON" as const };
@@ -203,6 +207,20 @@ describe("two quick changes", () => {
     expect(saveIssue).toHaveBeenCalledOnce();
     expect(dialog()).toContain("Priority and Assignee May Not Have Changed");
     expect(dialog()).toContain("may or may not have happened");
+    expect([valueOf("Priority"), valueOf("Assignee")]).toEqual(["No Priority", "Assign…"]);
+  });
+
+  it("both go back when the page is too old, and one dialog says that nothing was saved", async () => {
+    let refuse = () => {};
+    const answer = new Promise<never>((_, reject) => (refuse = () => reject(new UnrecognizedActionError("not found"))));
+    vi.mocked(saveIssue).mockReturnValue(answer);
+    render(page(issueOf(4)));
+    await choose("Priority", "High");
+    await choose("Assignee", "Lena Berg");
+    await act(async () => refuse());
+    expect(saveIssue).toHaveBeenCalledOnce();
+    expect(dialog()).toContain("Priority and Assignee Not Changed");
+    expect(dialog()).toContain("The dashboard was updated");
     expect([valueOf("Priority"), valueOf("Assignee")]).toEqual(["No Priority", "Assign…"]);
   });
 });

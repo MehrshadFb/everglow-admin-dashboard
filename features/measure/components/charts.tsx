@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartEmpty, ChartError, ChartSkeleton, ReloadButton, TextSkeleton } from "@/components/charts/chart-states";
@@ -9,6 +10,7 @@ import { hasNumbers, type Point, type Series } from "@/components/charts/points"
 import { Steady } from "@/components/charts/steady";
 import { LoadBoundary } from "@/components/ui/load-boundary";
 import type { Period } from "@/features/measure/period";
+import type { EmptyText } from "@/features/measure/words";
 
 /** What a card is called and what it answers. Known before its numbers are, so it stands there from the start. */
 export type CardText = { title: string; question: string };
@@ -90,16 +92,28 @@ export const Part = ({ period, isFixed = false, isInRow = false, skeleton, child
   return isInRow ? part : <Steady placeholder={skeleton}>{part}</Steady>;
 };
 
-/** For numbers that are counted every night, before the first night. */
-export const NothingCounted = () => (
-  <ChartEmpty title="Nothing Counted Yet">
-    Each day is counted just after midnight in Toronto, so the first one shows up the morning after.
+/** In the place of a chart without numbers. When counting failed, it says where to look. */
+export const NoNumbers = ({ why: { title, text, isBroken } }: { why: EmptyText }) => (
+  <ChartEmpty title={title}>
+    {text}
+    {isBroken && (
+      <>
+        {" "}
+        See{" "}
+        <Link prefetch={false} href="/app-health" className="font-medium text-blue-900 hover:underline">
+          App Health
+        </Link>
+        .
+      </>
+    )}
   </ChartEmpty>
 );
 
 type TimeCardProps = CardText & {
   /** The answer in words. Shown in the place of the question once there are numbers. */
   answer: ReactNode;
+  /** Why there is nothing to draw, if there isn't. */
+  empty: EmptyText;
   step: "Day" | "Week" | "Time";
   points: Point[];
   series: Series[];
@@ -112,12 +126,12 @@ type TimeCardProps = CardText & {
 /** A chart over time with its table, or a word on why there is nothing in it yet. */
 const timeCard = (
   Chart: typeof ColumnChart | typeof LineChart,
-  { title, question, answer, step, points, series, format, height, howToRead, whatToDo }: TimeCardProps,
+  { title, question, answer, empty, step, points, series, format, height, howToRead, whatToDo }: TimeCardProps,
 ) => {
   if (!hasNumbers(points, series)) {
     return (
       <ChartCard title={title} description={question}>
-        <NothingCounted />
+        <NoNumbers why={empty} />
       </ChartCard>
     );
   }

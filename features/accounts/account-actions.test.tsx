@@ -1,12 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AccountActions } from "@/features/accounts/account-actions";
 import { liftSuspension, suspendAccount } from "@/features/accounts/actions";
 import { stubDialog } from "@/testing/stub-dialog";
+import { SESSION_OVER } from "@/lib/auth/session-over";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/features/accounts/actions", () => ({ liftSuspension: vi.fn(), suspendAccount: vi.fn() }));
 
 const actions = (isSuspended: boolean) => (
@@ -71,5 +76,26 @@ describe("AccountActions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Suspend Account" }));
     await confirm("Suspend Account");
     expect(screen.getByRole("alert").textContent).toContain("Reload to see before you try again");
+  });
+
+  it("says that nothing was done when the sign-in ended, and does it after a new one", async () => {
+    vi.mocked(suspendAccount).mockRejectedValueOnce(new Error(SESSION_OVER)).mockResolvedValueOnce(null);
+    render(actions(false));
+    fireEvent.click(screen.getByRole("button", { name: "Suspend Account" }));
+    await confirm("Suspend Account");
+    expect(screen.getByRole("alert").textContent).toContain("Your sign-in ended, so nothing was done");
+    await confirm("Suspend Account");
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it("says that nothing was done when the dashboard was updated meanwhile, and only offers to reload", async () => {
+    vi.mocked(suspendAccount).mockRejectedValue(new UnrecognizedActionError("not found"));
+    render(actions(false));
+    fireEvent.click(screen.getByRole("button", { name: "Suspend Account" }));
+    await confirm("Suspend Account");
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("alert").textContent).toContain("so nothing was done. Reload");
+    expect(dialog.getByRole("button", { name: "Reload Page" })).toBeDefined();
+    expect(dialog.queryByRole("button", { name: "Suspend Account" })).toBeNull();
   });
 });

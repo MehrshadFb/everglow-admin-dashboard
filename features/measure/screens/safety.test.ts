@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { deadlineNote, highestWeek, reasonAdvice, weekAdvice } from "@/features/measure/screens/safety";
+import { deadlineNote, goneWords, highestWeek, reasonAdvice, weekAdvice } from "@/features/measure/screens/safety";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn(), usePathname: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiGet: vi.fn() }));
@@ -55,6 +55,15 @@ describe("highestWeek", () => {
   it("names no week when several are equally high, or when there were no reports", () => {
     expect(highestWeek([week("Nov 30", 14, 0), week("Dec 7", 13, 1)])).toBe("The most in one week were 14.");
     expect(highestWeek([week("Nov 30", 0, 0)])).toBe("");
+  });
+
+  it("counts the reports that the chart leaves out", () => {
+    const gone = { ...week("Dec 7", 3, 0), values: { removed: 3, dismissed: 0, open: 0, targetGone: 12 } };
+    expect(highestWeek([week("Nov 30", 14, 0), gone])).toBe("The most were 15, in the week of Dec 7.");
+    expect(goneWords(12)).toBe(
+      "12 reports were closed because what was reported is gone. They are counted above, but not drawn.",
+    );
+    expect(goneWords(0)).toBe("");
   });
 
   it("speaks of a single report", () => {

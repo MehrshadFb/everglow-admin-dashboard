@@ -24,7 +24,7 @@ import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { statusNames, WEEK_DAYS, weekPoints, WEEKS } from "@/features/measure/days";
 import { lastDays, type Period } from "@/features/measure/period";
 import { aboutCallerWords, reasonName } from "@/features/measure/reasons";
-import { changeOf, countOf, inPeriod, share } from "@/features/measure/words";
+import { changeOf, countOf, inPeriod, medianWords, notCounted, share } from "@/features/measure/words";
 
 type SectionProps = { period: Period };
 
@@ -111,7 +111,7 @@ const Tiles = async ({ period }: SectionProps) => {
       <StatTile
         label="Reports per 1,000 Photos"
         value={rate === null ? null : formatValue(rate, "decimal")}
-        missing={filed.value === null ? "Not counted yet" : "No photos added"}
+        missing={filed.value === null ? notCounted(range).short : "No photos added"}
         aside={changeOf(
           { value: rate, previous: per1000(filed.previous, photosAdded.previous) },
           { more: "bad", as: "decimal" },
@@ -123,7 +123,7 @@ const Tiles = async ({ period }: SectionProps) => {
       </StatTile>
       <StatTile
         label="Median Time to Close"
-        value={medianMinutes === null ? null : formatValue(medianMinutes * 60, "duration")}
+        value={medianMinutes === null ? null : medianWords(medianMinutes)}
         missing="None decided"
         aside={changeOf(
           {
@@ -163,17 +163,17 @@ const weekSeries: Series[] = [
   { key: "open", name: "Still Open", color: "orange" },
 ];
 
-/** The highest column, and its week if only one is that high. Leaves out the reports nobody judged, as the chart does. */
+/** The most reports in one week, and which week if only one had that many. */
 export const highestWeek = (points: Point[]) => {
-  const drawn = points.map(({ label, values }) => ({
+  const weeks = points.map(({ label, values }) => ({
     label,
     reports: Object.values(values).reduce<number>((sum, value) => sum + (value ?? 0), 0),
   }));
-  const most = Math.max(...drawn.map(({ reports }) => reports));
+  const most = Math.max(...weeks.map(({ reports }) => reports));
   if (most === 0) return "";
-  const weeks = drawn.filter(({ reports }) => reports === most);
-  return weeks.length === 1
-    ? `The most ${most === 1 ? "was" : "were"} ${formatValue(most)}, in the week of ${weeks[0]!.label}.`
+  const highest = weeks.filter(({ reports }) => reports === most);
+  return highest.length === 1
+    ? `The most ${most === 1 ? "was" : "were"} ${formatValue(most)}, in the week of ${highest[0]!.label}.`
     : `The most in one week ${most === 1 ? "was" : "were"} ${formatValue(most)}.`;
 };
 
@@ -184,6 +184,13 @@ export const weekAdvice = (points: Point[]) => {
   if (forgotten.length === 0) return undefined;
   const open = forgotten.reduce((sum, { values }) => sum + (values.open ?? 0), 0);
   return `${countOf(open, "report is", "reports are")} still open after more than two weeks, the oldest from the week of ${forgotten[0]!.label}. Start with ${open === 1 ? "it" : "those"}.`;
+};
+
+/** Nobody judged these, so the chart has no color for them. They are in the numbers above it. */
+export const goneWords = (gone: number) => {
+  if (gone === 0) return "";
+  const are = gone === 1 ? "It is" : "They are";
+  return `${countOf(gone, "report was", "reports were")} closed because what was reported is gone. ${are} counted above, but not drawn.`;
 };
 
 const WeeksCard = async () => {
@@ -202,19 +209,19 @@ const WeeksCard = async () => {
   // Read from the reports themselves, so no day is missing here, whatever the nightly count says.
   const points = weekPoints(
     days.map(({ day, outcomes }) => ({ day, outcomes })),
-    ({ outcomes: { removed, dismissed, open } }) => ({ removed, dismissed, open }),
+    ({ outcomes }) => outcomes,
   );
-  const gone = `${countOf(all.targetGone, "more was", "more were")} closed because what was reported is gone, and ${all.targetGone === 1 ? "isn’t" : "aren’t"} drawn.`;
 
   return (
     <ColumnCard
       {...cards.weeks}
       answer={`${formatValue(filed)} in the last ${WEEKS} weeks, by how ${filed === 1 ? "it" : "they"} ended. ${highestWeek(points)}`}
+      empty={notCounted(safety.range)}
       step="Week"
       points={points}
       series={weekSeries}
       height={200}
-      howToRead={`Still Open in an older week means that nobody has decided it since. ${all.targetGone > 0 ? gone : ""}`}
+      howToRead={`Still Open in an older week means that nobody has decided it since. ${goneWords(all.targetGone)}`.trim()}
       whatToDo={weekAdvice(points)}
     />
   );
@@ -230,6 +237,11 @@ const RateCard = async () => {
     <LineCard
       {...cards.rate}
       answer={cards.rate.question}
+      empty={
+        safety.range.daysCounted > 0
+          ? { title: "No Photos Added", text: `Nobody added a photo ${inPeriod(safety.range)}, so there is no rate.` }
+          : notCounted(safety.range)
+      }
       step="Week"
       points={weeks.map(({ values, state, ...week }) => ({
         ...week,
@@ -267,6 +279,7 @@ const TimeCard = async ({ period }: SectionProps) => {
   return (
     <ColumnCard
       {...cards.time}
+      empty={notCounted(safety.range)}
       answer={`How long the ${countOf(decided, "report", "reports")} that reached moderators took, in the last ${period.days} days.`}
       step="Time"
       points={byHours.map((row) => ({ ...timeLabel(row), values: { reports: row.reports } }))}
@@ -423,7 +436,7 @@ export const SafetyScreen = ({ period }: ScreenProps) => (
     <Part
       period={period}
       isFixed
-      skeleton={<LoadingChart title={cards.weeks.title} answer={80} hints={[150, 110]} hasLegend />}
+      skeleton={<LoadingChart title={cards.weeks.title} answer={80} hints={[170, 110]} hasLegend />}
     >
       {() => <WeeksCard />}
     </Part>
