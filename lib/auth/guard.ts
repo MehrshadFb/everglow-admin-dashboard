@@ -11,6 +11,7 @@ import {
   signInUrl,
 } from "@/lib/auth/paths";
 import { isRenewalDue } from "@/lib/auth/session-limits";
+import { SESSION_OVER } from "@/lib/auth/session-over";
 import { getEnv } from "@/lib/env";
 
 const redirectTo = (path: string) => NextResponse.redirect(new URL(path, getEnv().APP_BASE_URL));
@@ -78,7 +79,8 @@ export const guard = async (request: NextRequest, pageHeaders: PageHeaders = {})
   if (!isSignedIn) {
     return isPageView(request)
       ? redirectTo(signInUrl({ returnTo: pathname + search }))
-      : new NextResponse(null, { status: 401 });
+      : // Next.js only hands the words to the page when the type is exactly this.
+        new NextResponse(SESSION_OVER, { status: 401, headers: { "content-type": "text/plain" } });
   }
 
   // Another site could otherwise use the session of someone who visits it to change something, or to log a view.

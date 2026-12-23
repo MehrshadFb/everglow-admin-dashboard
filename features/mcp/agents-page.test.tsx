@@ -8,7 +8,8 @@ import { describeRefusal } from "@/features/work/refusals";
 import { stubDialog } from "@/testing/stub-dialog";
 
 let address = "";
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
   useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(address),
 }));

@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { Cell, RowHeader, Table, TableRow } from "@/components/ui/table";
-import { DateTime, TimeAgo } from "@/components/ui/time";
+import { EndTime, TimeAgo } from "@/components/ui/time";
 import { AGENT_TABLE_WIDTH, connectedColumns, endedColumns } from "@/features/mcp/agent-list-skeleton";
 import { agentsHref, type AgentsView } from "@/features/mcp/agents-view";
 import { RevokeButton } from "@/features/mcp/revoke-button";
@@ -72,7 +72,7 @@ const AgentRow = ({ connection, hasEnded, now }: RowProps) => {
               <Stopped connection={connection} />
             ) : (
               <Small>
-                Until <DateTime at={expiresAt.toISOString()} style="date" />
+                Until <EndTime at={expiresAt.toISOString()} />
               </Small>
             ))}
         </Stacked>

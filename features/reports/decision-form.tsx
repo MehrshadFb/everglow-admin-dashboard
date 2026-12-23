@@ -6,10 +6,11 @@ import { ChoiceCards } from "@/components/ui/choice-cards";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { useToast } from "@/components/ui/toast";
-import { UNCERTAIN } from "@/features/changes/refusals";
+import { NO_ANSWER } from "@/features/changes/refusals";
 import { suspendEvent } from "@/features/events/actions";
 import { decideReport } from "@/features/reports/actions";
 import type { Verdict } from "@/features/reports/verdicts";
+import { whyNoAnswer } from "@/lib/no-answer";
 
 type DecisionFormProps = {
   reportId: string;
@@ -91,7 +92,9 @@ export const DecisionForm = (props: DecisionFormProps) => {
           finalWord={asking.finalWord ?? (otherPhotos === "DELETE" ? (asking.otherPhotos?.finalWord ?? null) : null)}
           onConfirm={async (fields) => {
             // The browser can lose the answer on the way, after the change was made.
-            const refusal = await send(asking.value, fields, props).catch(() => UNCERTAIN);
+            const refusal = await send(asking.value, fields, props).catch(
+              (error: unknown) => NO_ANSWER[whyNoAnswer(error)],
+            );
             if (!refusal) toast({ message: asking.done });
             return refusal;
           }}

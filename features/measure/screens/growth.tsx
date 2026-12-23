@@ -5,7 +5,7 @@ import { BarsSkeleton, StatTileSkeleton, StepsSkeleton } from "@/components/char
 import { formatValue } from "@/components/charts/format";
 import type { Series } from "@/components/charts/points";
 import { StatRow, StatTile } from "@/components/charts/stat-tile";
-import { StepBars, worstStep } from "@/components/charts/step-bars";
+import { StepBars, worstSteps } from "@/components/charts/step-bars";
 import { getGrowth, type Growth } from "@/features/measure/api";
 import {
   ColumnCard,
@@ -20,7 +20,16 @@ import { Freshness } from "@/features/measure/components/freshness";
 import { ScreenHeader } from "@/features/measure/components/screen-header";
 import { WEEK_DAYS, weekPoints, WEEKS } from "@/features/measure/days";
 import { lastDays, type Period } from "@/features/measure/period";
-import { changeOf, countOf, inPeriod, LEAST_PEOPLE, pointsBetween, share } from "@/features/measure/words";
+import {
+  changeOf,
+  countOf,
+  inPeriod,
+  LEAST_PEOPLE,
+  notCounted,
+  pointsBetween,
+  redWords,
+  share,
+} from "@/features/measure/words";
 
 type SectionProps = { period: Period };
 
@@ -49,6 +58,7 @@ const Tiles = async ({ period }: SectionProps) => {
       <StatTile
         label="New Accounts"
         value={totals.newAccounts.value === null ? null : formatValue(totals.newAccounts.value)}
+        missing={notCounted(range).short}
         aside={change}
       >
         {totals.newAccounts.value === null ? "People who joined." : `Joined ${inPeriod(range)}.`}
@@ -65,7 +75,7 @@ const Tiles = async ({ period }: SectionProps) => {
       <StatTile
         label="Invited Accounts per Event"
         value={perEvent === null ? null : formatValue(perEvent, "decimal")}
-        missing={range.daysCounted === range.days ? "No new events" : "Not enough days yet"}
+        missing={missingEvents(range)}
       >
         {perEvent === null && range.daysCounted < range.days
           ? `Invited accounts for each event created. It needs all ${range.days} days to be counted.`
@@ -73,6 +83,13 @@ const Tiles = async ({ period }: SectionProps) => {
       </StatTile>
     </>
   );
+};
+
+/** Why there is no number of accounts for each event. */
+const missingEvents = (range: Growth["range"]) => {
+  if (range.daysCounted === range.days) return "No new events";
+  const isNew = range.collectedFrom === null || range.collectedFrom > range.from;
+  return isNew ? "Not enough days yet" : "Not every day was counted";
 };
 
 const comparedWithBefore = (now: Growth["firstSteps"], before: Growth["firstSteps"], days: number) => {
@@ -101,6 +118,7 @@ const WeeksCard = async () => {
     <ColumnCard
       {...cards.weeks}
       answer={`${invitedWords(growth.firstSteps)} ${inviteTrend(growth.days)}`}
+      empty={notCounted(growth.range)}
       step="Week"
       points={weekPoints(growth.days, ({ invited, created, neither }) => ({ invited, alone: created + neither }))}
       series={invitedOrNot}
@@ -119,7 +137,7 @@ export const inviteTrend = (days: Growth["days"]) => {
   const shareIn = (part: Growth["days"]) => {
     const invited = part.reduce((sum, one) => sum + one.invited, 0);
     const all = part.reduce((sum, one) => sum + one.invited + one.created + one.neither, 0);
-    return all < LEAST_PEOPLE ? null : Math.round((invited / all) * 100);
+    return all < LEAST_PEOPLE ? null : formatValue(invited / all, "percent");
   };
   const before = shareIn(days.slice(0, third));
   const now = shareIn(days.slice(-third));
@@ -127,8 +145,8 @@ export const inviteTrend = (days: Growth["days"]) => {
 
   const weeks = third / WEEK_DAYS;
   return before === now
-    ? `The share was ${now}% in the first ${weeks} weeks and in the last ${weeks}.`
-    : `The share went from ${before}% in the first ${weeks} weeks to ${now}% in the last ${weeks}.`;
+    ? `The share was ${now} in the first ${weeks} weeks and in the last ${weeks}.`
+    : `The share went from ${before} in the first ${weeks} weeks to ${now} in the last ${weeks}.`;
 };
 
 const NobodyNew = ({ title, question }: { title: string; question: string }) => (
@@ -158,16 +176,14 @@ const StepsCard = async ({ period }: SectionProps) => {
     `${countOf(accounts - onboarded, "person hasn’t", "people haven’t")} picked a name and username. Go through that screen yourself to see where someone could get stuck.`,
     `${countOf(onboarded - inAnEvent, "person has a name but is", "people have a name but are")} in no event. Check how easy it is to start one or to open an invite link.`,
   ];
-  const worst = worstStep(steps);
+  const worst = worstSteps(steps);
 
   return (
     <ChartCard
       title={cards.steps.title}
       description={`${progressWords(accounts, period.days)} Deleted ones aren’t in it, so it can be fewer than New Accounts above.`}
-      howToRead={
-        worst === null ? "Each bar is who’s left." : "Each bar is who’s left. The step in red loses the most people."
-      }
-      whatToDo={worst === null ? undefined : advice[worst]}
+      howToRead={`Each bar is who’s left. ${redWords(worst)}`.trim()}
+      whatToDo={worst.length > 0 && advice[worst[0]!]}
     >
       <StepBars steps={steps} />
     </ChartCard>
@@ -248,7 +264,7 @@ export const GrowthScreen = ({ period }: ScreenProps) => (
     <Part
       period={period}
       skeleton={
-        <LoadingCard title={cards.steps.title} answer={140} hints={[65, 130]}>
+        <LoadingCard title={cards.steps.title} answer={140} hints={[75, 130]}>
           <StepsSkeleton label={cards.steps.title} rows={3} />
         </LoadingCard>
       }
