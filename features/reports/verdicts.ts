@@ -1,4 +1,5 @@
 import { EMPTY_EVENT_GOES } from "@/features/events/empty-event";
+import { LEFT_OPEN } from "@/features/events/event-changes";
 import { describeSubject, isModeratorsOnly, nameTarget } from "@/features/reports/describe-report";
 import { isHeld } from "@/features/reports/holds";
 import type { Report } from "@/lib/api/reports";
@@ -49,13 +50,31 @@ const NOT_TOLD_WHY = "is told, but not why.";
 const wordFor = ({ targetType, evidence, eventTitle }: Decided, action: string) =>
   confirmWord((targetType !== "EVENT" && evidence?.subjectUsername) || eventTitle, action);
 
-/** The other reports on the same photo or member are decided with this one. */
-const othersUpheld = ({ targetType }: Decided) =>
-  `${
-    targetType === "PHOTO"
-      ? "Other open reports on this photo close as upheld too."
-      : "Other reports of this cover as an intimate image close as upheld too. The event’s other reports stay open."
-  } ${EMPTY_EVENT_GOES}`;
+/** Every report about a moderator needs its own decision, whatever else is decided. */
+const IF_MODERATOR = {
+  PHOTO: "If it is a moderator’s photo, all the others stay open.",
+  MEMBER: "If they are a moderator, all the others about them stay open.",
+};
+
+/** The other reports on the same photo are decided with this one. Child safety is only decided by child safety. */
+const othersUpheld = ({ targetType, reason }: Decided) =>
+  targetType === "PHOTO"
+    ? `Other open reports on this photo close as upheld too${
+        reason === "CHILD_SAFETY" ? "" : ", except those for child safety"
+      }. ${IF_MODERATOR.PHOTO} ${EMPTY_EVENT_GOES}`
+    : `Other reports of this cover as an intimate image close as upheld too, unless a moderator set it, or organizes the event or used to. The event’s other reports stay open. ${EMPTY_EVENT_GOES}`;
+
+/** The same for a member. A photo's child-safety report says nothing about one on the person, so that stays open. */
+const othersAboutMemberUpheld = ({ targetType, reason }: Decided) => {
+  const isPhoto = targetType === "PHOTO";
+  const kept =
+    reason !== "CHILD_SAFETY"
+      ? ", except those for child safety"
+      : isPhoto
+        ? ", except those about them as a member for child safety"
+        : "";
+  return `Other open reports about them as a member${isPhoto ? ", and on this photo," : ""} close as upheld too${kept}. ${IF_MODERATOR.MEMBER} ${EMPTY_EVENT_GOES}`;
+};
 
 const ourCopy = ({ reason }: Decided, isKept: boolean) => {
   if (reason === "CHILD_SAFETY") return "Our own copy stays as evidence";
@@ -181,7 +200,7 @@ const removeMember = (report: Decided, now: number): Verdict => {
     consequences: [
       `${capitalized(subject)} is removed from “${eventTitle}” and can’t join it again, unless an organizer lifts the ban. They are told, but not why.`,
       ...photoGoes,
-      `Other open reports about them as a member${targetType === "PHOTO" ? ", and on this photo," : ""} close as upheld too. ${EMPTY_EVENT_GOES}`,
+      othersAboutMemberUpheld(report),
       "Reports they filed in this event stop counting if the organizers still have them: those for nudity or violence come to moderators, the others close as dismissed.",
     ],
     done: `${capitalized(subject)} is removed from “${eventTitle}”.`,
@@ -196,7 +215,7 @@ export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdi
   label: "Suspend Event",
   description: "Hides its photos, cover and description from everyone in it, and stops all changes.",
   consequences: [
-    `Nobody in “${eventTitle}” can see its photos, cover or description, or change anything. Its open reports about the event itself close as upheld, except those of an intimate image.`,
+    `Nobody in “${eventTitle}” can see its photos, cover or description, or change anything. Its open reports about the event itself close as upheld, ${LEFT_OPEN}`,
     "Its photos are kept for as long as it is suspended, also when its gallery closes meanwhile, unless nobody is in it any more. A moderator can restore the event on its page. A gallery that was still open then gets back the days it lost, rounded up to whole days.",
   ],
   done: `“${eventTitle}” is suspended.`,
@@ -266,10 +285,10 @@ const othersDismissed = ({ targetType, reason }: Decided, isHidden = false) => {
     ...(reason === "CHILD_SAFETY" ? [] : ["for child safety"]),
     ...(targetType === "MEMBER" || reason === "NON_CONSENSUAL_INTIMATE_IMAGE" ? [] : ["as an intimate image"]),
   ].join(" or ");
-  if (!kept) return `${others}.`;
+  if (!kept) return `${others}. ${IF_MODERATOR[targetType]}`;
   return `${others}. If someone reported ${targetType === "MEMBER" ? "them" : "it"} ${kept}, that report stays open${
     isHidden ? ", and the photo stays hidden" : ""
-  }.`;
+  }. ${IF_MODERATOR[targetType]}`;
 };
 
 const COVER_IS_BACK = "shows again for everyone in the event, unless another open report hides it";
@@ -409,6 +428,17 @@ const REPORT_FIRST = {
   text: "No report to the authorities is recorded here. If this is child sexual abuse material, report it first. Then record the number with Record Authority Report, under Keep as Evidence.",
 };
 
+/** A suspension leaves a report open that can be upheld, so that is the next step. */
+const suspendReported = (report: Decided): Verdict => {
+  const suspension = suspendEvent(report);
+  if (!canUphold(report)) return suspension;
+  return {
+    ...suspension,
+    consequences: [...suspension.consequences, "This report stays open. Uphold it afterwards."],
+    done: `${suspension.done} This report is still open: uphold it next.`,
+  };
+};
+
 const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
   const { targetType, reason, reportedUserId, eventId } = report;
   const uphold = canUphold(report) ? [upholdReport(report)] : [];
@@ -416,7 +446,7 @@ const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
   if (targetType === "EVENT") {
     // Suspending an event leaves a report of an intimate image open: its cover needs an answer of its own.
     if (reason === "NON_CONSENSUAL_INTIMATE_IMAGE") return [removePhoto(report, now)];
-    return [...(eventId === null ? [] : [suspendEvent(report)]), ...uphold];
+    return [...(eventId === null ? [] : [suspendReported(report)]), ...uphold];
   }
 
   const member = reportedUserId === null || eventId === null ? [] : [removeMember(report, now)];

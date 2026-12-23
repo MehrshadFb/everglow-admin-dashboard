@@ -138,7 +138,8 @@ export const DecisionForm = (props: DecisionFormProps) => {
                 {
                   value: "DELETE",
                   label: "Delete Photos",
-                  description: "All of them are deleted for good, and open reports on them close as upheld.",
+                  description:
+                    "All of them are deleted for good, and open reports on them close as upheld, except those for child safety.",
                 },
               ]}
             />

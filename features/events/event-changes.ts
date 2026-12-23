@@ -67,10 +67,11 @@ const keepingOf = (event: EventDetail): string[] => {
   ];
 };
 
-const EVENT_REPORTS_UPHELD =
-  "Open reports about the event itself close as upheld, except those about an intimate image.";
-const EVENT_REPORTS_DISMISSED =
-  "Open reports about the event itself close as dismissed, except those about an intimate image.";
+/** Which of its reports a change to an event leaves open, because each needs its own decision. */
+export const LEFT_OPEN =
+  "except those for child safety or an intimate image. If a moderator organizes the event or used to, they all stay open.";
+const EVENT_REPORTS_UPHELD = `Open reports about the event itself close as upheld, ${LEFT_OPEN}`;
+const EVENT_REPORTS_DISMISSED = `Open reports about the event itself close as dismissed, ${LEFT_OPEN}`;
 /** Without the review, nothing would keep the event's photos for that report once the gallery closes. */
 const reviewAfterRestoration = ({ underReviewAt }: EventDetail) =>
   underReviewAt

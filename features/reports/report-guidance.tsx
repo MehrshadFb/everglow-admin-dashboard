@@ -58,7 +58,11 @@ const steps: { title: string; text: ReactNode }[] = [
     title: "Remove the member with all their photos",
     text: "Every identical copy in other events goes too. Each gets its own report, already upheld, about whoever added it: go through these steps for them as well.",
   },
-  { title: "Suspend the account", text: "Remove their reported photos first, because those reports stay open." },
+  {
+    title: "Look at the reports on their other photos",
+    text: "Those for child safety stay open, also when the photos went with the member. Decide each one: it can be upheld for a photo that is gone too.",
+  },
+  { title: "Suspend the account", text: "Decide the reports on their photos first, because those stay open." },
   {
     title: "Uphold the report if it is still open",
     text: "That works once they are removed or their account or event is suspended. Never dismiss a report that was right.",

@@ -43,6 +43,18 @@ describe("GoFurther", () => {
     expect(buttons()).toEqual(expected);
   });
 
+  it.each([
+    ["a member, for child safety", { targetType: "MEMBER", photoId: null, reason: "CHILD_SAFETY" }, true],
+    ["a member, for something else", { targetType: "MEMBER", photoId: null, reason: "SPAM" }, false],
+    ["a closed one", { targetType: "MEMBER", photoId: null, reason: "CHILD_SAFETY", status: "ACTIONED" }, false],
+  ] as const)("says whether this report is still to uphold after a suspension: %s", (_name, changes, stays) => {
+    show(changes);
+    fireEvent.click(screen.getByRole("button", { name: "Suspend @petra.lund" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/close as upheld, except those for child safety/)).toBeDefined();
+    expect(dialog.queryByText("This report stays open. Uphold it afterwards.") !== null).toBe(stays);
+  });
+
   it("asks first, warns that this report stays open, and says when it is done", async () => {
     vi.mocked(suspendAccount).mockResolvedValue(null);
     show();
