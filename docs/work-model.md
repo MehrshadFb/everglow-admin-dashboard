@@ -115,7 +115,7 @@ None of these change the tables above.
 
 ## Before it is deployed
 
-The database will be on [Neon](https://neon.com/docs), in a project of its own, separate from Everglow's. Where the dashboard itself runs isn't chosen yet.
+The database will be on [Neon](https://neon.com/docs), in a project of its own, separate from Everglow's, and the dashboard on Vercel. [deploy.md](deploy.md) has the steps. This is what they rest on.
 
 - **Postgres 15 or newer,** near the dashboard. The tests run on 17.
 - **Two addresses,** both ending in `?sslmode=verify-full`. The dashboard uses the pooled one, with `-pooler` in its host name, stored as `WORK_DATABASE_URL` in the hosting settings. `pnpm db:migrate` needs the direct one.
