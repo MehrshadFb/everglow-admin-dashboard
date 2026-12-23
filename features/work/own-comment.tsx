@@ -11,8 +11,9 @@ import { changeComment, removeComment } from "@/features/work/actions";
 import { MAX_COMMENT, newCommentDraft } from "@/features/work/comment-form";
 import { useSayDone } from "@/features/work/done-card";
 import { EditForm } from "@/features/work/edit-form";
-import { helpFor, titleFor, UNCERTAIN } from "@/features/work/refusals";
+import { helpFor, NO_ANSWER, titleFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
+import { whyNoAnswer } from "@/lib/no-answer";
 import { useDraft } from "@/lib/use-draft";
 
 /** How a comment begins, to tell it from the others. */
@@ -100,8 +101,8 @@ export const OwnComment = ({ comment, whose, issueKey, people, memberId, header,
 
   const remove = async () => {
     sayDone(null);
-    const answer = await removeComment({ id: comment.id, version: comment.version }).catch(() => ({
-      refusal: UNCERTAIN,
+    const answer = await removeComment({ id: comment.id, version: comment.version }).catch((error: unknown) => ({
+      refusal: NO_ANSWER[whyNoAnswer(error)],
     }));
     if (answer.refusal) return answer.refusal;
     setDraft(null);

@@ -8,7 +8,10 @@ import { describeRefusal } from "@/features/work/refusals";
 import { stubDialog } from "@/testing/stub-dialog";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ refresh: vi.fn(), push }),
+}));
 vi.mock("@/features/work/actions", () => ({ sendComment: vi.fn(), changeComment: vi.fn(), removeComment: vi.fn() }));
 
 let person = 0;
