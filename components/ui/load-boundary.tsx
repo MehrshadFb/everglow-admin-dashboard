@@ -4,6 +4,7 @@ import { catchError } from "next/error";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { Note } from "@/components/ui/note";
 import { RetryButton } from "@/components/ui/retry-button";
+import { describeLoadError } from "@/lib/api/too-many-requests";
 
 type FailedProps = {
   /** What is missing when it fails, to start a sentence: "The reports". */
@@ -12,9 +13,9 @@ type FailedProps = {
   place: RefObject<HTMLElement | null>;
 };
 
-const Boundary = catchError<FailedProps>(({ what, place }, { retry }) => (
+const Boundary = catchError<FailedProps>(({ what, place }, { error, retry }) => (
   <Note tone="amber" role="alert" action={<RetryButton retry={retry} next={place} />}>
-    {what} didn’t load. Everglow didn’t answer the way it should.
+    {what} didn’t load. {describeLoadError(error, "Everglow didn’t answer the way it should.")}
   </Note>
 ));
 

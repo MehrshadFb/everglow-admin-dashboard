@@ -51,7 +51,7 @@ export const ThemeChoice = () => {
         {themes.map((value) => (
           <label
             key={value}
-            className="flex h-8 flex-1 cursor-pointer items-center justify-center rounded-control border border-gray-400 text-[13px] font-medium hover:bg-gray-100 has-checked:border-gray-1000 has-checked:bg-gray-200 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+            className="flex h-8 flex-1 cursor-pointer items-center justify-center rounded-control border border-gray-400 text-[13px] font-medium hover:bg-gray-100 has-checked:border-gray-1000 has-checked:bg-gray-200 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus pointer-coarse:h-11"
           >
             <input
               type="radio"

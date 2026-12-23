@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoadBoundary } from "@/components/ui/load-boundary";
 import { LoadedAt } from "@/components/ui/loaded-at";
 import { RetryButton } from "@/components/ui/retry-button";
+import { ApiError } from "@/lib/api/api-error";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({ refresh }) }));
@@ -31,6 +32,21 @@ describe("LoadBoundary", () => {
     expect(screen.getByText("The rest")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("The things didn’t load.");
     expect(screen.getByRole("button", { name: "Try Again" })).toBeTruthy();
+  });
+});
+
+describe("LoadBoundary, when the API was asked too often", () => {
+  it("says when to try again", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const Refused = (): never => {
+      throw new ApiError({ code: "RATE_LIMIT_EXCEEDED", status: 429, retryAfter: 90 });
+    };
+    render(
+      <LoadBoundary what="The things">
+        <Refused />
+      </LoadBoundary>,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Try again in 2 minutes.");
   });
 });
 

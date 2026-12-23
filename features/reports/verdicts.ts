@@ -44,75 +44,113 @@ const NOT_TOLD_WHY = "is told, but not why.";
 const wordFor = ({ targetType, evidence, eventTitle }: Decided, action: string) =>
   confirmWord((targetType !== "EVENT" && evidence?.subjectUsername) || eventTitle, action);
 
+/** The other reports on the same photo or member are decided with this one. */
+const othersUpheld = ({ targetType }: Decided) =>
+  targetType === "PHOTO"
+    ? "Other open reports on this photo close as upheld too."
+    : "Other reports of this cover as an intimate image close as upheld too. The event’s other reports stay open.";
+
+const ourCopy = ({ reason }: Decided, isKept: boolean) => {
+  if (reason === "CHILD_SAFETY") return "Our own copy stays as evidence";
+  return isKept ? "Our own copy stays while it is held" : "Our own copy is deleted too";
+};
+
+/** The photo went without a verdict, such as by whoever added it. Of the worst kinds, copies elsewhere are still up. */
+const upholdWithoutPhoto = (report: Decided, now: number): Verdict => {
+  const isEverywhere = isModeratorsOnly(report.reason);
+  const label = "Uphold Report";
+  return {
+    value: "REMOVE_PHOTO",
+    label,
+    description: isEverywhere
+      ? "The photo is already deleted from this event. This deletes every identical photo elsewhere."
+      : "The photo is already deleted. This closes the report as upheld.",
+    consequences: [
+      isEverywhere
+        ? `The photo itself is already deleted. Every identical photo in other events is deleted for everyone. ${ourCopy(report, isHeld(report, now))}, and the same file can’t be uploaded again.`
+        : "The photo itself is already deleted.",
+      othersUpheld(report),
+    ],
+    done: `The report on ${nameTarget(report)} is upheld.`,
+    finalWord: isEverywhere ? wordFor(report, label) : null,
+  };
+};
+
 const removePhoto = (report: Decided, now: number): Verdict => {
-  const { targetType, photoId, eventTitle, reason } = report;
+  const { targetType, photoId, eventTitle, reason, reportedUserId } = report;
+  if (targetType === "PHOTO" && !photoId) return upholdWithoutPhoto(report, now);
+
   const thing = targetType === "EVENT" ? "cover" : "photo";
   const label = `Remove ${capitalized(thing)}`;
   const isKept = isHeld(report, now);
-  const finalWord = wordFor(report, label);
-  const done =
-    targetType === "EVENT"
-      ? `The cover of “${eventTitle}” is removed.`
-      : `${capitalized(nameTarget(report))} is removed.`;
+  const base = {
+    value: "REMOVE_PHOTO",
+    label,
+    done:
+      targetType === "EVENT"
+        ? `The cover of “${eventTitle}” is removed.`
+        : `${capitalized(nameTarget(report))} is removed.`,
+    finalWord: wordFor(report, label),
+  } as const;
+  // Nobody is told about a cover, and nobody is left to tell once the account is deleted.
+  const told = targetType === "PHOTO" && reportedUserId ? [`Whoever added it ${NOT_TOLD_WHY}`] : [];
 
   if (reason === "NON_CONSENSUAL_INTIMATE_IMAGE") {
     return {
-      value: "REMOVE_PHOTO",
-      label,
-      description: `Takes it out of the event, with every identical photo elsewhere. ${
-        isKept ? "Our own copy stays while it is held" : "Our own copy is deleted too"
-      }, and the same file can’t be uploaded again.`,
+      ...base,
+      description: `Takes it out of the event, with every identical photo elsewhere. ${ourCopy(
+        report,
+        isKept,
+      )}, and the same file can’t be uploaded again.`,
       consequences: [
         `The ${thing} and every identical photo in other events are deleted for everyone. Only a fingerprint is kept${
           isKept ? ", and our own copy until the hold ends," : ""
         } to refuse the file next time.`,
+        ...(targetType === "EVENT" ? ["If an organizer has replaced the cover since, the new one stays."] : told),
+        othersUpheld(report),
       ],
-      done,
-      finalWord,
-    };
-  }
-  if (!photoId) {
-    return {
-      value: "REMOVE_PHOTO",
-      label: "Uphold Report",
-      description: "The photo is already deleted. This closes the report as upheld.",
-      consequences: ["Every open report on this photo closes as upheld. The photo itself is already deleted."],
-      done: `The report on ${nameTarget(report)} is upheld.`,
-      finalWord: null,
     };
   }
   if (reason === "CHILD_SAFETY") {
     return {
-      value: "REMOVE_PHOTO",
-      label,
+      ...base,
       description: "Takes it out of the event, with every identical photo elsewhere. Our own copy stays as evidence.",
       consequences: [
         "The photo and every identical photo in other events are deleted for everyone. Our own copy stays as evidence, and the same file can’t be uploaded again.",
-        "Whoever added it stays in the event.",
+        reportedUserId
+          ? "Whoever added it stays in the event, and is told that it was removed, but not why."
+          : "The account that added it is already deleted.",
+        othersUpheld(report),
       ],
-      done,
-      finalWord,
     };
   }
   return {
-    value: "REMOVE_PHOTO",
-    label,
+    ...base,
     description: "Takes it out of the event. Our own copy stays as evidence for a year.",
-    consequences: [`The photo is deleted from “${eventTitle}” for everyone. Whoever added it ${NOT_TOLD_WHY}`],
-    done,
-    finalWord,
+    consequences: [
+      [`The photo is deleted from “${eventTitle}” for everyone.`, ...told].join(" "),
+      othersUpheld(report),
+    ],
   };
 };
 
-const removeMember = (report: Decided): Verdict => {
+/** What becomes of the reported photo and its copies when whoever added it is removed. */
+const photoGoesWith = (report: Decided, now: number): string[] => {
+  const { targetType, photoId, reason } = report;
+  if (targetType !== "PHOTO") return [];
+  if (!isModeratorsOnly(reason)) return photoId ? ["The reported photo is deleted."] : [];
+  const goes = photoId
+    ? "The reported photo and every identical photo in other events are deleted."
+    : "The reported photo is already deleted. Every identical photo in other events is deleted too.";
+  return [`${goes} ${ourCopy(report, isHeld(report, now))}.`];
+};
+
+const removeMember = (report: Decided, now: number): Verdict => {
   const { targetType, photoId, eventTitle, reason, escalationReasons } = report;
   const subject = describeSubject(report);
-  const isPhoto = targetType === "PHOTO" && photoId !== null;
+  const photoGoes = photoGoesWith(report, now);
   const label = "Remove Member";
   const finalWord = wordFor(report, label);
-  const photoGoes = isModeratorsOnly(reason)
-    ? "The reported photo and every identical photo in other events are deleted."
-    : "The reported photo is deleted.";
 
   return {
     value: "REMOVE_MEMBER",
@@ -120,15 +158,17 @@ const removeMember = (report: Decided): Verdict => {
     description: escalationReasons.includes("TARGET_IS_SOLE_ORGANIZER")
       ? `Takes ${subject} out of this event. That isn’t possible while they are its only organizer: suspend the event or the account instead.`
       : `Takes ${subject} out of this event and bans them from joining again. ${
-          isPhoto ? "The reported photo goes too, and you" : "You"
+          targetType === "PHOTO" && photoId ? "The reported photo goes too, and you" : "You"
         } choose whether their other photos stay.`,
     consequences: [
       `${capitalized(subject)} is removed from “${eventTitle}” and can’t join it again, unless an organizer lifts the ban. They are told, but not why.`,
-      ...(isPhoto ? [photoGoes] : []),
+      ...photoGoes,
+      `Other open reports about them as a member${targetType === "PHOTO" ? ", and on this photo," : ""} close as upheld too.`,
+      "Reports they filed in this event stop counting if the organizers still have them: those for nudity or violence come to moderators, the others close as dismissed.",
     ],
     done: `${capitalized(subject)} is removed from “${eventTitle}”.`,
     // The ban can be lifted again. A photo doesn't come back.
-    finalWord: isPhoto ? finalWord : null,
+    finalWord: photoGoes.length > 0 ? finalWord : null,
     otherPhotos: { initial: reason === "CHILD_SAFETY" ? "DELETE" : "KEEP", finalWord },
   };
 };
@@ -145,15 +185,37 @@ export const suspendEvent = ({ eventTitle }: Pick<Decided, "eventTitle">): Verdi
   finalWord: null,
 });
 
+/** One report of these kinds hides a photo or a cover by itself. */
+const hidesAtOnce = (reason: Decided["reason"]) =>
+  isModeratorsOnly(reason) || reason === "NUDITY_OR_SEXUAL" || reason === "VIOLENCE";
+
 const wasHiddenFromAll = ({ reason, escalationReasons }: Decided) =>
-  isModeratorsOnly(reason) ||
-  reason === "NUDITY_OR_SEXUAL" ||
-  reason === "VIOLENCE" ||
-  escalationReasons.includes("HIDE_THRESHOLD_REACHED");
+  hidesAtOnce(reason) || escalationReasons.includes("HIDE_THRESHOLD_REACHED");
 
 const DISMISS_REPORT = "Dismiss Report";
 
 const LETS_GO = "the gallery has closed or nobody is in the event any more";
+
+const ONLY_THIS_ONE = "Only this report closes.";
+
+const alsoDismissed = (targetType: "PHOTO" | "MEMBER") =>
+  `Other open reports ${targetType === "MEMBER" ? "about them as a member" : "on this photo"} close as dismissed too`;
+
+/** A dismissal decides the other reports on the same photo or member too, but never one of the worst kinds. */
+const othersDismissed = ({ targetType, reason }: Decided, isHidden = false) => {
+  if (targetType === "EVENT") return `${ONLY_THIS_ONE} Other open reports about the event stay open.`;
+  const others = alsoDismissed(targetType);
+  const kept = [
+    ...(reason === "CHILD_SAFETY" ? [] : ["for child safety"]),
+    ...(targetType === "MEMBER" || reason === "NON_CONSENSUAL_INTIMATE_IMAGE" ? [] : ["as an intimate image"]),
+  ].join(" or ");
+  if (!kept) return `${others}.`;
+  return `${others}. If someone reported ${targetType === "MEMBER" ? "them" : "it"} ${kept}, that report stays open${
+    isHidden ? ", and the photo stays hidden" : ""
+  }.`;
+};
+
+const COVER_IS_BACK = "shows again for everyone in the event, unless another open report hides it";
 
 /** A dismissal after which photos go that only the reports it closes still kept. */
 const dismissWithLoss = (report: Decided, count: number): Verdict => {
@@ -170,8 +232,9 @@ const dismissWithLoss = (report: Decided, count: number): Verdict => {
     consequences: [
       `As of now, ${photos} in “${eventTitle}” ${are} deleted for good within a day, because ${LETS_GO}. Only the reports this closes still keep ${them}.`,
       ...(targetType === "EVENT" && reason === "NON_CONSENSUAL_INTIMATE_IMAGE"
-        ? ["The event’s cover shows again for everyone in it."]
+        ? [`The event’s cover ${COVER_IS_BACK}.`]
         : []),
+      targetType === "EVENT" ? ONLY_THIS_ONE : `${alsoDismissed(targetType)}.`,
       `The person who reported ${targetType === "MEMBER" ? "them" : "it"} isn’t told.`,
     ],
     // Without the number, which may have changed by then.
@@ -200,17 +263,13 @@ const dismissWithoutLoss = (report: Decided): Verdict => {
     done: `The report on ${nameTarget(report)} is dismissed.`,
     finalWord: null,
   } as const;
-  const otherReports = `If someone also reported ${
-    targetType === "MEMBER" ? "them for child safety" : "it for child safety or as an intimate image"
-  }, that report stays open.`;
-
   if (targetType === "MEMBER") {
     return {
       ...base,
       description: "They stay in the event, and so do their photos.",
       consequences: [
         `${capitalized(describeSubject(report))} stays in “${eventTitle}”. The person who reported them isn’t told.`,
-        otherReports,
+        othersDismissed(report),
       ],
     };
   }
@@ -219,12 +278,14 @@ const dismissWithoutLoss = (report: Decided): Verdict => {
     const isUnderReview = escalationReasons.includes("EVENT_UNDER_REVIEW");
     return {
       ...base,
-      description: isCover ? "The cover stays and shows again for everyone in the event." : "The event stays as it is.",
+      description: isCover ? `The cover stays. It ${COVER_IS_BACK}.` : "The event stays as it is.",
       consequences: [
-        `“${eventTitle}” stays${isCover ? ", and its cover shows again" : " as it is"}.${
+        `“${eventTitle}” stays${isCover ? `. Its cover ${COVER_IS_BACK}` : " as it is"}.${
+          !isCover && hidesAtOnce(reason) ? ` If it has a cover, that ${COVER_IS_BACK}.` : ""
+        }${
           isUnderReview ? " If this is the last open report about it, people can join and add photos again." : ""
         } The person who reported it isn’t told.`,
-        otherReports,
+        othersDismissed(report),
       ],
     };
   }
@@ -232,7 +293,10 @@ const dismissWithoutLoss = (report: Decided): Verdict => {
     return {
       ...base,
       description: "Closes the report without a finding. The photo is already deleted and stays so.",
-      consequences: ["The report closes without a finding. The photo is already deleted and stays so.", otherReports],
+      consequences: [
+        "The report closes without a finding. The photo is already deleted and stays so.",
+        othersDismissed(report),
+      ],
     };
   }
   const isBack = wasHiddenFromAll(report);
@@ -245,7 +309,7 @@ const dismissWithoutLoss = (report: Decided): Verdict => {
       `The photo ${isBack ? "becomes visible to everyone in" : "stays in"} “${eventTitle}”${
         isBack ? " again" : ""
       }. The person who reported it isn’t told.`,
-      `${otherReports}${isBack ? " The photo then stays hidden." : ""}`,
+      othersDismissed(report, isBack),
     ],
   };
 };
@@ -270,7 +334,7 @@ const upheldVerdicts = (report: Decided, now: number): Verdict[] => {
     return eventId === null ? [] : [suspendEvent(report)];
   }
 
-  const member = reportedUserId === null || eventId === null ? [] : [removeMember(report)];
+  const member = reportedUserId === null || eventId === null ? [] : [removeMember(report, now)];
   if (targetType === "MEMBER") return member;
   // The runbook has child safety take the member with everything they added.
   return reason === "CHILD_SAFETY" ? [...member, removePhoto(report, now)] : [removePhoto(report, now), ...member];

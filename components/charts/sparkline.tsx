@@ -44,7 +44,7 @@ export const Sparkline = ({ values, format }: SparklineProps) => {
           />
         </svg>
         <span
-          className="absolute size-1.5 -translate-1/2 rounded-full"
+          className="absolute size-1.5 -translate-1/2 rounded-full keeps-color"
           style={{ left: `${xOf(last.index)}%`, top: `${yOf(last.value)}%`, background: chartColor("blue") }}
         />
       </span>
