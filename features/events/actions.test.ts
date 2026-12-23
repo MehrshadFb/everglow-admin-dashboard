@@ -15,7 +15,7 @@ describe("changing an event", () => {
   const loss = { photos: 12, event: false };
 
   it.each([
-    [restoreEvent, "/restore", { suspendedAt: at, underReviewAt: null, loss }],
+    [restoreEvent, "/restore", { suspendedAt: at, underReviewAt: null, newestEventReportAt: at, loss }],
     [endReview, "/lift-review", { underReviewAt: at, loss }],
   ])("sends what the page showed, exactly as it came (%#)", async (change, route, shown) => {
     await expect(change({ eventId, shown } as never)).resolves.toBeNull();

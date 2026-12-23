@@ -14,7 +14,10 @@ type EventActionsProps = {
   eventId: string;
   title: string;
   /** The event as the page shows it. */
-  shown: Pick<DecidableEvent, "suspendedAt" | "underReviewAt" | "lossIfRestored" | "lossIfReviewEnds">;
+  shown: Pick<
+    DecidableEvent,
+    "suspendedAt" | "underReviewAt" | "newestEventReportAt" | "lossIfRestored" | "lossIfReviewEnds"
+  >;
   suspension: EventChange;
   restoration: EventChange;
   reviewEnd: EventChange;
@@ -66,9 +69,9 @@ export const EventActions = ({ eventId, title, shown, children, ...changes }: Ev
           action="Restore Event"
           variant={asking.change.finalWord ? "error" : "primary"}
           onConfirm={() => {
-            const { suspendedAt, underReviewAt, lossIfRestored: loss } = asking.shown;
+            const { suspendedAt, underReviewAt, newestEventReportAt, lossIfRestored: loss } = asking.shown;
             return finish(
-              restoreEvent({ eventId, shown: { suspendedAt, underReviewAt, loss } }),
+              restoreEvent({ eventId, shown: { suspendedAt, underReviewAt, newestEventReportAt, loss } }),
               `“${title}” is restored.`,
             );
           }}

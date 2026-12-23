@@ -27,7 +27,14 @@ const actions = (state: { suspendedAt?: string; underReviewAt?: string } = {}, f
   <EventActions
     eventId="e1"
     title="Lake weekend"
-    shown={{ suspendedAt: null, underReviewAt: null, lossIfRestored, lossIfReviewEnds, ...state }}
+    shown={{
+      suspendedAt: null,
+      underReviewAt: null,
+      newestEventReportAt: "2026-12-20T16:00:00.456Z",
+      lossIfRestored,
+      lossIfReviewEnds,
+      ...state,
+    }}
     suspension={change("It is hidden.")}
     restoration={change("It is back.", finalWord)}
     reviewEnd={change("People can join.", finalWord)}
@@ -71,7 +78,14 @@ describe("EventActions", () => {
       restoreEvent,
       "It is back.",
       "“Lake weekend” is restored.",
-      { shown: { suspendedAt: at, underReviewAt: null, loss: lossIfRestored } },
+      {
+        shown: {
+          suspendedAt: at,
+          underReviewAt: null,
+          newestEventReportAt: "2026-12-20T16:00:00.456Z",
+          loss: lossIfRestored,
+        },
+      },
     ],
     [
       { underReviewAt: at },
