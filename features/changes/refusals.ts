@@ -38,11 +38,13 @@ const refusals = {
   },
   CANNOT_DECIDE_OWN_CASE: {
     message:
-      "You are part of this case: you organize the event, or a report involves you, open or closed. Another moderator has to do this.",
+      "This is your own case: you organize the event or used to, or a report that you filed about this is still open. Another moderator has to do this.",
     next: "stop",
   },
+  // The same for every account, so that it doesn't tell who filed the report. Never add who or what was asked about.
   OWN_REPORT_WAITS: {
-    message: "A report about you is still open, so another moderator has to do this.",
+    message:
+      "A report about you waits for another moderator. Until it is decided, you can’t suspend any account, or remove anyone from the event it is about. Another moderator has to do this.",
     next: "stop",
   },
   CANNOT_SUSPEND_MODERATOR: {
