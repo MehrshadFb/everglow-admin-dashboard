@@ -102,7 +102,6 @@ describe("listReports", () => {
       status: "NEW",
       createdAt: sampleReport().createdAt,
       removalDueAt: null,
-      waitsForAnotherModerator: true,
     };
     answer({ items: [], aboutCaller: [about], nextCursor: null });
     await expect(listReports({})).resolves.toMatchObject({ aboutCaller: [{ status: "UNKNOWN" }] });
