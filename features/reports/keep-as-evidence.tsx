@@ -18,8 +18,8 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
   const { holdUntil, holdReason, authorityReportedAt, authorityReference } = report;
   const heldUntil = isHeld(report, now) ? holdUntil : null;
   const keptUntil = keptAfterRelease(report, now);
-  // Nobody should shorten or end a hold without knowing what it is for.
-  const isUnknownHold = heldUntil !== null && holdReason === "UNKNOWN";
+  // Nobody should shorten or end a hold without knowing what it is for. One that is over can't be sent back either.
+  const isUnknownHold = holdReason === "UNKNOWN";
   const details = [
     ...(heldUntil ? [{ label: "Held Until", value: <EndTime at={heldUntil} /> }] : []),
     ...(heldUntil && holdReason
@@ -50,9 +50,9 @@ export const KeepAsEvidence = ({ report, now }: { report: Report; now: number })
         target={nameTarget(report)}
         finalWord={confirmWord(report.eventTitle, "Release Hold")}
         heldUntil={heldUntil}
-        canChange={!isUnknownHold}
+        change={isUnknownHold ? null : { status: report.status, holdUntil, holdReason, authorityReportedAt }}
         release={
-          canRelease(report, now) && holdUntil && holdReason && holdReason !== "UNKNOWN"
+          canRelease(report, now) && holdUntil && holdReason && !isUnknownHold
             ? { status: report.status, holdUntil, holdReason, authorityReportedAt }
             : null
         }

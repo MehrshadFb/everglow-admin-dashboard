@@ -75,10 +75,10 @@ describe("the decisions", () => {
     ],
     [
       "sets a hold",
-      () => holdReport({ reportId: ID, until: AT, reason: "LEGAL" }),
+      () => holdReport({ reportId: ID, until: AT, reason: "LEGAL", shown: held }),
       "PUT",
       `reports/${ID}/hold`,
-      { until: AT, reason: "LEGAL" },
+      { until: AT, reason: "LEGAL", shown: held },
     ],
     [
       "records a report to the authorities, without the spaces around its number",

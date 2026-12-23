@@ -10,7 +10,7 @@ import { ChangeGroup } from "@/features/changes/change-group";
 import { useChange } from "@/features/changes/use-change";
 import { holdReport, recordReferral, releaseReport } from "@/features/reports/actions";
 import { type HoldReason, holdDays, holdReasonLabels } from "@/features/reports/holds";
-import type { Report, ShownHold } from "@/lib/api/reports";
+import type { Report, ShownHeld, ShownHold } from "@/lib/api/reports";
 import { dayOf, endOfDay } from "@/lib/time";
 
 type HoldActionsProps = {
@@ -21,10 +21,10 @@ type HoldActionsProps = {
   target: string;
   /** Null when it isn't held. */
   heldUntil: string | null;
-  /** Whether a new hold may take the place of the one it has. */
-  canChange: boolean;
-  /** The hold as the page shows it, for a release. Null when there is nothing to release. */
-  release: ShownHold | null;
+  /** The hold as the page shows it, if any, for a new one. Null when none may take its place. */
+  change: ShownHold | null;
+  /** The same for a release. Null when there is nothing to release. */
+  release: ShownHeld | null;
   /** What a release leaves, if anything. */
   keptUntil: string | null;
   isChildSafety: boolean;
@@ -39,16 +39,21 @@ type HoldActionsProps = {
   recorded: Pick<Report, "authorityReference" | "authorityReportedAt">;
 };
 
-/** What someone wrote about a report to the authorities. */
-type Typed = { reference: string; submittedAt: string };
+/** What someone filled in before it was refused. */
+type Typed = {
+  hold?: { until: string; reason: string } | null;
+  authority?: { reference: string; submittedAt: string } | null;
+};
 
 /**
  * Which dialog is open, with everything as it was then. The page can change under a dialog, and a moderator decides from
  * what they read.
  */
-type Asking = { dialog: "hold" | "release" | "authority"; shown: HoldActionsProps; typed: Typed | null };
+type Asking = { dialog: "hold" | "release" | "authority"; shown: HoldActionsProps; typed: Typed };
 
 type HoldDialogProps = HoldActionsProps & {
+  typed: Typed;
+  onRefused: (typed: Typed) => void;
   onClose: () => void;
   /** Waits for the change, and says `message` in a toast when it worked. */
   finish: (change: Promise<Refusal | null>, message: string) => Promise<Refusal | null>;
@@ -63,7 +68,8 @@ const text = (fields: FormData, name: string) => {
 const localMinute = (at: Date) =>
   new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, "yyyy-mm-ddThh:mm".length);
 
-const HoldDialog = ({ about, target, heldUntil, now, reason, reportId, onClose, finish }: HoldDialogProps) => {
+const HoldDialog = (props: HoldDialogProps) => {
+  const { about, target, heldUntil, now, reason, reportId, change, typed, onRefused, onClose, finish } = props;
   // Opened by a click, so these are days in the moderator's own time zone, as the page shows them.
   const days = holdDays(now);
   const current = heldUntil && dayOf(Date.parse(heldUntil));
@@ -76,21 +82,34 @@ const HoldDialog = ({ about, target, heldUntil, now, reason, reportId, onClose, 
       finalWord={null}
       action={heldUntil ? "Change Hold" : "Set Hold"}
       onClose={onClose}
-      onConfirm={(fields) =>
-        finish(
+      onConfirm={async (fields) => {
+        const written = { until: text(fields, "until"), reason: text(fields, "reason") };
+        const refusal = await finish(
           holdReport({
             reportId,
-            until: new Date(endOfDay(text(fields, "until"))).toISOString(),
-            reason: text(fields, "reason") as HoldReason,
+            until: new Date(endOfDay(written.until)).toISOString(),
+            reason: written.reason as HoldReason,
+            shown: change!,
           }),
           heldUntil ? `The hold for the report on ${target} is changed.` : `The report on ${target} is held.`,
-        )
-      }
+        );
+        onRefused({ hold: refusal && written });
+        return refusal;
+      }}
     >
       <p>
         The report and its evidence are kept until the end of this day in your time zone, even after the report closes.
         {heldUntil && " This replaces the hold it has now, also when the new day is earlier."}
       </p>
+      {typed.hold && heldUntil && (
+        <p>
+          It is held until{" "}
+          <strong className="font-medium">
+            <EndTime at={heldUntil} />
+          </strong>{" "}
+          now. Below is what you chose before.
+        </p>
+      )}
       <TextField
         label="Hold Until"
         name="until"
@@ -98,13 +117,13 @@ const HoldDialog = ({ about, target, heldUntil, now, reason, reportId, onClose, 
         required
         min={days.first}
         max={days.last}
-        defaultValue={day}
+        defaultValue={typed.hold?.until ?? day}
         hint="A preservation request by the police is usually for 90 days. 3 years is the most."
       />
       <SelectField
         label="Reason"
         name="reason"
-        defaultValue={reason}
+        defaultValue={typed.hold?.reason ?? reason}
         options={Object.entries(holdReasonLabels).map(([value, label]) => ({ value, label }))}
       />
     </ConfirmDialog>
@@ -152,14 +171,9 @@ const ReleaseDialog = (props: HoldDialogProps) => {
   );
 };
 
-type AuthorityDialogProps = HoldDialogProps & {
-  /** What they wrote before it was refused. */
-  typed: Typed | null;
-  onRefused: (typed: Typed | null) => void;
-};
-
-const AuthorityDialog = (props: AuthorityDialogProps) => {
-  const { reportId, about, target, recorded, typed, onRefused, onClose, finish } = props;
+const AuthorityDialog = (props: HoldDialogProps) => {
+  const { reportId, about, target, recorded, onRefused, onClose, finish } = props;
+  const typed = props.typed.authority;
   // Opened by a click, so this is the browser's own clock and time zone.
   const [now] = useState(() => localMinute(new Date()));
 
@@ -181,7 +195,7 @@ const AuthorityDialog = (props: AuthorityDialogProps) => {
           }),
           `The authority report about ${target} is recorded.`,
         );
-        onRefused(refusal && written);
+        onRefused({ authority: refusal && written });
         return refusal;
       }}
     >
@@ -225,14 +239,15 @@ const AuthorityDialog = (props: AuthorityDialogProps) => {
 export const HoldActions = (props: HoldActionsProps) => {
   const { asking, place, ask, close, finish } = useChange<Asking>();
   // Kept for when the dialog is opened again, because a refusal asks to reload first.
-  const [typed, setTyped] = useState<Typed | null>(null);
+  const [typed, setTyped] = useState<Typed>({});
   const open = (dialog: Asking["dialog"]) => ask({ dialog, shown: props, typed });
-  const dialog = asking && { ...asking.shown, finish, onClose: close };
+  const onRefused = (latest: Typed) => setTyped((before) => ({ ...before, ...latest }));
+  const dialog = asking && { ...asking.shown, typed: asking.typed, onRefused, finish, onClose: close };
 
   return (
     <>
       <ChangeGroup label="Hold" place={place} className="flex flex-col gap-2">
-        {props.canChange && (
+        {props.change && (
           <Button isWide onClick={() => open("hold")}>
             {props.heldUntil ? "Change Hold" : "Set Hold"}
           </Button>
@@ -248,9 +263,7 @@ export const HoldActions = (props: HoldActionsProps) => {
       </ChangeGroup>
       {dialog && asking.dialog === "hold" && <HoldDialog {...dialog} />}
       {dialog && asking.dialog === "release" && <ReleaseDialog {...dialog} />}
-      {dialog && asking.dialog === "authority" && (
-        <AuthorityDialog {...dialog} typed={asking.typed} onRefused={setTyped} />
-      )}
+      {dialog && asking.dialog === "authority" && <AuthorityDialog {...dialog} />}
     </>
   );
 };
