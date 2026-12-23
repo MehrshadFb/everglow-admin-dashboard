@@ -24,10 +24,15 @@ const reviewSchema = schema.extend({ shown: zShownReviewDto });
 export const endReview = async (input: z.infer<typeof reviewSchema>): Promise<Refusal | null> =>
   runChange(reviewSchema, input, ({ eventId, shown }) => api.endReview(eventId, shown));
 
-const titleSchema = schema.extend({ title: z.string().refine((title) => titleProblem(title, "") === null) });
+const titleSchema = schema.extend({
+  title: z.string().refine((title) => titleProblem(title, "") === null),
+  shown: z.string(),
+});
 
 export const editTitle = async (input: z.infer<typeof titleSchema>): Promise<Refusal | null> =>
-  runChange(titleSchema, input, ({ eventId, title }) => edits.editTitle(eventId, title));
+  runChange(titleSchema, input, ({ eventId, title, shown }) => edits.editTitle(eventId, title, shown));
 
-export const removeCover = async (input: Input): Promise<Refusal | null> =>
-  runChange(schema, input, ({ eventId }) => edits.removeCover(eventId));
+const coverSchema = schema.extend({ coverVersion: z.string().min(1) });
+
+export const removeCover = async (input: z.infer<typeof coverSchema>): Promise<Refusal | null> =>
+  runChange(coverSchema, input, ({ eventId, coverVersion }) => edits.removeCover(eventId, coverVersion));

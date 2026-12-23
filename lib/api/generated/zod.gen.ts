@@ -237,6 +237,7 @@ export const zEventDetailResponseDto = z.object({
     galleryClosedAt: z.iso.datetime().nullable(),
     galleryClosesAtOnceRestored: z.iso.datetime().nullable(),
     deactivatedAt: z.iso.datetime().nullable(),
+    coverVersion: z.string().nullable(),
     lossIfRestored: zEventLossDto,
     lossIfReviewEnds: zEventLossDto,
     newestEventReportAt: z.iso.datetime().nullable(),
@@ -376,7 +377,8 @@ export const zPlatformReportResponseDto = z.object({
     authorityReference: z.string().nullable(),
     lossIfDismissed: zEventLossDto.nullable(),
     newestTargetReportAt: z.iso.datetime().nullable(),
-    photosDeletedIfDismissed: z.int().nullable()
+    photosDeletedIfDismissed: z.int().nullable(),
+    eventHasAnotherCover: z.boolean().nullable()
 });
 
 /**
@@ -444,9 +446,13 @@ export const zRestoreEventDto = z.object({
     shown: zShownEventStateDto
 });
 
+export const zShownEventTitleDto = z.object({
+    title: z.string()
+});
+
 export const zEditEventAsPlatformDto = z.object({
-    title: z.string().max(100).optional(),
-    description: z.string().max(255).nullish()
+    title: z.string().max(100),
+    shown: zShownEventTitleDto
 });
 
 export const zAdminAuditAction = z.enum([
@@ -499,7 +505,8 @@ export const zAdminAuditDetailsDto = z.object({
     authorityReportedAt: z.iso.datetime().optional(),
     referenceReplaced: z.boolean().optional(),
     titleChanged: z.boolean().optional(),
-    descriptionChanged: z.boolean().optional()
+    descriptionChanged: z.boolean().optional(),
+    coverVersion: z.string().optional()
 });
 
 export const zAdminAuditEntryResponseDto = z.object({

@@ -22,6 +22,27 @@ describe("ReportEvidence", () => {
     expect(button("View Cover")).not.toBeNull();
   });
 
+  it("leads to the event while it has a cover that nobody decided about", () => {
+    const event = { targetType: "EVENT", eventHasAnotherCover: true } as const;
+    show(event);
+    expect(screen.getByText(/isn’t the reported one/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "View Event" }).getAttribute("href")).toBe(
+      `/events/${sampleReport().eventId}`,
+    );
+    cleanup();
+    show({ ...event, status: "ACTIONED", closedReason: "PHOTO_REMOVED" });
+    expect(screen.getByRole("link", { name: "View Event" })).toBeDefined();
+    for (const quiet of [
+      { status: "DISMISSED", closedReason: "DISMISSED" } as const,
+      { eventHasAnotherCover: false },
+      { eventHasAnotherCover: null },
+    ]) {
+      cleanup();
+      show({ ...event, ...quiet });
+      expect(screen.queryByText(/isn’t the reported one/)).toBeNull();
+    }
+  });
+
   it("offers a closed report's photo only while it is held", () => {
     show({ status: "ACTIONED", holdUntil: "2026-12-18T09:00:00.000Z" });
     expect(button("View Photo")).toBeNull();

@@ -83,6 +83,7 @@ const EventPage = async ({ params }: PageProps<"/events/[eventId]">) => {
               key={event.id}
               eventId={event.id}
               title={event.title}
+              coverVersion={event.coverVersion}
               titleEdit={titleEditOf(event)}
               coverRemoval={coverRemovalOf(event)}
             />

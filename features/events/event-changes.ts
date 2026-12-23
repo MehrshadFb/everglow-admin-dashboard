@@ -227,7 +227,7 @@ export const coverRemovalOf = (event: EventDetail): EventChange => ({
         ]
       : [],
   consequences: [
-    `If the event has a cover, it is deleted for ${peopleIn(event)}. This page isn’t told whether it has one.`,
+    `The cover is deleted for ${peopleIn(event)}.`,
     "A copy is kept as evidence only when the cover was reported. Open reports stay open.",
     "Nobody is notified. An organizer can add a new cover.",
   ],

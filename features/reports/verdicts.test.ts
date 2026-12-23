@@ -99,6 +99,14 @@ describe("verdictsFor", () => {
     expect(photosOf("CHILD_SAFETY")).toBe("DELETE");
   });
 
+  it("says before a cover is removed that the event has another one", () => {
+    const cover = { targetType: "EVENT", reason: "NON_CONSENSUAL_INTIMATE_IMAGE" } as const;
+    const said = (eventHasAnotherCover: boolean | null) =>
+      verdictsFor(sampleReport({ ...cover, eventHasAnotherCover }), Date.now())[0]!.consequences.join(" ");
+    expect(said(true)).toContain("The event has another cover now, which stays.");
+    for (const known of [false, null]) expect(said(known)).not.toContain("another cover");
+  });
+
   it("says what was done, and to whom", () => {
     const said = (changes: Parameters<typeof sampleReport>[0]) =>
       verdicts({ eventTitle: "Lake weekend", ...changes }).map(({ done }) => done);
@@ -108,7 +116,7 @@ describe("verdictsFor", () => {
       "The report on the photo by @petra.lund is dismissed.",
     ]);
     expect(said({ photoId: null, reason: "SPAM" })[0]).toBe("The report on the photo by @petra.lund is upheld.");
-    expect(said({ targetType: "EVENT" })[0]).toBe("The cover of “Lake weekend” is removed.");
+    expect(said({ targetType: "EVENT" })[0]).toBe("The reported cover of “Lake weekend” is removed.");
     expect(said({ targetType: "EVENT", reason: "SPAM" })).toEqual([
       "“Lake weekend” is suspended.",
       "The report on “Lake weekend” is dismissed.",
