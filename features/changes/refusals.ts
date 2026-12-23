@@ -32,7 +32,7 @@ const refusals: Record<string, Refusal> = {
   },
   CANNOT_DECIDE_OWN_CASE: {
     message:
-      "You are part of this case: you organize the event, or there is a report between you and them. Another moderator has to do this.",
+      "You are part of this case: you organize the event, or a report involves you, open or closed. Another moderator has to do this.",
     next: "stop",
   },
   OWN_REPORT_WAITS: {
