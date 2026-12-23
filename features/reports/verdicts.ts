@@ -318,14 +318,26 @@ const withPossibleLoss = (verdict: Verdict): Verdict => ({
   },
 });
 
+/** What was reported can be gone while its report is still open. Then nothing stays, and nothing comes back. */
+const alreadyDeleted = ({ targetType, photoId, reportedUserId, eventId }: Decided) => {
+  if (targetType === "PHOTO") return photoId === null ? "The photo is already deleted and stays so." : null;
+  if (eventId === null) return "The event is already deleted and stays so.";
+  return targetType === "MEMBER" && reportedUserId === null ? "Their account is already deleted and stays so." : null;
+};
+
 const dismissWithoutLoss = (report: Decided): Verdict => {
-  const { targetType, photoId, eventTitle, reason, escalationReasons } = report;
+  const { targetType, eventTitle, reason, escalationReasons } = report;
   const base = {
     value: "DISMISS",
     label: DISMISS_REPORT,
     done: `The report on ${nameTarget(report)} is dismissed.`,
     finalWord: null,
   } as const;
+  const gone = alreadyDeleted(report);
+  if (gone) {
+    const text = `Closes the report without a finding. ${gone}`;
+    return { ...base, description: text, consequences: [text, othersDismissed(report)] };
+  }
   if (targetType === "MEMBER") {
     return {
       ...base,
@@ -348,16 +360,6 @@ const dismissWithoutLoss = (report: Decided): Verdict => {
         }${
           isUnderReview ? " If this is the last open report about it, people can join and add photos again." : ""
         } The person who reported it isn’t told.`,
-        othersDismissed(report),
-      ],
-    };
-  }
-  if (!photoId) {
-    return {
-      ...base,
-      description: "Closes the report without a finding. The photo is already deleted and stays so.",
-      consequences: [
-        "The report closes without a finding. The photo is already deleted and stays so.",
         othersDismissed(report),
       ],
     };
