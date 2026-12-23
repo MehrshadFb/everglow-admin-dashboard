@@ -93,7 +93,8 @@ export const OwnComment = ({ comment, whose, issueKey, people, memberId, header,
       setDraft(null);
       sayDone("That comment was deleted meanwhile. Your text is in the new comment below.");
       router.refresh();
-    } else if (answer.refusal.next === "reload") {
+      // A page older than the server would load again in full, before anyone read why.
+    } else if (answer.refusal.next === "reload" && answer.refusal !== NO_ANSWER["new-version"]) {
       setDraft({ version, body: typed });
       router.refresh();
     }
