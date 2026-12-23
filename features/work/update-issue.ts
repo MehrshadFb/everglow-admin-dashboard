@@ -91,7 +91,8 @@ const describeChanges = (before: IssueDetails, after: IssueDetails, changed: Iss
 
 /**
  * Saves the fields that are given and leaves the rest. Refuses with CHANGED_SINCE when the issue has a newer version
- * than the one named, so nobody overwrites an edit they haven't seen.
+ * than the one named, so nobody overwrites an edit they haven't seen. When it already says all of what is sent, there
+ * is nothing to overwrite, and that is a success whatever the version.
  */
 export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueInput) => {
   requireWrite(actor);
@@ -103,10 +104,11 @@ export const updateIssue = async (actor: Actor, key: string, input: UpdateIssueI
     if (changesRelations(wanted)) await lockRelations(tx);
     const id = await lockIssue(tx, number);
     const before = await requireIssue(tx, id);
+    const changed = pickChanged(valuesOf(before), wanted);
+    // Before the version is compared: when an answer got lost, the same edit comes again with an old one.
+    if (!Object.keys(changed).length) return before;
     if (before.version !== version) throw new WorkError("CHANGED_SINCE");
 
-    const changed = pickChanged(valuesOf(before), wanted);
-    if (!Object.keys(changed).length) return before;
     // A label the issue already has may be archived by now, and it still stays.
     const addedLabelIds = changed.labelIds?.filter((labelId) => !before.labels.some((label) => label.id === labelId));
     await requireChoices(tx, { ...changed, labelIds: addedLabelIds });

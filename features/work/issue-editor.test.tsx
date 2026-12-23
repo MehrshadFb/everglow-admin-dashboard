@@ -201,7 +201,7 @@ describe("two quick changes", () => {
     await choose("Assignee", "Lena Berg");
     await act(async () => lose());
     expect(saveIssue).toHaveBeenCalledOnce();
-    expect(dialog()).toContain("Priority and Assignee Not Changed");
+    expect(dialog()).toContain("Priority and Assignee May Not Have Changed");
     expect(dialog()).toContain("may or may not have happened");
     expect([valueOf("Priority"), valueOf("Assignee")]).toEqual(["No Priority", "Assign…"]);
   });

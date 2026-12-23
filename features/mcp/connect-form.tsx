@@ -10,7 +10,7 @@ import { AGENTS_PATH } from "@/features/mcp/agents-view";
 import { Connected } from "@/features/mcp/connected";
 import { connectOwnAgent } from "@/features/work/actions";
 import { type AgentName, CHANGES_PER_HOUR, CONFIRMATION_HOURS, KEY_DAYS } from "@/features/work/agent-rules";
-import { helpFor } from "@/features/work/refusals";
+import { helpFor, titleFor } from "@/features/work/refusals";
 import { useAnswer, useFocusOnRefusal } from "@/features/work/use-answer";
 import { forgetRequestKey, requestKeyFor } from "@/lib/request-key";
 
@@ -68,7 +68,7 @@ export const ConnectForm = ({ address }: { /** Where agents call. */ address: st
     <form ref={formRef} onSubmit={submit}>
       <Card title="What It May Do">
         {refusal && (
-          <Note tone="red" role="alert" title="Not Connected">
+          <Note tone="red" role="alert" title={titleFor(refusal, "Connected")}>
             {refusal.isUncertain
               ? "There was no clear answer, so it may be connected already. Press Connect Agent again: you get its key, and never a second one. The choices stay as they are until then. If you leave instead, look for it on the Agents page and revoke it."
               : refusal.message}

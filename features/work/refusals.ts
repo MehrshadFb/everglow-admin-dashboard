@@ -68,7 +68,7 @@ const refusals: Record<Exclude<WorkErrorCode, "INVALID_INPUT" | "SAVED_BEFORE">,
   },
   ALREADY_DONE: refuse("This was saved already.", "reload"),
   CHANGED_SINCE: refuse(
-    "Someone changed this after you opened it, so nothing was saved. Reload to see what it says now.",
+    "This was changed after you opened it, so nothing was saved. Reload to see what it says now.",
     "reload",
   ),
   KEY_EXPIRED: AGENT_STOPPED,
@@ -106,6 +106,12 @@ export const describeRefusal = ({
   return code === "INVALID_INPUT"
     ? refuse("Something here can’t be saved. Look for the note under a field, then try again.", "stop", fields)
     : refusals[code];
+};
+
+/** What stands over a refusal. People read this first, so it never says that something failed when nobody knows. */
+export const titleFor = (refusal: Refusal, done: "Added" | "Connected" | "Created" | "Saved") => {
+  if (refusal.isUncertain) return `Not Sure It Was ${done}`;
+  return refusal.firstTry ? `${done} Already` : `Not ${done}`;
 };
 
 const fieldHelp: Record<string, string> = {

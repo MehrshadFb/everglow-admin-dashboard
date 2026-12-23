@@ -133,7 +133,7 @@ describe("saveIssue", () => {
   it("still refuses in words when the newer version can't be read", async () => {
     vi.mocked(updateIssue).mockRejectedValue(new WorkError("CHANGED_SINCE"));
     vi.mocked(getIssue).mockRejectedValue(new WorkError("UNAVAILABLE"));
-    expect((await saveIssue("EV-9", { version: 3 })).refusal?.message).toContain("Someone changed this");
+    expect((await saveIssue("EV-9", { version: 3 })).refusal?.message).toContain("This was changed");
   });
 
   it("takes only a text as the key", async () => {

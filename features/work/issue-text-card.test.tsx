@@ -95,7 +95,7 @@ describe("IssueTextCard", () => {
     fill("Description", "My text");
     const refusal = describeRefusal({ code: "CHANGED_SINCE", fields: [] });
     await saveAndType({ refusal, newer: issueOf(5, { description: "Theirs" }) }, "Description", "My text goes on");
-    expect(field("Their Description").value).toBe("Theirs");
+    expect(field("Newer Description").value).toBe("Theirs");
     await press("Save Changes");
     expect(saveIssue).toHaveBeenLastCalledWith("EV-9", { version: 5, description: "My text goes on" });
   });
@@ -118,7 +118,7 @@ describe("IssueTextCard", () => {
     fill("Description", "My text");
     await press("Save Changes");
     expect(field("Description").value).toBe("My text");
-    expect(field("Their Description").value).toBe("Their text");
+    expect(field("Newer Description").value).toBe("Their text");
     expect(screen.getByRole("alert").textContent).toContain("Status is now Done.");
     await press("Save Changes");
     expect(saveIssue).toHaveBeenLastCalledWith("EV-9", { version: 5, description: "My text" });
