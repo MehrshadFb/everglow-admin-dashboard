@@ -97,7 +97,7 @@ describe("scheduleOf", () => {
       [
         "under review too",
         { ...closed, underReviewAt: at, galleryClosesAtOnceRestored: later },
-        "The suspension and the review both keep its photos. If only the review ends, the suspension still keeps them. Restoring the event ends both. Restored now, the gallery opens again and closes on Dec 27, 2026.",
+        "The suspension and the review both keep its photos. If only the review ends, the suspension still keeps them. Restoring the event ends the review too, unless a report about the event stays open. Restored now, the gallery opens again and closes on Dec 27, 2026.",
       ],
       ["with no photos", { ...stays, usage: none }, "It has no photos any more."],
     ])("says who keeps the photos and what a restore does: %s", (_, changes, text) => {

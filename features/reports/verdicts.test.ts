@@ -24,12 +24,15 @@ describe("verdictsFor", () => {
   });
 
   describe("Uphold Report", () => {
+    const MARKED = { escalationReasons: ["TARGET_IS_MODERATOR"] } as const;
     const offered = (changes: Parameters<typeof sampleReport>[0]) =>
       verdicts({ photoId: null, ...changes }).find(({ value }) => value === "UPHOLD");
 
     it.each([
       ["a member, for child safety", { targetType: "MEMBER", reason: "CHILD_SAFETY" }],
       ["an event, for child safety", { targetType: "EVENT", reason: "CHILD_SAFETY" }],
+      ["a moderator", { targetType: "MEMBER", reason: "SPAM", ...MARKED }],
+      ["a moderator's event", { targetType: "EVENT", reason: "OTHER", ...MARKED }],
     ] as const)("is offered for %s", (_name, { ...changes }) => {
       expect(offered(changes as never)).toMatchObject({ label: "Uphold Report", finalWord: null });
     });
@@ -38,7 +41,8 @@ describe("verdictsFor", () => {
       ["any other member", { targetType: "MEMBER", reason: "SPAM" }],
       ["any other event", { targetType: "EVENT", reason: "OTHER" }],
       ["an intimate image", { targetType: "EVENT" }],
-      ["a photo, which has its removal", { targetType: "PHOTO", reason: "CHILD_SAFETY" }],
+      ["a moderator's intimate image", { targetType: "EVENT", ...MARKED }],
+      ["a photo, which has its removal", { targetType: "PHOTO", reason: "CHILD_SAFETY", ...MARKED }],
     ] as const)("isn't for %s: the API answers 400", (_name, { ...changes }) => {
       expect(offered(changes as never)).toBeUndefined();
     });
@@ -268,7 +272,10 @@ describe("verdictsFor", () => {
       expect(dismissed({ ...member, reason: "SPAM" })).toContain(
         `${them} If someone reported them for child safety, that report stays open.`,
       );
-      expect(dismissed({ ...member, reason: "CHILD_SAFETY" })).toMatch(new RegExp(`${them}$`));
+      expect(dismissed({ ...member, reason: "CHILD_SAFETY" })).toMatch(
+        new RegExp(`${them} If they are a moderator, all the others about them stay open.$`),
+      );
+      expect(dismissed({ reason: "SPAM" })).toContain("If it is a moderator’s photo, all the others stay open.");
     });
 
     it.each([{ reason: "SPAM" }, { reason: "CHILD_SAFETY" }, {}] as const)(
@@ -283,17 +290,40 @@ describe("verdictsFor", () => {
       },
     );
 
-    it("are upheld with a removal", () => {
-      expect(said("REMOVE_PHOTO", { reason: "SPAM" })).toContain(
-        "Other open reports on this photo close as upheld too.",
-      );
-      expect(said("REMOVE_PHOTO", { targetType: "EVENT" })).toContain("The event’s other reports stay open.");
-      expect(said("REMOVE_MEMBER", { reason: "SPAM" })).toContain(
-        "Other open reports about them as a member, and on this photo, close as upheld too.",
-      );
-      expect(said("REMOVE_MEMBER", { ...member, reason: "SPAM" })).toContain(
-        "Other open reports about them as a member close as upheld too.",
-      );
+    const PHOTO = "Other open reports on this photo close as upheld too";
+    const MEMBER = "Other open reports about them as a member close as upheld too";
+    const BOTH = "Other open reports about them as a member, and on this photo, close as upheld too";
+
+    it.each([
+      ["REMOVE_PHOTO", { reason: "SPAM" }, `${PHOTO}, except those for child safety.`],
+      ["REMOVE_PHOTO", { reason: "CHILD_SAFETY" }, `${PHOTO}.`],
+      ["REMOVE_MEMBER", { reason: "SPAM" }, `${BOTH}, except those for child safety.`],
+      // Only what is about this photo or this person as such: the photo's report says nothing about one on the person.
+      ["REMOVE_MEMBER", { reason: "CHILD_SAFETY" }, `${BOTH}, except those about them as a member for child safety.`],
+      ["REMOVE_MEMBER", { ...member, reason: "SPAM" }, `${MEMBER}, except those for child safety.`],
+      ["REMOVE_MEMBER", { ...member, reason: "CHILD_SAFETY" }, `${MEMBER}.`],
+    ] as const)("are upheld with a removal, but not each one: %s %j", (value, changes, text) => {
+      expect(said(value, changes)).toContain(`${text} If `);
+      expect(said(value, changes)).toMatch(/a moderator(’s photo)?, all the others (about them )?stay open\./);
+    });
+
+    it("stay open when a cover goes, but for the same request", () => {
+      const text = said("REMOVE_PHOTO", { targetType: "EVENT" });
+      expect(text).toContain("too, unless a moderator set it, or organizes the event or used to.");
+      expect(text).toContain("The event’s other reports stay open.");
+    });
+
+    it("stay open after a suspension if they need their own decision, as this one can", () => {
+      const event = { targetType: "EVENT", photoId: null } as const;
+      const next = "This report stays open. Uphold it afterwards.";
+      expect(said("SUSPEND_EVENT", { ...event, reason: "SPAM" })).toContain("except those for child safety or an");
+      expect(said("SUSPEND_EVENT", { ...event, reason: "SPAM" })).not.toContain(next);
+      for (const changes of [
+        { reason: "CHILD_SAFETY" },
+        { reason: "SPAM", escalationReasons: ["TARGET_IS_MODERATOR" as const] },
+      ] as const) {
+        expect(said("SUSPEND_EVENT", { ...event, ...changes } as never)).toContain(next);
+      }
     });
 
     it.each([
@@ -308,7 +338,7 @@ describe("verdictsFor", () => {
 
     it("that a removed member filed stop counting", () => {
       expect(said("REMOVE_MEMBER", { ...member, reason: "SPAM" })).toContain(
-        "those for nudity or violence come to moderators, the others close as dismissed",
+        "those for nudity or violence, and those about a moderator, come to moderators, the others close as dismissed",
       );
     });
   });

@@ -45,11 +45,13 @@ const keptPhotosOf = (event: EventDetail, now: number) => {
   const restored = restoredGalleryOf(event, now);
 
   const kept = underReviewAt
-    ? "The suspension and the review both keep its photos. If only the review ends, the suspension still keeps them. Restoring the event ends both."
+    ? "The suspension and the review both keep its photos. If only the review ends, the suspension still keeps them. Restoring the event ends the review too, unless a report about the event stays open."
     : "The suspension keeps its photos for as long as it lasts.";
   const texts = [isGone ? removals.GONE : kept];
   if (restored.state === "STAYS_CLOSED" && !isGone) {
-    texts.push("Once it is restored they are deleted within an hour, except those an open report needs.");
+    texts.push(
+      `Once ${underReviewAt ? "both are over" : "it is restored"} they are deleted within an hour, except those an open report needs.`,
+    );
   }
   if (restored.state === "CLOSES" && restored.getsDaysBack) {
     const end = formatEventDay(restored.closesAt, timezone);

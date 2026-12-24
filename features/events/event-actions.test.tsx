@@ -98,6 +98,21 @@ describe("EventActions", () => {
       },
     ],
     [
+      { suspendedAt: at, underReviewAt: at },
+      "Restore Event",
+      restoreEvent,
+      "It is back.",
+      "“Lake weekend” is restored. If a report about it is still open, it stays under review: decide that report next.",
+      {
+        shown: {
+          suspendedAt: at,
+          underReviewAt: at,
+          newestEventReportAt: "2026-12-20T16:00:00.456Z",
+          loss: lossIfRestored,
+        },
+      },
+    ],
+    [
       { underReviewAt: at },
       "End Review",
       endReview,

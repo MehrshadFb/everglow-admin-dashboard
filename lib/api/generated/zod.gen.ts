@@ -44,7 +44,7 @@ export const zReportStatus = z.enum([
 export const zReportQueue = z.enum(['ORGANIZERS', 'PLATFORM']);
 
 /**
- * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
+ * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed, except the child-safety ones.
  */
 export const zMemberPhotos = z.enum(['KEEP', 'DELETE']);
 
@@ -272,6 +272,9 @@ export const zReportActorRole = z.enum([
     'SYSTEM'
 ]);
 
+/**
+ * Why the platform was told about it. TARGET_IS_MODERATOR: a decision that closed the others left this one open, because it is about a moderator and needs a verdict of its own.
+ */
 export const zReportEscalation = z.enum([
     'SEVERE_REASON',
     'TARGET_IS_ORGANIZER',
@@ -284,7 +287,8 @@ export const zReportEscalation = z.enum([
     'SEVERE_DISMISSED',
     'TARGET_DELETED',
     'CHILD_SAFETY',
-    'INTIMATE_IMAGE'
+    'INTIMATE_IMAGE',
+    'TARGET_IS_MODERATOR'
 ]);
 
 export const zReportHoldReason = z.enum([
@@ -383,7 +387,7 @@ export const zPlatformReportResponseDto = z.object({
 });
 
 /**
- * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a child-safety report about a member or an event was right, and the account or event has been dealt with already; closes this report alone and removes nothing.
+ * REMOVE_PHOTO: delete the reported photo. REMOVE_MEMBER: remove the reported member from the event and ban them from rejoining through the invitation link, deleting the reported photo too when the report is about one. DISMISS: nothing was wrong; hidden content returns. UPHOLD: a report about a member or an event was right, and the account or event has been dealt with already; for child-safety reports and those about a moderator only, closes this report alone and removes nothing.
  */
 export const zPlatformReportResolutionAction = z.enum([
     'REMOVE_PHOTO',

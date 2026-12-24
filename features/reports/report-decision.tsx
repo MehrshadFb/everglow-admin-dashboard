@@ -17,6 +17,8 @@ export const ReportDecision = ({ report, staffId, now }: ReportDecisionProps) =>
         about={describeCase(report)}
         verdicts={isOpen ? verdictsFor(report, now) : []}
         closing={isOpen ? null : describeClosing(report, staffId)}
+        // Everglow ends it by itself only with a dismissal or a restore.
+        leavesReview={report.targetType === "EVENT" && report.closedReason === "PHOTO_REMOVED"}
       />
     </Card>
   );

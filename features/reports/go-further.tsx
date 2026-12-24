@@ -15,6 +15,9 @@ const warningFor = ({ status, targetType, reason }: Report) => {
     : "Decide this report first. It stays open if you suspend the account now.";
 };
 
+const isUpheldAfterwards = ({ status, targetType, reason }: Report) =>
+  status === "OPEN" && targetType === "MEMBER" && reason === "CHILD_SAFETY";
+
 export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
   const userId = accountOf(report);
   const username = report.evidence?.subjectUsername;
@@ -40,7 +43,8 @@ export const GoFurther = ({ report, now }: { report: Report; now: number }) => {
             warning={warningFor(report)}
             consequences={[
               `${username ? `@${username}` : "This account"} can’t do anything on Everglow any more but read and delete their own account. The events they organize alone are suspended too.`,
-              "Open reports about them as a member close as upheld. Reports on their photos stay open.",
+              "Open reports about them as a member close as upheld, except those for child safety. Reports on their photos stay open.",
+              ...(isUpheldAfterwards(report) ? ["This report stays open. Uphold it afterwards."] : []),
               EMPTY_EVENT_GOES,
               "A moderator can lift the suspension on the account’s page.",
             ]}

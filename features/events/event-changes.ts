@@ -49,9 +49,11 @@ const keepingOf = (event: EventDetail): string[] => {
       ? [
           `Its gallery has closed. The suspension ${
             underReviewAt ? "and the review both keep" : "keeps"
-          } the photos it still has. Restoring the event ${
-            underReviewAt ? "ends both and " : ""
-          }doesn’t open the gallery again: they are deleted within an hour then, except those an open report needs.`,
+          } the photos it still has. Restoring the event doesn’t open the gallery again: ${
+            underReviewAt
+              ? "once the review is over too, they are deleted within an hour"
+              : "they are deleted within an hour then"
+          }, except those an open report needs.`,
         ]
       : [];
   }
@@ -61,16 +63,22 @@ const keepingOf = (event: EventDetail): string[] => {
     underReviewAt
       ? `${closing}, but the suspension and the review both keep its photos. If only the review ends, the suspension still keeps them.`
       : `${closing}, but its photos are kept for as long as it is suspended.`,
-    `Restoring it ${
-      underReviewAt ? "ends both and " : ""
-    }gives the gallery back the days it lost, rounded up to whole days. If it closed meanwhile, it opens again.`,
+    `Restoring it gives the gallery back the days it lost, rounded up to whole days. If it closed meanwhile, it opens again.`,
   ];
 };
 
-const EVENT_REPORTS_UPHELD =
-  "Open reports about the event itself close as upheld, except those about an intimate image.";
-const EVENT_REPORTS_DISMISSED =
-  "Open reports about the event itself close as dismissed, except those about an intimate image.";
+/** Which of its reports a change to an event leaves open, because each needs its own decision. */
+export const LEFT_OPEN =
+  "except those for child safety or an intimate image. If a moderator organizes the event or used to, they all stay open.";
+const EVENT_REPORTS_UPHELD = `Open reports about the event itself close as upheld, ${LEFT_OPEN}`;
+const EVENT_REPORTS_DISMISSED = `Open reports about the event itself close as dismissed, ${LEFT_OPEN}`;
+/** Without the review, nothing would keep the event's photos for that report once the gallery closes. */
+const reviewAfterRestoration = ({ underReviewAt }: EventDetail) =>
+  underReviewAt
+    ? [
+        "Its review ends too, unless a report about the event stays open. Then nobody can join or add photos until the review is over.",
+      ]
+    : [];
 const REPORTS_STAY = "Its reports stay as they are. Decide each one separately.";
 
 const emptySuspensionOf = (event: DecidableEvent): EventChange => {
@@ -140,6 +148,7 @@ const emptyRestorationOf = (event: DecidableEvent, now: number): EventChange => 
     warnings,
     consequences: [
       canJoinRestored(event, now) ? OPEN_TO_ALL : CLOSED_TO_ALL,
+      ...reviewAfterRestoration(event),
       EVENT_REPORTS_DISMISSED,
       "Nobody is told that it is back.",
     ],
@@ -166,7 +175,7 @@ const joinedRestorationOf = (event: DecidableEvent, now: number): EventChange =>
     consequences: [
       returnOf(event, now),
       ...galleryAfterRestorationOf(event, now),
-      ...(event.underReviewAt ? ["Its review ends too."] : []),
+      ...reviewAfterRestoration(event),
       EVENT_REPORTS_DISMISSED,
       "Nobody is told that it is back. You can suspend the event again.",
     ],
