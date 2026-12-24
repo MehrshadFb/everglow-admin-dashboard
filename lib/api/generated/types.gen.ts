@@ -29,7 +29,7 @@ export type ReportStatus = 'OPEN' | 'ACTIONED' | 'DISMISSED' | 'TARGET_GONE';
 export type ReportQueue = 'ORGANIZERS' | 'PLATFORM';
 
 /**
- * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
+ * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed, except the child-safety ones.
  */
 export type MemberPhotos = 'KEEP' | 'DELETE';
 
@@ -670,7 +670,7 @@ export type ShownBeforeDismissalDto = {
 
 export type ResolvePlatformReportDto = {
     /**
-     * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed.
+     * REMOVE_MEMBER only (400 with any other action): what happens to the other photos the member uploaded to this event. KEEP (default): they stay. DELETE: they are all deleted, and their open reports are closed, except the child-safety ones.
      */
     photos?: MemberPhotos;
     /**
